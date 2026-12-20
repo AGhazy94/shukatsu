@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { closeSync, copyFileSync, openSync, readSync, rmSync, statSync } from "node:fs";
+import { closeSync, copyFileSync, openSync, readdirSync, readSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { ApplicationRow } from "@shukatsu/shared/api";
 import type {
@@ -692,6 +692,21 @@ export function addPosting(
 /** Removes a page PDF copied into `postings/` once no posting holds it: the posting had one already, or the write failed. */
 export function dropUnheldPdf(r: Reader, postingsFolder: string, file: string) {
   if (!r.get("SELECT 1 FROM postings WHERE pdf_file = ?", file)) rmSync(join(postingsFolder, file), { force: true });
+}
+
+/** A copied page PDF is held by a posting within milliseconds; one older than this belongs to a killed process. */
+const PDF_GRACE_MS = 10 * 60_000;
+
+/** Removes page PDFs no posting holds that a killed process left in `postings/`. */
+export function dropStalePdfs(r: Reader, postingsFolder: string, now: number) {
+  const held = new Set(
+    r.all("SELECT pdf_file FROM postings WHERE pdf_file IS NOT NULL").map((row) => String(row.pdf_file)),
+  );
+  for (const name of readdirSync(postingsFolder)) {
+    if (!/^[0-9a-f]{24}\.pdf$/.test(name) || held.has(name)) continue;
+    const path = join(postingsFolder, name);
+    if (now - statSync(path).mtimeMs > PDF_GRACE_MS) rmSync(path, { force: true });
+  }
 }
 
 const PDF_MAX_BYTES = 20 * 1024 * 1024;

@@ -30,6 +30,7 @@ import {
   type ApplicationQuery,
   addPosting,
   changeStage,
+  dropStalePdfs,
   dropUnheldPdf,
   existingFor,
   identify,
@@ -180,6 +181,15 @@ function nameResumes(db: Database, folder: DataFolder) {
   }
 }
 
+/** Removes page PDFs a killed process left behind; a file this code cannot write is left alone. */
+function sweepPagePdfs(db: Database, folder: DataFolder) {
+  try {
+    db.read((r) => dropStalePdfs(r, folder.postings, Date.now()));
+  } catch (error) {
+    if (!(error instanceof DatabaseError)) throw error;
+  }
+}
+
 export function createServices({
   db,
   folder,
@@ -189,6 +199,7 @@ export function createServices({
 }: ServiceDeps) {
   seedBuiltinSites(db);
   nameResumes(db, folder);
+  sweepPagePdfs(db, folder);
   const person = () => db.read((r) => personStem(readProfile(r).facts.identity));
   /** `client` names the MCP client (its clientInfo name) once the session has started; rounds record it. */
   const as = (actor: Actor, session: { client: () => string } = { client: () => "" }): ServedHandlers => ({
