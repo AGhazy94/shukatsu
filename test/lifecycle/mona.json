@@ -1,0 +1,297 @@
+{
+  "name": "mona",
+  "targetTitle": "Backend Engineer",
+  "language": "en",
+  "facts": {
+    "identity": {
+      "fullName": {
+        "state": "answered",
+        "value": "Mona Ali"
+      },
+      "givenName": {
+        "state": "answered",
+        "value": "Mona"
+      },
+      "familyName": {
+        "state": "answered",
+        "value": "Ali"
+      },
+      "email": {
+        "state": "answered",
+        "value": "mona.ali@example.com"
+      },
+      "phone": {
+        "state": "answered",
+        "value": "+201000000001"
+      },
+      "city": {
+        "state": "answered",
+        "value": "Cairo"
+      },
+      "country": {
+        "state": "answered",
+        "value": "EG"
+      },
+      "nationalities": {
+        "state": "unanswered"
+      },
+      "linkedinUrl": {
+        "state": "answered",
+        "value": "https://www.linkedin.com/in/mona-ali-example"
+      },
+      "links": [],
+      "headline": {
+        "state": "answered",
+        "value": "Backend Engineer"
+      },
+      "summary": {
+        "state": "answered",
+        "value": "Backend engineer who builds payment services in Node.js and PostgreSQL."
+      },
+      "dateOfBirth": {
+        "state": "unanswered"
+      },
+      "gender": {
+        "state": "unanswered"
+      },
+      "maritalStatus": {
+        "state": "unanswered"
+      },
+      "militaryStatus": {
+        "state": "unanswered"
+      }
+    },
+    "workHistory": {
+      "jobs": [
+        {
+          "id": "fact_0000nile",
+          "company": "Nilewave Labs",
+          "title": "Senior Backend Engineer",
+          "employmentType": "full_time",
+          "location": "Cairo",
+          "start": "2022-01",
+          "end": {
+            "kind": "present"
+          },
+          "summary": "",
+          "achievements": [
+            {
+              "id": "fact_000nile0",
+              "text": "Moved checkout to a queue; failed orders fell from 2% to 0.3%.",
+              "skills": []
+            },
+            {
+              "id": "fact_000nile1",
+              "text": "Led a team of four engineers.",
+              "skills": []
+            }
+          ],
+          "skills": []
+        },
+        {
+          "id": "fact_000delta",
+          "company": "Delta Commerce",
+          "title": "Backend Engineer",
+          "employmentType": "full_time",
+          "location": "Alexandria",
+          "start": "2019-03",
+          "end": {
+            "kind": "ended",
+            "month": "2021-12"
+          },
+          "summary": "",
+          "achievements": [
+            {
+              "id": "fact_00delta0",
+              "text": "Built the billing service in Node.js and PostgreSQL.",
+              "skills": []
+            }
+          ],
+          "skills": []
+        }
+      ],
+      "projects": [
+        {
+          "id": "fact_000queue",
+          "name": "Open-source job queue",
+          "role": "",
+          "link": {
+            "kind": "url",
+            "url": "https://github.com/example/queue"
+          },
+          "description": "A Postgres-backed job queue used by three companies.",
+          "achievements": [],
+          "skills": []
+        }
+      ],
+      "education": [
+        {
+          "id": "fact_000000cu",
+          "school": "Cairo University",
+          "degree": "BSc",
+          "field": "Computer Science",
+          "start": {
+            "state": "answered",
+            "value": "2014-09"
+          },
+          "end": {
+            "kind": "graduated",
+            "month": "2018-06"
+          },
+          "details": ""
+        }
+      ],
+      "achievements": [
+        {
+          "id": "fact_00000aws",
+          "title": "AWS Certified Developer",
+          "issuer": "Amazon Web Services",
+          "date": {
+            "state": "answered",
+            "value": "2023-05"
+          },
+          "detail": ""
+        }
+      ]
+    },
+    "skills": {
+      "totalYears": {
+        "state": "unanswered"
+      },
+      "items": [
+        {
+          "name": "Node.js",
+          "standing": "core",
+          "years": {
+            "state": "unanswered"
+          }
+        },
+        {
+          "name": "PostgreSQL",
+          "standing": "core",
+          "years": {
+            "state": "unanswered"
+          }
+        },
+        {
+          "name": "TypeScript",
+          "standing": "core",
+          "years": {
+            "state": "unanswered"
+          }
+        },
+        {
+          "name": "Redis",
+          "standing": "core",
+          "years": {
+            "state": "unanswered"
+          }
+        }
+      ],
+      "languages": [
+        {
+          "language": "Arabic",
+          "level": "native"
+        },
+        {
+          "language": "English",
+          "level": "fluent"
+        }
+      ],
+      "claimsBacked": [],
+      "claimsAlwaysNo": []
+    },
+    "workRights": {
+      "authorisedIn": [],
+      "sponsorshipAnswer": "ask_each_time",
+      "relocation": "no"
+    },
+    "availability": {
+      "start": {
+        "state": "unanswered"
+      },
+      "currentEmployer": {
+        "state": "unanswered"
+      },
+      "currentTitle": {
+        "state": "unanswered"
+      }
+    },
+    "references": [],
+    "formHabits": {
+      "complianceQuestions": "ask_each_time",
+      "acceptTerms": "ask_each_time",
+      "marketingBoxes": "untick"
+    },
+    "reviewed": {
+      "identity": {
+        "state": "not_reviewed"
+      },
+      "workHistory": {
+        "state": "not_reviewed"
+      },
+      "skills": {
+        "state": "not_reviewed"
+      },
+      "workRights": {
+        "state": "not_reviewed"
+      },
+      "availability": {
+        "state": "not_reviewed"
+      },
+      "references": {
+        "state": "not_reviewed"
+      },
+      "formHabits": {
+        "state": "not_reviewed"
+      }
+    }
+  },
+  "selection": {
+    "headline": {
+      "kind": "as_saved"
+    },
+    "summary": {
+      "kind": "as_saved"
+    },
+    "facts": [
+      {
+        "factId": "fact_000nile0",
+        "wording": {
+          "kind": "as_saved"
+        }
+      },
+      {
+        "factId": "fact_000nile1",
+        "wording": {
+          "kind": "as_saved"
+        }
+      },
+      {
+        "factId": "fact_00delta0",
+        "wording": {
+          "kind": "as_saved"
+        }
+      },
+      {
+        "factId": "fact_000queue",
+        "wording": {
+          "kind": "as_saved"
+        }
+      },
+      {
+        "factId": "fact_000000cu",
+        "wording": {
+          "kind": "as_saved"
+        }
+      },
+      {
+        "factId": "fact_00000aws",
+        "wording": {
+          "kind": "as_saved"
+        }
+      }
+    ],
+    "skills": ["Node.js", "PostgreSQL", "TypeScript", "Redis"]
+  }
+}

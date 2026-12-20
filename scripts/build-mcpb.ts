@@ -1,5 +1,5 @@
 // Builds the Claude desktop extension: the built package as its server, run on the app's own Node.
-// Usage: node scripts/build-mcpb.ts   (the mcpb CLI runs through npx; it is not a dependency)
+// Usage: node scripts/build-mcpb.ts [--out <folder>] [--stage-only]   (the mcpb CLI runs through npx; it is not a dependency)
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,10 +7,12 @@ import { join } from "node:path";
 
 const MCPB = "@anthropic-ai/mcpb@2.1.2";
 const root = new URL("..", import.meta.url).pathname;
-const pkgDir = join(root, "dist/shukatsu");
-const stage = join(root, "dist/mcpb");
+const flag = (name: string) => process.argv[process.argv.indexOf(name) + 1];
+const outDir = process.argv.includes("--out") ? (flag("--out") as string) : join(root, "dist");
+const pkgDir = join(outDir, "shukatsu");
+const stage = join(outDir, "mcpb");
 
-execFileSync(process.execPath, [join(root, "scripts/build-package.ts")], { stdio: "inherit" });
+execFileSync(process.execPath, [join(root, "scripts/build-package.ts"), "--out", pkgDir], { stdio: "inherit" });
 const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
 
 /** The tools the built server lists, so the install dialog shows exactly what runs. */
@@ -74,7 +76,8 @@ const manifest = {
 };
 writeFileSync(join(stage, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
-const out = join(root, `dist/shukatsu-${pkg.version}.mcpb`);
+if (process.argv.includes("--stage-only")) process.exit(0);
+const out = join(outDir, `shukatsu-${pkg.version}.mcpb`);
 rmSync(out, { force: true });
 execFileSync("npx", ["-y", MCPB, "validate", join(stage, "manifest.json")], { stdio: "inherit" });
 execFileSync("npx", ["-y", MCPB, "pack", stage, out], { stdio: "inherit" });

@@ -4,10 +4,11 @@ import { fileURLToPath } from "node:url";
 
 const BIN = fileURLToPath(new URL("../../apps/api/bin/shukatsu.js", import.meta.url));
 
-/** Starts `shukatsu mcp` on `home` and talks to it as client `clientName`. `call` returns `{ result }` or `{ error }` as the tools do. */
-export async function connectShukatsu({ home, clientName }) {
-  const child = spawn(process.execPath, [BIN, "mcp"], {
-    env: { ...process.env, SHUKATSU_HOME: home, SHUKATSU_NO_BROWSER: "1" },
+// `call` returns `{ result }` or `{ error }` as the tools do; `launch` runs another build of the server the same way.
+export async function connectShukatsu({ home, clientName, launch }) {
+  const { command, args, env } = launch ?? { command: process.execPath, args: [BIN, "mcp"], env: {} };
+  const child = spawn(command, args, {
+    env: { ...process.env, ...env, SHUKATSU_HOME: home, SHUKATSU_NO_BROWSER: "1" },
     stdio: ["pipe", "pipe", process.env.SHUKATSU_LOG ? "inherit" : "ignore"],
   });
   const pending = new Map();
@@ -41,6 +42,8 @@ export async function connectShukatsu({ home, clientName }) {
   send({ method: "notifications/initialized" });
 
   return {
+    pid: child.pid,
+    tools: async () => (await request("tools/list", {})).tools,
     async call(name, args) {
       const r = await request("tools/call", { name, arguments: args });
       if (!r.isError) return { result: r.structuredContent.result };
