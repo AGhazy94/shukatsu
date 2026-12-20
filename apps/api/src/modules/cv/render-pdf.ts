@@ -38,6 +38,9 @@ export function chromeArgs({ profile, page, pdf }: { profile: string; page: stri
     "--disable-background-networking",
     "--disable-component-update",
     "--disable-sync",
+    // Chrome still reached Google while printing a local page; no name resolves and no proxy answers.
+    "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost",
+    "--proxy-server=127.0.0.1:9",
     // Never touch the user's Keychain from a print job.
     "--use-mock-keychain",
     "--password-store=basic",

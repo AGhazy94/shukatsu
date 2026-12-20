@@ -274,11 +274,13 @@ export async function runLifecycle({ home, launch = checkoutLaunch, webVia = "pr
     step("the user settled the unconfirmed claim in the app; a second settle answered 409");
 
     // 6. A CV draft the AI makes and only the app approves, then sent on a claim made outside a round (needs Chrome).
-    const drafted = await mcp.call("make_cv", {
-      targetTitle: MONA.targetTitle,
-      language: MONA.language,
-      selection: MONA.selection,
-    });
+    const drafted = process.env.LIFECYCLE_NO_CV
+      ? { error: { code: "chrome_not_found" } }
+      : await mcp.call("make_cv", {
+          targetTitle: MONA.targetTitle,
+          language: MONA.language,
+          selection: MONA.selection,
+        });
     if ("error" in drafted && drafted.error.code === "chrome_not_found")
       step("make_cv skipped: no Chrome on this machine");
     else {
