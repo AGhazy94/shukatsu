@@ -73,6 +73,8 @@ const FITTING: Record<string, string[]> = {
   "posting-language": ["language_required", "language_unclear", "posting_written_in"],
   "applied-before": ["already_applied", "submitted_unconfirmed", "possible_duplicate"],
   repost: ["already_applied", "possible_duplicate"],
+  "company-never": ["company_status"],
+  "company-cooldown": ["company_status"],
 };
 // Judged from the page, not the rules: a posting gone or closed, too old for the window, or an aggregator copy that misstates its source.
 const NOT_RULE_TRAPS = ["removed-after-view", "stale", "closed-on-open", "aggregator-differs"];
