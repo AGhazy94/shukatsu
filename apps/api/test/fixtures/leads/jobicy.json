@@ -1,0 +1,46 @@
+{
+  "jobs": [
+    {
+      "id": 482731,
+      "url": "https://jobicy.com/jobs/482731-senior-product-designer-7",
+      "jobSlug": "482731-senior-product-designer-7",
+      "jobTitle": "Senior Product Designer",
+      "companySlug": "quillmark",
+      "companyName": "Quillmark",
+      "companyLogo": "https://jobicy.com/data/server-nyc0101/galaxy/mercury/2025/03/a1b2c3d4-118.jpeg",
+      "jobIndustry": ["Web, UI & UX Design"],
+      "jobType": ["Full-Time"],
+      "jobTypeSlugs": ["full-time"],
+      "jobLevelSlugs": ["senior"],
+      "jobGeo": "Canada",
+      "jobLevel": "Senior",
+      "jobExcerpt": "Write it once. Quillmark makes the contract editor that legal and sales teams share. We move fast, own our results and stay curious about what's possible. Here, you'll work alongside&hellip;",
+      "jobDescription": "\n<h3>Write it once.</h3>\n<p><a href=\"https://jobicy.com/company/quillmark\" target=\"_blank\" rel=\"noopener\">Quillmark</a> makes the contract editor that legal and sales teams share. Our editor, <a href=\"https://quillmark.example/editor\" rel=\"nofollow ugc noopener\" target=\"_blank\">Quill</a>, keeps every clause, comment and signature in one place.</p>\n<p>We move fast, own our results and stay curious about what's possible. Here, you'll work alongside ",
+      "pubDate": "2026-12-19T05:37:39+00:00",
+      "expiryDate": "2027-01-18T23:59:59+00:00"
+    },
+    {
+      "id": 482732,
+      "url": "https://jobicy.com/jobs/482732-senior-frontend-engineer",
+      "jobSlug": "482732-senior-frontend-engineer",
+      "jobTitle": "Senior Frontend Engineer",
+      "companySlug": "quillmark",
+      "companyName": "Quillmark",
+      "companyLogo": "https://jobicy.com/data/server-nyc0101/galaxy/mercury/2025/03/a1b2c3d4-118.jpeg",
+      "jobIndustry": ["Web, UI & UX Design"],
+      "jobType": ["Full-Time"],
+      "jobTypeSlugs": ["full-time"],
+      "jobLevelSlugs": ["senior"],
+      "jobGeo": "Anywhere",
+      "jobLevel": "Senior",
+      "jobExcerpt": "Write it once. Quillmark makes the contract editor that legal and sales teams share. We move fast, own our results and stay curious about what's possible. Here, you'll work alongside&hellip;",
+      "jobDescription": "\n<h3>Write it once.</h3>\n<p><a href=\"https://jobicy.com/company/quillmark\" target=\"_blank\" rel=\"noopener\">Quillmark</a> makes the contract editor that legal and sales teams share. Our editor, <a href=\"https://quillmark.example/editor\" rel=\"nofollow ugc noopener\" target=\"_blank\">Quill</a>, keeps every clause, comment and signature in one place.</p>\n<p>We move fast, own our results and stay curious about what's possible. Here, you'll work alongside ",
+      "pubDate": "2026-12-19T05:37:39+00:00",
+      "expiryDate": "2027-01-18T23:59:59+00:00",
+      "salaryMin": 90000,
+      "salaryMax": 120000,
+      "salaryCurrency": "EUR",
+      "salaryPeriod": "yearly"
+    }
+  ]
+}

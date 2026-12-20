@@ -1,0 +1,17 @@
+---
+name: setup
+description: Onboards a new Shukatsu user, or changes their profile and rules, from their CV and a short interview. Use when the user asks to set up or change their job profile, or when a tool answers not_onboarded.
+---
+
+# Setup
+
+1. `get_profile` with `gaps`, `identity` and `rules`. Show what is filled; ask only about the gaps or what the user wants to change.
+2. CV: for a PDF on this computer, `read_cv` and keep it as a résumé file; otherwise `open_app` on `onboarding` so the user uploads it. Propose each profile section from the CV text and have the user confirm it. Never save a guess.
+3. `save_profile` after each section, whole, with the confirmed sections in `confirm`.
+4. Rules, one short question at a time with an example answer: target titles and other wordings; stacks wanted and refused; where (remote scope, countries and modes in person, residency-locked roles); pay floors per currency; posting languages; the most years a posting may ask; the avoid list (industries, companies, titles); cover letters and essays; apply mode. The first `save_rules` sends every `set_*` section, with the user's words in `userSaid`.
+5. Answers forms often ask: `save_answer` after the user chooses "Save to my profile". Pay, years, work rights, sponsorship, start date and contact are profile fields, not answers.
+6. The built-in site guides are ready. For another site, research its search syntax and job URL forms, `save_site_guide`, and ask the user to approve it in the app (`open_app` on `site_guide`).
+7. Never store passwords, ID numbers or bank details.
+8. Browser uploads need the data folder readable by the session: if one is refused for that, tell the user to let the session read it (`shukatsu doctor` prints the folder). In Claude Code that is an allow rule `Read(<folder>/**)` (`/permissions`, or `claude --allowedTools "Read(<folder>/**)"`) plus the folder added with `/add-dir <folder>`; adding the folder alone is refused.
+
+Finish with a short summary and offer a round.

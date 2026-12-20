@@ -1,0 +1,25 @@
+{
+  "name": "@shukatsu/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./api": "./src/api.ts",
+    "./domain": "./src/domain.ts",
+    "./tools": "./src/tools.ts",
+    "./rules/*": "./src/rules/*.ts",
+    "./testing/*": "./src/testing/*.ts",
+    "./playbooks": "./src/playbooks.generated.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}

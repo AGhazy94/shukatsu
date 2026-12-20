@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@import "./styles/fonts.css";
+@import "./styles/tokens.css";
+
+@layer base {
+  /* Reserve the scrollbar so short and long screens put the header in the same place; keep focus clear of the sticky header */
+  html {
+    scrollbar-gutter: stable;
+    scroll-padding-top: calc(var(--spacing-header) + 1.5rem);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased min-h-dvh tabular-nums leading-6;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  bdi {
+    unicode-bidi: isolate;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Screen changes: only main cross-fades (React's <ViewTransition> sets .main-fade); the header is drawn live so its indicator slides */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(*),
+::view-transition-old(top),
+::view-transition-new(top) {
+  animation: none;
+}
+::view-transition-old(.main-fade) {
+  animation: fade-out var(--duration-exit) var(--ease-standard) both;
+}
+::view-transition-new(.main-fade) {
+  animation: fade-in var(--duration-fade) var(--ease-standard) both;
+}
+/* A theme switch cross-fades the whole page */
+.vt-theme::view-transition-old(*) {
+  animation: fade-out var(--duration-fade) var(--ease-standard) both;
+}
+.vt-theme::view-transition-new(*) {
+  animation: fade-in var(--duration-fade) var(--ease-standard) both;
+}
+
+/* Copied text holds a sunk highlight for one beat */
+@keyframes copied {
+  from {
+    background-color: var(--border);
+  }
+}
+
+/* Disclosures open on their height and close faster; reduced motion turns this off in tokens.css */
+@layer components {
+  .disclosure {
+    interpolate-size: allow-keywords;
+  }
+  .disclosure::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--duration-exit) var(--ease-standard),
+      content-visibility var(--duration-exit) allow-discrete;
+  }
+  .disclosure[open]::details-content {
+    block-size: auto;
+    transition-duration: var(--duration-base);
+  }
+}

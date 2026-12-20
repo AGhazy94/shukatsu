@@ -1,0 +1,19 @@
+{
+  "name": "shukatsu",
+  "interface": {
+    "displayName": "Shukatsu"
+  },
+  "plugins": [
+    {
+      "name": "shukatsu",
+      "source": {
+        "source": "local",
+        "path": "./plugins/shukatsu"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

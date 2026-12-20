@@ -1,0 +1,76 @@
+import { execFile } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+export type ChromeLookup = { kind: "found"; path: string } | { kind: "not_found"; looked: string[] };
+
+const MAC_APPS = ["Google Chrome.app/Contents/MacOS/Google Chrome", "Chromium.app/Contents/MacOS/Chromium"];
+
+/** `SHUKATSU_CHROME` first, then Chrome and Chromium in the system and user Applications folders on macOS. */
+export function chromeCandidates(
+  env: Record<string, string | undefined> = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string[] {
+  const own = env.SHUKATSU_CHROME ? [env.SHUKATSU_CHROME] : [];
+  if (platform !== "darwin") return own;
+  return [
+    ...own,
+    ...MAC_APPS.map((app) => join("/Applications", app)),
+    ...MAC_APPS.map((app) => join(homedir(), "Applications", app)),
+  ];
+}
+
+export function findChrome(candidates: readonly string[]): ChromeLookup {
+  const path = candidates.find((candidate) => existsSync(candidate));
+  return path ? { kind: "found", path } : { kind: "not_found", looked: [...candidates] };
+}
+
+/** Headless, a throwaway profile, no running header or footer; Chrome tags the PDF unless told not to. */
+export function chromeArgs({ profile, page, pdf }: { profile: string; page: string; pdf: string }): string[] {
+  return [
+    "--headless",
+    "--disable-gpu",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    // Never touch the user's Keychain from a print job.
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--no-pdf-header-footer",
+    `--user-data-dir=${profile}`,
+    `--print-to-pdf=${pdf}`,
+    pathToFileURL(page).href,
+  ];
+}
+
+const PRINT_TIMEOUT_MS = 60_000;
+
+/** Prints `html` to a PDF with headless Chrome in a fresh temporary folder, removed afterwards; the bytes, or why there are none. */
+export async function printPdf(chrome: string, html: string): Promise<{ bytes: Uint8Array } | { failed: string }> {
+  const work = mkdtempSync(join(tmpdir(), "shukatsu-print-"));
+  try {
+    const page = join(work, "cv.html");
+    const pdf = join(work, "cv.pdf");
+    writeFileSync(page, html, { mode: 0o600 });
+    const run = await new Promise<{ error: Error | null; stderr: string }>((resolve) =>
+      execFile(
+        chrome,
+        chromeArgs({ profile: join(work, "profile"), page, pdf }),
+        { timeout: PRINT_TIMEOUT_MS },
+        (error, _stdout, stderr) => resolve({ error, stderr: String(stderr) }),
+      ),
+    );
+    if (!existsSync(pdf)) return { failed: (run.error?.message ?? run.stderr).slice(0, 500) || "Chrome wrote no PDF" };
+    const bytes = new Uint8Array(readFileSync(pdf));
+    if (Buffer.from(bytes.subarray(0, 5)).toString("latin1") !== "%PDF-")
+      return { failed: "Chrome wrote a file that is not a PDF" };
+    return { bytes };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}

@@ -1,0 +1,38 @@
+# Every page at every size
+
+Every built page, with real data written through the MCP door, at 375, 768, 1024 and 1440 px in light and dark: one full-page screenshot each (dialogs at the viewport, since a modal's backdrop covers only the viewport), one contact sheet per page, and layout probes. It is the regression net for overflow, clipped text and the hanging labels from 1024 px; the eyes on the sheets are still the reviewer's.
+
+## Sub-features
+
+- `not-connected`: a window without the key, before any launch.
+- `onboarding`: "Start from your CV", then the upload of `apps/api/test/fixtures/cv/one-column.pdf` ("Confirm what we read"), then "Set up your AI".
+- `data-from-the-ai`: MCP `make_cv` after `save_profile`, `save_rules`, three jobs (one Arabic, one with a very long title and URL), a finished round on LinkedIn and Wuzzuf with a stopped site, two unconfirmed claims (one Arabic), a round in progress, three answers (one Arabic), and a guide waiting for review.
+- `today`, then the "No" form of a claim (`today-not-sent`).
+- `tracker`, its Move dialog (`tracker-move`) and Posting dialog (`tracker-posting`).
+- `application`: the job with the long title.
+- `rules`, the titles editor (`rules-edit-titles`), and the posting-language editor with its error (`rules-edit-language-error`).
+- `answers`, and a replacement with writing marks (`answers-writing-marks`).
+- `cvs` with its facts open, and the PDF preview (`cvs-preview`).
+- `sites` with the guide waiting for review open.
+- `settings`, the import dialog and the delete dialog.
+- `not-found`.
+- `no-page-scrolls-sideways`: fails if any shot's document is wider than the viewport, or any box outside a scroller leaves the screen.
+
+## How to get to it (user POV)
+
+- The launch link, the nav (the Menu below 960 px), the row actions, Edit and Replace buttons, Preview, Import a file, Delete everything.
+
+## Driving it with verify.mjs
+
+```sh
+node .claude/skills/verify-shukatsu/verify.mjs viewports          # about a minute
+node .claude/skills/verify-shukatsu/verify.mjs viewports --keep   # leaves the seeded instance up for a keyboard or screen-reader walk
+```
+
+Evidence: `viewports/sizes/<page>-<width>-<theme>.png`, `viewports/sizes/sheet-<page>.png` (light on top, dark below, each column cut at 1600 px), and `viewports/sizes/findings.json` (per shot: overflow in px, boxes off screen, text clipped by its own box).
+
+## Gotchas
+
+- The theme is switched by setting `data-theme` and the media query on the page, not through Settings, so the Appearance radios still show the cookie's theme in dark shots.
+- A guide waiting for review is already open; clicking its summary would close it.
+- Rows on a mouse screen keep their actions at opacity 0 until hover or focus, so the shots show an empty actions column; touch screens show them.

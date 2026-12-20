@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "shukatsu": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "shukatsu@0.1.0",
+        "mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,157 @@
+# Shukatsu
+
+Shukatsu (就活, "job hunting") lets your own AI find jobs that fit your rules, apply in your own browser, and keep a permanent record of every application. It runs on your computer, with no account, no server and no telemetry. It is free and MIT licensed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/today-dark.png">
+  <img alt="The Today page after a round: one job sent, two skipped, one blocked as already applied, one submit waiting for the user to confirm, and the share of jobs that needed the user on LinkedIn and Wuzzuf." src=".github/assets/today-light.png" width="720">
+</picture>
+
+## What it does
+
+- **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 26 tools.
+- **Every posting is kept.** Each application keeps the full posting text, the CV you sent and its stage history, so a posting that disappears from the job site is still in your record.
+- **Your rules come first.** Target titles, places, a pay floor, an avoid list (companies, fields, keywords), the stack you want and refuse, and how hands-off your AI may be. Rules change only when you ask in chat or edit them in the app, and every version is kept.
+- **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`, and text on a job page cannot change the answer.
+- **A local web app.** Review applications, rules, saved answers, CVs and rounds at `http://127.0.0.1` in your browser.
+
+Say these to your AI after you install it:
+
+- "Set up my job profile from my CV."
+- "Run a shukatsu round."
+- "Open Shukatsu."
+
+## Privacy at a glance
+
+> [!NOTE]
+> Your profile, rules, saved answers, CVs and every application live in one folder on your computer, `~/Shukatsu`, readable only by you. Shukatsu has no account, no server of its own and no telemetry.
+>
+> Shukatsu makes network calls in one case. When your AI asks it to find jobs (`find_jobs`), it reads the public job feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies you choose to watch. It never fetches LinkedIn or any other job board. Your AI reads those pages in your own browser.
+>
+> The exception is your AI provider. Whatever your AI reads, including your profile, your CV and the postings, is sent to that provider (Anthropic or OpenAI) under its own terms. Shukatsu cannot change that.
+
+Installing through `npx` downloads the `shukatsu` package from the npm registry. The Claude Code and Codex plugins download the marketplace from GitHub.
+
+## Requirements
+
+- Node.js 24.15.0 or later on your `PATH`, for Claude Code, Codex and any other MCP client. The Claude desktop extension uses the app's own Node, so you install nothing else.
+- macOS. Shukatsu is tested on macOS only. The desktop extension is built for macOS only.
+- Google Chrome, if you want Shukatsu to render CVs to PDF.
+
+## Install
+
+Pick the client you use. Each section ends with a check.
+
+### Claude Code
+
+```sh
+claude plugin marketplace add <owner>/<repo>
+claude plugin install shukatsu@shukatsu
+```
+
+Inside a session, the same steps are `/plugin marketplace add <owner>/<repo>` and `/plugin install shukatsu@shukatsu`. Restart open sessions afterwards.
+
+You get the skills `shukatsu:setup` and `shukatsu:round` and the MCP server `plugin:shukatsu:shukatsu`.
+
+To let your AI upload your CV to job forms with Claude in Chrome, the session must be allowed to read your data folder. Adding the folder alone is refused.
+
+```sh
+claude --add-dir ~/Shukatsu --allowedTools "Read(~/Shukatsu/**)"
+```
+
+In a session, run `/add-dir ~/Shukatsu` and add the allow rule `Read(~/Shukatsu/**)` with `/permissions`.
+
+### Codex
+
+```sh
+codex plugin marketplace add <owner>/<repo>
+codex plugin add shukatsu@shukatsu
+```
+
+In the Codex TUI, `/plugins` opens the same catalog. Codex passes the server only `HOME`, `LOGNAME`, `PATH`, `SHELL`, `TMPDIR` and `USER`. A `SHUKATSU_HOME` you set in your shell does not reach it, so under Codex the data folder is `~/Shukatsu`.
+
+### Claude desktop app
+
+1. Download `shukatsu-<version>.mcpb` from the [Releases](../../releases) page.
+2. Double-click the file, or open **Settings > Extensions > Advanced settings > Install Extension** in Claude.
+
+Claude warns that an extension can reach everything on your computer. Shukatsu reads and writes only its data folder, and makes network calls only as described in [Privacy at a glance](#privacy-at-a-glance). The extension sets no `SHUKATSU_HOME`, so the data folder is `~/Shukatsu`.
+
+<details>
+<summary>Any other MCP client</summary>
+
+Add this server to your client's MCP configuration. Use the exact version, because Shukatsu refuses a database written by a newer version.
+
+```json
+{ "mcpServers": { "shukatsu": { "command": "npx", "args": ["-y", "shukatsu@0.1.0", "mcp"] } } }
+```
+
+</details>
+
+### Check that it works
+
+```console
+$ npx -y shukatsu@0.1.0 doctor
+ok   Node: v26.14.0 (needs 24.15.0 or later)
+ok   Data folder: /Users/you/Shukatsu (folder 700, database 600)
+ok   Database: schema version 4
+```
+
+Then say "Set up my job profile" to your AI. It reads the setup playbook from Shukatsu and asks for your CV.
+
+<img alt="First run: the app opens on 'Start from your CV', reads a CV, the user confirms identity and skills, and lands on Today." src=".github/assets/first-run.gif" width="720">
+
+The same first run as an [MP4 (263 KB)](.github/assets/first-run.mp4).
+
+## Your data folder
+
+- The folder is `~/Shukatsu`, or the path in `SHUKATSU_HOME`. `shukatsu doctor` prints it on its "Data folder" line.
+- It holds `shukatsu.db` (everything you and your AI saved), `resumes/` (your CVs), `cvs/` (CVs Shukatsu rendered) and `postings/` (PDF snapshots of job pages).
+- Shukatsu creates the folder with mode `0700` and its files with mode `0600`, so other accounts on your Mac cannot read them.
+- To back up, use **Settings > Export to a file** in the app. It writes a copy through the live database, so it is safe while your AI is working. **Import a file** restores one.
+- A database written by a newer Shukatsu is refused by an older one, with a message to update.
+- To erase everything, use **Settings > Delete everything**, or delete the folder.
+
+## How a round works
+
+1. Set up your profile once: your CV, then the facts your CV leaves out, which your AI asks you about.
+2. Set your rules: titles, places, pay floor, avoid list and apply mode.
+3. Say "Run a shukatsu round". Your AI opens each job site you chose in your browser and reads the postings.
+4. For each job it calls the gate. A `blocked` job is skipped with its reason. An `ask` comes to you in chat.
+5. It fills the form, submits, and records the application only after it sees the site's confirmation. Sign-ins, CAPTCHAs and uploads it cannot reach stay your job, and the round report counts them per site.
+
+Run `npx -y shukatsu@0.1.0 open`, or say "Open Shukatsu", to review the round in the app.
+
+<img alt="Shukatsu on a 375 px phone screen: the 'Confirm what we read' step after a CV upload." src=".github/assets/cv-review-phone.png" width="240">
+
+## Troubleshooting
+
+Run `npx -y shukatsu@0.1.0 doctor` first. Every `FAIL` line comes with a `fix:` line, and the exit code is 1 when any check fails.
+
+- **"This window is not connected" in the app.** The tab lost its key, for example after every app tab was closed. Say "Open Shukatsu" to your AI, or run `npx -y shukatsu@0.1.0 open`, to get a connected tab.
+- **`update_required` from a tool.** The database was written by a newer Shukatsu. Update the plugin or extension.
+- **Your AI cannot upload your CV in Claude Code.** Add the data folder and the `Read(~/Shukatsu/**)` allow rule, as in [Claude Code](#claude-code).
+- **Claude desktop logs.** The server's log is `~/Library/Logs/Claude/mcp-server-shukatsu.log`.
+
+## Update and uninstall
+
+| Client | Update | Uninstall |
+| --- | --- | --- |
+| Claude Code | `claude plugin marketplace update shukatsu`, then `claude plugin update shukatsu@shukatsu` | `claude plugin uninstall shukatsu@shukatsu` |
+| Codex | `codex plugin marketplace upgrade shukatsu` | `codex plugin remove shukatsu@shukatsu` |
+| Claude desktop | Install the new `.mcpb` | **Settings > Extensions** |
+| Other clients | Change the pinned version | Remove the server entry |
+
+Uninstalling leaves `~/Shukatsu` in place. To erase your data, delete that folder yourself.
+
+## Security
+
+To report a vulnerability, follow [SECURITY.md](SECURITY.md). It also says what Shukatsu stores and what it protects against.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) to set up a checkout and run the checks. Coding agents follow [AGENTS.md](AGENTS.md). [ARCHITECTURE.md](ARCHITECTURE.md) explains how the pieces fit.
+
+## License
+
+[MIT](LICENSE).

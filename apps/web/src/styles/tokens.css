@@ -1,0 +1,271 @@
+/*
+ * Design tokens, three layers (see design-system/MASTER.md):
+ *   1. Palette: the logo's ink and paper, the warm tints between them, the seal, and the stage inks.
+ *   2. Semantic: roles (background, primary, seal, stage-offer…) mapped to the palette, per theme.
+ *   3. Tailwind: `@theme inline` exposes the roles as utilities (bg-primary, text-muted-foreground…).
+ * Components use only layer 3, never raw hex or palette names.
+ */
+
+/* 1. Palette. Tints are oklab mixes of ink and paper, warmed to the paper's stone hue (C 0.006, h 80). */
+:root {
+  --palette-ink: #191a1b;
+  --palette-paper: #f8f7f2;
+
+  --palette-tint-1: #fdfcf9;
+  --palette-tint-4: #efede9;
+  --palette-tint-10: #e0deda;
+  --palette-tint-14: #d6d4d0;
+  --palette-tint-20: #c8c6c2;
+  --palette-tint-36: #a19f9b;
+  --palette-tint-50: #817f7b;
+  --palette-tint-54: #787672;
+  --palette-tint-62: #676461;
+  --palette-tint-65: #615e5b;
+  --palette-tint-78: #444340;
+  --palette-tint-84: #393836;
+  --palette-tint-94: #262523;
+  --palette-ink-deep: #100f0e;
+  --palette-ink-press: #0b0b0b;
+
+  --palette-seal-200: #f9a08f;
+  --palette-seal-300: #ea8471;
+  --palette-seal-400: #d06a57;
+  --palette-seal-600: #b43826;
+  --palette-seal-700: #9a2b1b;
+  --palette-seal-800: #84241a;
+
+  /* Stage inks: low-chroma oklch at the same lightness, so no stage outshouts the seal. */
+  --palette-blue-ink: #406286;
+  --palette-blue-ink-light: #7c9bbc;
+  --palette-violet-ink: #685884;
+  --palette-violet-ink-light: #9e91b9;
+  --palette-sepia-ink: #7e5829;
+  --palette-sepia-ink-light: #b59169;
+  --palette-green-ink: #36694f;
+  --palette-green-ink-light: #75a188;
+}
+
+/* 2. Semantic, light theme (default) */
+:root {
+  color-scheme: light;
+
+  --background: var(--palette-paper);
+  --foreground: var(--palette-ink);
+  --card: var(--palette-tint-1);
+  --card-foreground: var(--palette-ink);
+  --muted: var(--palette-tint-4);
+  --muted-foreground: var(--palette-tint-62);
+  --border: var(--palette-tint-14);
+  --rule-strong: var(--palette-tint-50);
+  --ring: var(--palette-ink);
+  --backdrop: rgb(25 26 27 / 0.45);
+
+  --primary: var(--palette-ink);
+  --primary-hover: var(--palette-tint-84);
+  --primary-press: var(--palette-ink-press);
+  --on-primary: var(--palette-paper);
+  --seal: var(--palette-seal-600);
+  --seal-hover: var(--palette-seal-700);
+  --seal-press: var(--palette-seal-800);
+  --on-seal: var(--palette-paper);
+  --success: var(--palette-ink);
+  --on-success: var(--palette-paper);
+  --destructive: var(--palette-seal-600);
+  --on-destructive: var(--palette-paper);
+
+  --stage-saved: var(--palette-ink);
+  --stage-applied: var(--palette-blue-ink);
+  --stage-assessment: var(--palette-violet-ink);
+  --stage-interview: var(--palette-sepia-ink);
+  --stage-offer: var(--palette-green-ink);
+  /* A step darker than muted text, so a closed stage tag still passes 4.5:1 on a hovered (sunk) row */
+  --stage-rejected: var(--palette-tint-65);
+  --stage-withdrawn: var(--palette-tint-65);
+}
+
+/* 2. Semantic, dark theme: follows the OS unless data-theme="light" pins it */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --background: var(--palette-ink);
+    --foreground: var(--palette-paper);
+    --card: var(--palette-tint-94);
+    --card-foreground: var(--palette-paper);
+    --muted: var(--palette-ink-deep);
+    --muted-foreground: var(--palette-tint-36);
+    --border: var(--palette-tint-78);
+    --rule-strong: var(--palette-tint-54);
+    --ring: var(--palette-paper);
+    --backdrop: rgb(0 0 0 / 0.6);
+
+    --primary: var(--palette-paper);
+    --primary-hover: var(--palette-tint-10);
+    --primary-press: var(--palette-tint-20);
+    --on-primary: var(--palette-ink);
+    --seal: var(--palette-seal-300);
+    --seal-hover: var(--palette-seal-200);
+    --seal-press: var(--palette-seal-400);
+    --on-seal: var(--palette-ink);
+    --success: var(--palette-paper);
+    --on-success: var(--palette-ink);
+    --destructive: var(--palette-seal-300);
+    --on-destructive: var(--palette-ink);
+
+    --stage-saved: var(--palette-paper);
+    --stage-applied: var(--palette-blue-ink-light);
+    --stage-assessment: var(--palette-violet-ink-light);
+    --stage-interview: var(--palette-sepia-ink-light);
+    --stage-offer: var(--palette-green-ink-light);
+    --stage-rejected: var(--palette-tint-36);
+    --stage-withdrawn: var(--palette-tint-36);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: var(--palette-ink);
+  --foreground: var(--palette-paper);
+  --card: var(--palette-tint-94);
+  --card-foreground: var(--palette-paper);
+  --muted: var(--palette-ink-deep);
+  --muted-foreground: var(--palette-tint-36);
+  --border: var(--palette-tint-78);
+  --rule-strong: var(--palette-tint-54);
+  --ring: var(--palette-paper);
+  --backdrop: rgb(0 0 0 / 0.6);
+
+  --primary: var(--palette-paper);
+  --primary-hover: var(--palette-tint-10);
+  --primary-press: var(--palette-tint-20);
+  --on-primary: var(--palette-ink);
+  --seal: var(--palette-seal-300);
+  --seal-hover: var(--palette-seal-200);
+  --seal-press: var(--palette-seal-400);
+  --on-seal: var(--palette-ink);
+  --success: var(--palette-paper);
+  --on-success: var(--palette-ink);
+  --destructive: var(--palette-seal-300);
+  --on-destructive: var(--palette-ink);
+
+  --stage-saved: var(--palette-paper);
+  --stage-applied: var(--palette-blue-ink-light);
+  --stage-assessment: var(--palette-violet-ink-light);
+  --stage-interview: var(--palette-sepia-ink-light);
+  --stage-offer: var(--palette-green-ink-light);
+  --stage-rejected: var(--palette-tint-36);
+  --stage-withdrawn: var(--palette-tint-36);
+}
+
+/* 3. Tailwind utilities. `inline` keeps var() so a theme switch needs no rebuild. */
+@theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-sunk: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-rule-strong: var(--rule-strong);
+  --color-ring: var(--ring);
+  --color-backdrop: var(--backdrop);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-press: var(--primary-press);
+  --color-on-primary: var(--on-primary);
+  --color-seal: var(--seal);
+  --color-seal-hover: var(--seal-hover);
+  --color-seal-press: var(--seal-press);
+  --color-on-seal: var(--on-seal);
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-destructive: var(--destructive);
+  --color-on-destructive: var(--on-destructive);
+
+  --color-stage-saved: var(--stage-saved);
+  --color-stage-applied: var(--stage-applied);
+  --color-stage-assessment: var(--stage-assessment);
+  --color-stage-interview: var(--stage-interview);
+  --color-stage-offer: var(--stage-offer);
+  --color-stage-rejected: var(--stage-rejected);
+  --color-stage-withdrawn: var(--stage-withdrawn);
+}
+
+/* Fixed scales: type, shape, size and motion, shared by both themes */
+@theme {
+  /* 12 label, 14 small and data, 15 controls, 16 body, 20 and 24 headings, 36 title; all on a 24px line */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.5rem;
+  --text-label--letter-spacing: 0.08em;
+  --text-label--font-weight: 600;
+  --text-control: 0.9375rem;
+  --text-control--line-height: 1.5rem;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.5rem;
+  --text-title: 2.25rem;
+  --text-title--line-height: 3rem;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 500;
+
+  /* Square like the mark: every corner is 2px; pill is kept so old callers resolve, and is square too */
+  --radius-control: 2px;
+  --radius-card: 2px;
+  --radius-pill: 2px;
+
+  /* 44px: the minimum touch target, used by buttons and inputs (h-control) */
+  --spacing-control: 2.75rem;
+  --spacing-control-sm: 2.25rem;
+  --spacing-logo: 1.375rem;
+  --spacing-logo-sm: 1.125rem;
+  --spacing-measure: 42rem;
+  /* The shell: header height, the reading column with its gutters, and from 1024px the label margin beside it */
+  --spacing-header: 3.5rem;
+  --spacing-shell: 72rem;
+  --spacing-page: 44rem;
+  --spacing-page-wide: 57rem;
+  --spacing-margin-col: 10.5rem;
+  --spacing-margin: 13rem;
+  --spacing-margin-rule: 11.75rem;
+
+  /* Floating layers get an ink edge, not a shadow; the token stays so its callers draw nothing */
+  --shadow-overlay: 0 0 #0000;
+
+  /* Every duration and the one curve; exits are faster than entries */
+  --duration-press: 80ms;
+  --duration-fast: 120ms;
+  --duration-exit: 140ms;
+  --duration-fade: 150ms;
+  --duration-stamp: 160ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Confirmation text fades in where it is; the seal stamps in (keyframes in index.css) */
+  --animate-fade-in: fade-in var(--duration-fade) var(--ease-standard) both;
+  --animate-stamp: stamp var(--duration-stamp) var(--ease-standard) both;
+}
+
+/* Tailwind has no duration namespace, so the motion tokens get their own utility (duration-fast, active:duration-press) */
+@utility duration-* {
+  transition-duration: --value(--duration-*);
+}
+
+/* biome-ignore-start lint/complexity/noImportantStyles: reduced motion must beat every component's transition */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::details-content {
+    transition: none !important;
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: reduced motion must beat every component's transition */

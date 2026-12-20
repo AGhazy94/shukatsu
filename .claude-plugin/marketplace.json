@@ -1,0 +1,14 @@
+{
+  "name": "shukatsu",
+  "description": "The Shukatsu plugin: find jobs that fit your rules and keep every application on your computer.",
+  "owner": {
+    "name": "Shukatsu"
+  },
+  "plugins": [
+    {
+      "name": "shukatsu",
+      "source": "./plugins/shukatsu",
+      "description": "Find jobs that fit your rules, apply through your own AI, and keep every application in one file on your computer."
+    }
+  ]
+}

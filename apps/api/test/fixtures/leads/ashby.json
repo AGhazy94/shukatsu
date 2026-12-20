@@ -1,0 +1,105 @@
+{
+  "jobs": [
+    {
+      "id": "8b1e4d20-6f3a-4c7e-9d12-7a5c3e0f9b64",
+      "title": "Senior / Staff Fullstack Engineer",
+      "department": "Product",
+      "team": "Engineering",
+      "employmentType": "FullTime",
+      "location": "Europe",
+      "shouldDisplayCompensationOnJobPostings": false,
+      "secondaryLocations": [],
+      "publishedAt": "2021-04-27T20:13:45.158+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "European Union"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/fernway/8b1e4d20-6f3a-4c7e-9d12-7a5c3e0f9b64",
+      "applyUrl": "https://jobs.ashbyhq.com/fernway/8b1e4d20-6f3a-4c7e-9d12-7a5c3e0f9b64/application",
+      "descriptionHtml": "<p style=\"min-height:1.5em\">At Fernway, we're building the planning tool for small product teams. We’re a remote team across Europe and North America.</p><p style=\"min-height:1.5em\">Founded in 2018, Fernway helps a few thousand teams plan, build and ship. What unites us is focus, fast execution and care for the craft.</p><p style=\"min-height:1.5em\">As a small team, we’re all generalists ",
+      "descriptionPlain": "At Fernway, we're building the planning tool for small product teams. We’re a remote team across Europe and North America.\n\nFounded in 2018, Fernway helps a few thousand teams plan, build and ship. What unites us is focus, fast execution and care for the craft.\n\nAs a small team, we’re all generalists and pick up new challenges often. When it comes to code, we’re looking to work w",
+      "compensation": {
+        "compensationTierSummary": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationTiers": [],
+        "summaryComponents": []
+      }
+    },
+    {
+      "id": "c47a9e15-2b8d-4f60-a3e1-5d9f7b2c0e83",
+      "title": "Senior / Staff Product Engineer",
+      "department": "Product",
+      "team": "Engineering",
+      "employmentType": "FullTime",
+      "location": "North America",
+      "shouldDisplayCompensationOnJobPostings": true,
+      "secondaryLocations": [],
+      "publishedAt": "2026-03-04T02:08:44.483+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "United States"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/fernway/c47a9e15-2b8d-4f60-a3e1-5d9f7b2c0e83",
+      "applyUrl": "https://jobs.ashbyhq.com/fernway/c47a9e15-2b8d-4f60-a3e1-5d9f7b2c0e83/application",
+      "descriptionHtml": "<p style=\"min-height:1.5em\">At Fernway, we're building the planning tool for small product teams. We’re a remote team across Europe and North America.</p><p style=\"min-height:1.5em\">Founded in 2018, Fernway helps a few thousand teams plan, build and ship. What unites us is focus, fast execution and care for the craft.</p><p style=\"min-height:1.5em\">As a small team, we’re all generalists ",
+      "descriptionPlain": "At Fernway, we're building the planning tool for small product teams. We’re a remote team across Europe and North America.\n\nFounded in 2018, Fernway helps a few thousand teams plan, build and ship. What unites us is focus, fast execution and care for the craft.\n\nAs a small team, we’re all generalists that work across the full stack (TypeScript end to end). We’re looking for expe",
+      "compensation": {
+        "compensationTierSummary": "$240K – $320K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$240K - $320K",
+        "compensationTiers": [
+          {
+            "id": "1d6b3f82-9a4c-4e17-b5d0-8c2e6a9f3b71",
+            "tierSummary": "$240K – $320K • Offers Equity",
+            "title": "US Remote",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "e9c2a541-7d3b-4a86-9f10-3b7e5c1d8a26",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "5a8f1c63-4e2d-4b97-8a05-6f3c9d2e7b18",
+                "summary": "$240K – $320K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 240000,
+                "maxValue": 320000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 240000,
+            "maxValue": 320000
+          }
+        ]
+      }
+    }
+  ],
+  "apiVersion": "1"
+}

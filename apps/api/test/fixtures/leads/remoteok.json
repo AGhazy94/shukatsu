@@ -1,0 +1,62 @@
+[
+  {
+    "last_updated": 1797690007,
+    "legal": "API Terms of Service: Please link back (with follow, and without nofollow!) to the URL on Remote OK and mention Remote OK as a source, so we get traffic back from your site. If you do not we'll have to suspend API access.\n\nPlease don't use the Remote OK logo without written permission as it's a registered trademark, please DO use our name Remote OK though."
+  },
+  {
+    "slug": "remote-full-stack-engineer-iii-infrastructure-team-remote-harborline-security-5204418",
+    "id": "5204418",
+    "epoch": 1797602412,
+    "date": "2026-12-18T14:00:12+00:00",
+    "company": "Harborline Security",
+    "company_logo": "",
+    "position": "Full Stack Engineer III - Infrastructure team (Remote)",
+    "tags": ["programming"],
+    "description": "<p>Harborline Security watches the networks of small clinics and schools. Since 2016, our mission hasnât changed â weâre here to catch intrusions early. We run distributed systems that process billions of events a day, and the traffic grows every month. Our customers count on Harborline to keep their doors open. You will build the dashboards and services our infrastructure team uses to keep that pipeline heal",
+    "location": "US Only",
+    "apply_url": "https://remoteOK.com/remote-jobs/remote-full-stack-engineer-iii-infrastructure-team-remote-harborline-security-5204418",
+    "original": true,
+    "verified": true,
+    "salary_min": 0,
+    "salary_max": 0,
+    "logo": "",
+    "url": "https://remoteOK.com/remote-jobs/remote-full-stack-engineer-iii-infrastructure-team-remote-harborline-security-5204418"
+  },
+  {
+    "slug": "remote-senior-full-stack-software-engineer-c-net-and-angular-tallowfield-systems-5204417",
+    "id": "5204417",
+    "epoch": 1797601209,
+    "date": "2026-12-18T13:40:09+00:00",
+    "company": "Tallowfield Systems",
+    "company_logo": "",
+    "position": "Senior Full Stack Software Engineer (C#/.NET and Angular)",
+    "tags": ["programming"],
+    "description": "<h2><b>Company Overview</b></h2><p>Tallowfield Systems builds dispatch software for city bus fleets. Weâre a small team that ships to dozens of transit agencies.</p><h2><br /><b>Department Overview</b></h2>You'll join the Route Insights team as the product moves from pilot to general availability. The te",
+    "location": "Latin America",
+    "apply_url": "https://remoteOK.com/remote-jobs/remote-senior-full-stack-software-engineer-c-net-and-angular-tallowfield-systems-5204417",
+    "original": true,
+    "verified": true,
+    "salary_min": 0,
+    "salary_max": 0,
+    "logo": "",
+    "url": "https://remoteOK.com/remote-jobs/remote-senior-full-stack-software-engineer-c-net-and-angular-tallowfield-systems-5204417"
+  },
+  {
+    "slug": "remote-senior-manager-ai-enabled-operations-pennywell-5204390",
+    "id": "5204390",
+    "epoch": 1797570007,
+    "date": "2026-12-18T05:00:07+00:00",
+    "company": "Pennywell",
+    "company_logo": "",
+    "position": "Senior Manager, AI-Enabled Operations",
+    "tags": ["programming"],
+    "description": "<h1>Join the Pennywell team</h1><p>Pennywell offers small savings accounts to people that banks overlook<strong>, </strong>and we're growing â one member at a time.</p><h1><br /><strong>The Opportunity</strong></h1><p>Pennywell is seeking a Senior Manager, AI-Enabled Operations to lead the automation work behind our member support and risk operations. Today an AI agent answers the fir",
+    "location": "US Only",
+    "salary_min": 160000,
+    "salary_max": 190000,
+    "apply_url": "https://remoteOK.com/remote-jobs/remote-senior-manager-ai-enabled-operations-pennywell-5204390",
+    "original": true,
+    "logo": "",
+    "url": "https://remoteOK.com/remote-jobs/remote-senior-manager-ai-enabled-operations-pennywell-5204390"
+  }
+]

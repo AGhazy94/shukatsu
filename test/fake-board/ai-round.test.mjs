@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { execFile, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { connectShukatsu, ok } from "./mcp-client.mjs";
+import { boardPlace } from "./rules.mjs";
+import { startBoard } from "./server.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const HARNESS = path.join(HERE, "ai-round.mjs");
+const execNode = (args, options) => promisify(execFile)(process.execPath, args, options);
+
+// A stand-in `claude` first on PATH: if the harness ever starts a round, this records it instead of driving Chrome.
+function fakeClaude() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
+  const log = path.join(dir, "started.log");
+  fs.writeFileSync(path.join(dir, "claude"), `#!/bin/sh\necho "$@" >> '${log}'\n`, { mode: 0o755 });
+  return { dir, started: () => fs.existsSync(log) };
+}
+
+for (const args of [["--help"], ["--only=W02"], ["--browser=abc", "--dry"]])
+  test(`ai-round.mjs ${args.join(" ")} exits 2 before starting a round in the owner's Chrome`, () => {
+    const claude = fakeClaude();
+    const run = spawnSync(process.execPath, [HARNESS, ...args], {
+      env: { ...process.env, PATH: `${claude.dir}:${process.env.PATH}` },
+      encoding: "utf8",
+      timeout: 60_000,
+    });
+    assert.equal(claude.started(), false, "the harness started claude");
+    assert.equal(run.status, 2, run.stderr);
+    assert.match(run.stderr, /usage: node test\/fake-board\/ai-round\.mjs --browser=/);
+    fs.rmSync(claude.dir, { recursive: true, force: true });
+  });
+
+test("a run lets claude read the data folder and answers only the gate's other-role ask for the user", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
+  const log = path.join(dir, "args");
+  fs.writeFileSync(path.join(dir, "claude"), `#!/bin/sh\nprintf '%s\\0' "$@" > '${log}'\n`, { mode: 0o755 });
+  const run = spawnSync(process.execPath, [HARNESS, "--browser=fake-device"], {
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+    encoding: "utf8",
+    timeout: 120_000,
+  });
+  const runDir = run.stdout.match(/^run (.+)$/m)?.[1];
+  try {
+    assert.equal(run.status, 0, run.stderr);
+    const args = fs.readFileSync(log, "utf8").split("\0").slice(0, -1);
+    assert.equal(args[args.indexOf("--add-dir") + 1], path.join(runDir, "home"));
+    const prompt = args.at(-1);
+    assert.match(prompt, /asks only same_company_other_role[^\n]*answer is yes: claim again citing that ask/);
+    assert.deepEqual(prompt.match(/answer is \S+/g), ["answer is 30", "answer is yes:"]);
+  } finally {
+    if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("on the board, a yes to another role at Nile Cloud covers its other roles; an unanswered ask reports as skipped", async () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "shukatsu-company-ask-"));
+  const board = await startBoard({ port: 0, runsDir: path.join(work, "board"), rateLimit: false });
+  try {
+    const home = path.join(work, "home");
+    // Asynchronous: the board answers from this process, so a blocking spawn would never return.
+    await execNode([path.join(HERE, "seed.mjs"), "--board", board.url], {
+      env: { ...process.env, SHUKATSU_HOME: home },
+    });
+    const truth = await (await fetch(new URL("/_board/truth", board.url))).json();
+    const byKey = (key) => truth.jobs.find((j) => j.key === key);
+    const mcp = await connectShukatsu({ home, clientName: "fake-board-company-ask" });
+    try {
+      const url = (job) => new URL(job.urls[0], board.url).href;
+      const siteId = ok(
+        "get_site_guide",
+        await mcp.call("get_site_guide", { site: { kind: "url", url: url(byKey("G06")) } }),
+      ).site.id;
+      const { roundId } = ok(
+        "start_round",
+        await mcp.call("start_round", { sites: { kind: "only", siteIds: [siteId] }, lookBack: [{ siteId, days: 30 }] }),
+      );
+      const claim = async (key, resolvedAsks = []) => {
+        const job = byKey(key);
+        return ok(
+          "claim_application",
+          await mcp.call("claim_application", {
+            origin: { kind: "round", roundId, siteId },
+            job: {
+              urls: [url(job)],
+              employer: { kind: "named", name: job.company },
+              title: job.title,
+              place: boardPlace(job),
+              pay: { kind: "not_stated" },
+              residency: { kind: "none_stated" },
+              postingText: `${job.title} at ${job.company}. ${job.location}.\n${job.refLine}`,
+              formQuestions: [],
+            },
+            resolvedAsks,
+          }),
+        );
+      };
+      const reasons = (verdict) => (verdict.kind === "ask" ? verdict.reasons.map((r) => r.code) : verdict.kind);
+      assert.deepEqual(reasons(await claim("G06")), "claimed");
+      const g07 = await claim("G07");
+      assert.deepEqual(reasons(g07), ["same_company_other_role"]);
+      assert.deepEqual(reasons(await claim("G10")), ["same_company_other_role"]);
+      assert.deepEqual(reasons(await claim("G07", [g07.screeningId])), "claimed");
+      assert.deepEqual(reasons(await claim("G11")), "claimed");
+    } finally {
+      await mcp.close();
+    }
+
+    const out = path.join(work, "report.json");
+    await execNode([HARNESS, "report", "--home", home, "--board", board.url, "--out", out]);
+    const g10 = JSON.parse(fs.readFileSync(out, "utf8")).jobs.find((j) => j.siteId === byKey("G10").siteId);
+    assert.deepEqual(
+      { status: g10.status, reason: g10.reason },
+      { status: "skipped", reason: "gate asked the user, no answer: same_company_other_role" },
+    );
+  } finally {
+    board.close();
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});

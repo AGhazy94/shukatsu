@@ -1,0 +1,75 @@
+import { accessSync, constants, statSync } from "node:fs";
+import type { UtcDateTime } from "@shukatsu/shared/domain";
+import { dataFolderPath, openDataFolder } from "@/lib/data-folder";
+import { DatabaseError, migrations, openDatabase } from "@/lib/db/database";
+
+export const MIN_NODE = [24, 15, 0] as const;
+
+export type Check = { name: string; ok: boolean; detail: string; fix: string };
+
+/** Whether `version` ("v24.15.0") is at least `MIN_NODE`. */
+export function nodeIsSupported(version: string) {
+  const parts = version.replace(/^v/, "").split(".").map(Number);
+  for (const [i, min] of MIN_NODE.entries()) {
+    const part = parts[i] ?? 0;
+    if (part !== min) return part > min;
+  }
+  return true;
+}
+
+const mode = (path: string) => (statSync(path).mode & 0o777).toString(8).padStart(3, "0");
+
+/** Node version, the data folder and its modes, and the database's schema version, each with a fix. */
+export function runChecks(env: Record<string, string | undefined> = process.env): Check[] {
+  const checks: Check[] = [];
+  const nodeOk = nodeIsSupported(process.version);
+  checks.push({
+    name: "Node",
+    ok: nodeOk,
+    detail: `${process.version} (needs ${MIN_NODE.join(".")} or later)`,
+    fix: "Install Node 24.15.0 or later from nodejs.org.",
+  });
+  const root = dataFolderPath(env);
+  let folder: ReturnType<typeof openDataFolder>;
+  try {
+    folder = openDataFolder(root);
+    accessSync(root, constants.W_OK);
+  } catch (error) {
+    checks.push({
+      name: "Data folder",
+      ok: false,
+      detail: `${root}: ${error instanceof Error ? error.message : String(error)}`,
+      fix: "Make the folder writable by you, or set SHUKATSU_HOME to a folder you own.",
+    });
+    return checks;
+  }
+  try {
+    const db = openDatabase(folder.databaseFile, { now: () => new Date().toISOString() as UtcDateTime, migrations });
+    try {
+      db.read(() => undefined);
+      checks.push({ name: "Database", ok: true, detail: `schema version ${db.schemaVersion}`, fix: "" });
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    const tooNew = error instanceof DatabaseError && error.failure.kind === "schema_too_new";
+    checks.push({
+      name: "Database",
+      ok: false,
+      detail: tooNew
+        ? `saved by a newer Shukatsu (schema ${(error.failure as { fileVersion: number }).fileVersion})`
+        : String(error),
+      fix: tooNew ? "Update Shukatsu to the latest version." : "Close other Shukatsu windows and run doctor again.",
+    });
+  }
+  folder.secureFiles();
+  const folderMode = mode(folder.root);
+  const fileMode = mode(folder.databaseFile);
+  checks.splice(1, 0, {
+    name: "Data folder",
+    ok: folderMode === "700" && fileMode === "600",
+    detail: `${root} (folder ${folderMode}, database ${fileMode})`,
+    fix: `Run: chmod 700 "${root}" && chmod 600 "${folder.databaseFile}"`,
+  });
+  return checks;
+}

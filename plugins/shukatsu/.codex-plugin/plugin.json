@@ -1,0 +1,14 @@
+{
+  "name": "shukatsu",
+  "version": "0.1.0",
+  "description": "Find jobs that fit your rules, apply through your own AI, and keep every application in one file on your computer.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Shukatsu",
+    "shortDescription": "Job search that keeps every application on your computer",
+    "developerName": "Shukatsu",
+    "category": "Productivity",
+    "logo": "./assets/icon.png"
+  }
+}

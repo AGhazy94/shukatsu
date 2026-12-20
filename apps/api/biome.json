@@ -1,0 +1,367 @@
+{
+  "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": "//",
+  "overrides": [
+    {
+      "includes": ["src/lib/**", "!src/lib/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/modules/**", "@/flows/**", "@/services", "@/mcp/**", "@/web/**", "@/cli", "@/doctor"],
+                    "message": "Shared code (lib) can't import modules, flows or the doors (lib → modules → flows → services → mcp → cli)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/answers/**", "!src/modules/answers/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/answers/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/applications/**", "!src/modules/applications/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/applications/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/leads/**", "!src/modules/leads/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/leads/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/profile/**", "!src/modules/profile/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/profile/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/backup/**", "!src/modules/backup/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/backup/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/rounds/**", "!src/modules/rounds/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/rounds/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/sites/**", "!src/modules/sites/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/sites/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/screenings/**", "!src/modules/screenings/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/screenings/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/cv/**", "!src/modules/cv/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "!@/modules/cv/**",
+                      "@/flows/**",
+                      "@/services",
+                      "@/mcp/**",
+                      "@/web/**",
+                      "@/cli",
+                      "@/doctor"
+                    ],
+                    "message": "Modules never import each other or anything above them; a task that needs two modules is a file in src/flows."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/flows/**", "!src/flows/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/services", "@/mcp/**", "@/web/**", "@/cli", "@/doctor"],
+                    "message": "Flows can't import the services or the doors."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/services.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/mcp/**", "@/web/**", "@/cli", "@/doctor"],
+                    "message": "Services can't import the doors."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/mcp/**", "!src/mcp/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/web/**", "@/cli", "@/doctor"],
+                    "message": "The MCP door can't import the web door or the CLI."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/web/**", "!src/web/**/*.test.ts", "!src/web/child.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/mcp/**", "@/cli", "@/doctor"],
+                    "message": "The web door can't import the MCP door or the CLI."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

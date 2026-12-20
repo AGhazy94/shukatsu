@@ -1,0 +1,52 @@
+{
+  "jobs": [
+    {
+      "title": "Automotive Design Lead, Machined Parts and GD&T",
+      "excerpt": "Role Title: Automotive Design Lead, Machined Parts and GD&T Role Type: Contractor Location: Fully remote Opportunity Snapshot Pay: $100 -$200/hour Duration: An initial batch of part packages, then a production phase You'll need: 8+ years designing CNC-machined production parts and access to parametric CAD software.",
+      "companyName": "Brightloom Labs",
+      "companySlug": "brightloom-labs",
+      "companyLogo": "https://cdn-images.himalayas.app/7kq2b9xw4rmz1tnc6ph8vdlse30f",
+      "employmentType": "Contractor",
+      "minSalary": 100,
+      "maxSalary": 200,
+      "salaryPeriod": "hourly",
+      "seniority": ["Senior"],
+      "currency": "USD",
+      "locationRestrictions": [],
+      "timezoneRestrictions": [-5, 0, 3],
+      "categories": ["Mechanical-Design-Lead", "Automotive-Design-Engineer", "Mechanical-Designer"],
+      "parentCategories": ["Hardware Engineer", "Design"],
+      "description": "<p><strong>Role Title:</strong> Automotive Design Lead, Machined Parts and GD&amp;T</p><p><strong>Role Type:</strong> Contractor</p><p><strong>Location:</strong> Fully remote</p><h3>Opportunity Snapshot</h3><p><strong>Pay:</strong> $100 -$200/hour</p><p><strong>Duration:</strong> An initial batch of part packages, then a production phase</p><p><strong>You'll need:</strong> 8+ years designing CNC-machined production parts and access to parametric CAD software.</p><p><strong>Your tasks:</strong> Draw original part packages and review packages fr",
+      "pubDate": 1797685204,
+      "expiryDate": 1802499649,
+      "applicationLink": "https://himalayas.app/companies/brightloom-labs/jobs/automotive-design-lead-machined-parts-and-gd-t?utm_source=api",
+      "guid": "https://himalayas.app/companies/brightloom-labs/jobs/automotive-design-lead-machined-parts-and-gd-t"
+    },
+    {
+      "title": "Foreign Language Education Specialist",
+      "excerpt": "Job Description Foreign Language Education Expert Remote (US candidates preferred) | Contractor About the role We are looking for language teachers to review grammar explanations, vocabulary lessons and translations written for learners.",
+      "companyName": "Brightloom Labs",
+      "companySlug": "brightloom-labs",
+      "companyLogo": "https://cdn-images.himalayas.app/7kq2b9xw4rmz1tnc6ph8vdlse30f",
+      "employmentType": "Full Time",
+      "minSalary": 80,
+      "maxSalary": 130,
+      "salaryPeriod": "hourly",
+      "seniority": ["Mid-level"],
+      "currency": "USD",
+      "locationRestrictions": ["United States"],
+      "timezoneRestrictions": [-5, 0, 3],
+      "categories": [
+        "Spanish-Language-Education-Specialist",
+        "Language-Instruction-Specialist",
+        "Foreign-Language-Teacher"
+      ],
+      "parentCategories": ["Content Creator", "Education"],
+      "description": "<h3>Job Description</h3><h3>Foreign Language Education Expert</h3><p>Remote (US candidates preferred) | Contractor</p><h3>About the role</h3><p>We are looking for language teachers to review grammar explanations, vocabulary lessons and translations written for learners.</p><p>You will judge accuracy and fit for the learner's level and write clear feedback in English.</p><h3>Requirements</h3><ol>\n<li>Native or near-native prof",
+      "pubDate": 1797685204,
+      "expiryDate": 1802449983,
+      "applicationLink": "https://himalayas.app/companies/brightloom-labs/jobs/foreign-language-education-specialist?utm_source=api",
+      "guid": "https://himalayas.app/companies/brightloom-labs/jobs/foreign-language-education-specialist"
+    }
+  ]
+}

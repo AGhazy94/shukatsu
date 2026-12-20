@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+# Install scripts that may run: the esbuild binary (tsx, Vite).
+allowBuilds:
+  esbuild: true

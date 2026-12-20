@@ -1,0 +1,14 @@
+{
+  "name": "@shukatsu/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  }
+}

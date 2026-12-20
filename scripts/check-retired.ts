@@ -1,0 +1,73 @@
+// Fails when code, comments or docs still describe behaviour that was replaced; add a row whenever you replace one.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = new URL("..", import.meta.url).pathname;
+
+const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
+  {
+    pattern:
+      /(launch|session)[- ]key cookie|session cookie|swap(s|ped)?\b[^.\n]{0,60}\bcookie|cookie keeps the session/i,
+    now: "the page keeps the launch key in sessionStorage and sends it as `Authorization: Bearer`; no cookie carries it",
+    decided: "2026-12-20, the launch key leaves the cookie",
+  },
+  {
+    pattern: /\bofClaimed\b/,
+    now: "`neededHelp.ofJobs`, every job the round opened on the site",
+    decided: "2026-12-20, the help share counts every job a round opened",
+  },
+  {
+    pattern: /report builder is not pinned/i,
+    now: "`test/fake-board/help-share.test.mjs` pins `ai-round.mjs`'s report builder against `finish_round`",
+    decided: "2026-12-20, settling records the help a not-sent reason stands for",
+  },
+  {
+    pattern: /\bcount_words\b/,
+    now: "`check_text`: counts as forms do and checks the writing rules; tools that store text refuse a failing one",
+    decided: "2026-12-20, check_text replaces the word counter",
+  },
+  {
+    pattern: /maxLetterWords[^.\n]{0,80}\b(read nowhere|not read|does not read|never read)/i,
+    now: "`check_text` (with `coverLetter: true`) and `confirm_application` hold each cover letter to `writing.maxLetterWords`",
+    decided: "2026-12-20, the server keeps to the writing permissions",
+  },
+  {
+    pattern:
+      /\(`\/add-dir <folder>` in Claude Code|must be added to the session \(`--add-dir`|from plugins\/shukatsu\/skills/,
+    now: "an allow rule `Read(<folder>/**)` plus the folder added; playbooks live in packages/shared/playbooks and the skills point to get_playbook",
+    decided: "2026-12-20, plugin skills point to get_playbook",
+  },
+  {
+    pattern: /mcp add shukatsu -- shukatsu mcp/,
+    now: "install as a plugin (`claude plugin install shukatsu@shukatsu`, `codex plugin add shukatsu@shukatsu`) or the .mcpb; a checkout runs its own bin, as CONTRIBUTING.md shows",
+    decided: "2026-12-20, plugin skills point to get_playbook",
+  },
+];
+
+// Records of what changed and why, where the old behaviour is named on purpose.
+const HISTORY = new Set(["scripts/check-retired.ts"]);
+const TEXT = /\.(ts|tsx|js|mjs|cjs|md|html|css|json)$/;
+const SKIP = [/^test\/fake-board\/runs\//, /(^|\/)node_modules\//, /^pnpm-lock\.yaml$/];
+
+const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: root })
+  .toString()
+  .split("\n")
+  .filter((f) => TEXT.test(f) && !HISTORY.has(f) && !SKIP.some((s) => s.test(f)) && existsSync(join(root, f)));
+
+const errors: string[] = [];
+for (const file of files) {
+  readFileSync(join(root, file), "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      for (const r of RETIRED) {
+        const hit = r.pattern.exec(line);
+        if (hit)
+          errors.push(`${file}:${i + 1} "${hit[0]}" describes replaced behaviour. Now: ${r.now} (${r.decided}).`);
+      }
+    });
+}
+if (errors.length) {
+  console.error(`check-retired: ${errors.length} stale line(s)\n${errors.join("\n")}`);
+  process.exit(1);
+}

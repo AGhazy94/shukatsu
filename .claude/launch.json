@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev:web"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "shukatsu",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "SHUKATSU_HOME=\"${TMPDIR:-/tmp}/shukatsu-preview\" SHUKATSU_NO_BROWSER=1 SHUKATSU_PORT=4318 exec node apps/api/bin/shukatsu.js open"
+      ],
+      "port": 4318,
+      "url": "http://127.0.0.1:4318"
+    }
+  ]
+}

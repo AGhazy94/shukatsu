@@ -1,0 +1,27 @@
+# Rules: years asked, stack, posting language
+
+The three rules sections L4's gate screens with, each an Edit that writes one new rules version through `save_rules` as the user, and each change written into the history by `describeRulesChange`.
+
+## Sub-features
+
+- `sections-from-the-ai`: after MCP `save_rules`, "Apply anyway, whatever the posting asks.", "Any language." and "None." twice under Stack.
+- `years-asked`: "Skip it when it asks for over a number of years" with no number says "Enter a whole number of years from 1 to 40."; 8 saves version 2, "Skip a posting that asks for over 8 years.", history "Jobs asking for over 8 years: skip"; stored `{"kind":"skip_above","years":8}`.
+- `stack`: wanted React, refused PHP saves version 3; history "“React” added to wanted stacks", "“PHP” added to refused stacks".
+- `posting-language`: "Only these languages" with none says "Add at least one language, or choose any language."; "Arabic" (a name) and "en" (a code) save version 4 shown as "Arabic (ar)"; history "Posting languages changed to ar, en".
+
+## How to get to it (user POV)
+
+- Nav `Rules`; the sections sit after Titles.
+
+## Driving it with verify.mjs
+
+Preconditions: empty scratch home; onboarding skipped.
+
+- `node .claude/skills/verify-shukatsu/verify.mjs rules-editors`.
+- Chip fields by `textbox` role and name: `Wanted stacks`, `Refused stacks`, `Languages you work in`.
+- Database: the newest `rules_versions.rules` JSON.
+
+## Gotchas
+
+- Years asked is part of `targets`, so its save sends `set_targets` with the titles kept as they are.
+- A language name is turned into its two-letter code by the browser's own language names, in English.

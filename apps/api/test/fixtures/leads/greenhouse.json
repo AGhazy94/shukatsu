@@ -1,0 +1,115 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/cobaltworks/jobs/7312450002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "internal_job_id": 5120874002,
+      "location": {
+        "name": "Remote, Netherlands"
+      },
+      "metadata": [
+        {
+          "id": 3810246002,
+          "name": "Quota Coverage Type",
+          "value": "Account Executive",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 7312450002,
+      "updated_at": "2026-12-18T16:06:59-05:00",
+      "requisition_id": "2214",
+      "title": "Account Executive, Netherlands Public Sector",
+      "company_name": "Cobaltworks",
+      "first_published": "2026-12-16T04:49:42-05:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Cobaltworks runs build pipelines for small teams. Teams use it to test, package and ship software from one place, and thousands of small companies trust Cobaltworks with their releases.&lt;/p&gt;\n&lt;p&gt;We work in the open and write things down. Our culture runs on our values&amp;nbsp;and on sharing what we learn, so every team member",
+      "departments": [
+        {
+          "id": 3307515002,
+          "name": "EMEA - Enterprise",
+          "child_ids": [],
+          "parent_id": 3307501002
+        }
+      ],
+      "offices": [
+        {
+          "id": 3250911002,
+          "name": "Netherlands",
+          "location": null,
+          "child_ids": [],
+          "parent_id": 3250900002
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/cobaltworks/jobs/7298116002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "internal_job_id": 5114290002,
+      "location": {
+        "name": "Remote, United Kingdom"
+      },
+      "metadata": [
+        {
+          "id": 3810246002,
+          "name": "Quota Coverage Type",
+          "value": "n/a",
+          "value_type": "single_select"
+        }
+      ],
+      "id": 7298116002,
+      "updated_at": "2026-12-18T16:06:59-05:00",
+      "requisition_id": "2187",
+      "title": "Associate Backend Engineer",
+      "company_name": "Cobaltworks",
+      "first_published": "2026-12-08T19:03:42-05:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Cobaltworks runs build pipelines for small teams. Teams use it to test, package and ship software from one place, and thousands of small companies trust Cobaltworks with their releases.&lt;/p&gt;\n&lt;p&gt;We work in the open and write things down. Our culture runs on our values&amp;nbsp;and on sharing what we learn, so every team member",
+      "departments": [
+        {
+          "id": 3307528002,
+          "name": "Engineering - Generalist",
+          "child_ids": [],
+          "parent_id": 3307490002
+        }
+      ],
+      "offices": [
+        {
+          "id": 3250912002,
+          "name": "United Kingdom",
+          "location": null,
+          "child_ids": [],
+          "parent_id": 3250900002
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    }
+  ],
+  "meta": {
+    "total": 2
+  }
+}
