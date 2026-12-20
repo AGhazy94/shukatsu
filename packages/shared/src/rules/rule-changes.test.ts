@@ -137,6 +137,49 @@ describe("classifyRuleChange", () => {
     expect(classifyRuleChange({ ...base, languages: { kind: "any" } }, only("en"))).toBe("tightens");
   });
 
+  const company = (status: Rules["avoid"]["companies"][number]["status"]) =>
+    withAvoid({ companies: [{ ...entry("x"), name: "Acme", status }] });
+  const places = (change: Partial<Rules["places"]>): Rules => ({ ...base, places: { ...base.places, ...change } });
+  const inEgypt = (modes: ("hybrid" | "onsite")[], cities: string[]) =>
+    places({ inPerson: [{ country: "EG" as CountryCode, modes, cities }] });
+  const EGYPT = ["EG" as CountryCode];
+  const egp = { currency: "EGP" as CurrencyCode, period: "month" as const, scope: { kind: "any" as const }, ask: 0 };
+  const belowFloor = (rule: Rules["pay"]["belowFloor"]): Rules => ({
+    ...base,
+    pay: { ...base.pay, floors: [{ ...egp, floor: 40_000 }], belowFloor: rule },
+  });
+  it.each<[string, Rules, Rules]>([
+    ["an avoid company removed", company({ kind: "never" }), base],
+    [
+      "a company cooldown that ends sooner",
+      company({ kind: "cooldown", until: "2027-06-01" as IsoDate }),
+      company({ kind: "cooldown", until: "2027-01-01" as IsoDate }),
+    ],
+    [
+      "an employment type added",
+      base,
+      { ...base, targets: { ...base.targets, employmentTypes: ["full_time", "contract"] } },
+    ],
+    [
+      "a higher years limit",
+      { ...base, targets: { ...base.targets, yearsAsk: { kind: "skip_above", years: 5 } } },
+      { ...base, targets: { ...base.targets, yearsAsk: { kind: "skip_above", years: 7 } } },
+    ],
+    [
+      "remote open to one more country",
+      places({ remote: { kind: "open_to", countries: EGYPT } }),
+      places({ remote: { kind: "open_to", countries: [...EGYPT, "AE" as CountryCode] } }),
+    ],
+    ["remote open to anywhere", places({ remote: { kind: "open_to", countries: EGYPT } }), base],
+    ["an in-person work mode added", inEgypt(["onsite"], []), inEgypt(["onsite", "hybrid"], [])],
+    ["a city limit dropped", inEgypt(["onsite"], ["Cairo"]), inEgypt(["onsite"], [])],
+    ["pay below the floor asked instead of skipped", belowFloor("skip"), belowFloor("ask")],
+    ["essay answers written always", base, { ...base, writing: { ...base.writing, essayAnswers: "always" } }],
+  ])("calls %s loosening, and the change back tightening", (_, before, after) => {
+    expect(classifyRuleChange(before, after)).toBe("loosens");
+    expect(classifyRuleChange(after, before)).toBe("tightens");
+  });
+
   it("applies set_stack and set_languages", () => {
     const result = applyRuleChanges(
       sampleRules(),

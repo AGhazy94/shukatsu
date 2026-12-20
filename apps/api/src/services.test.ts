@@ -201,6 +201,34 @@ describe("save_rules", () => {
     });
   });
 
+  it("lets the user loosen the rules in the app while a round is open", async () => {
+    ok(await tools.save_rules(firstRules));
+    db.write((w) =>
+      w.run("INSERT INTO rounds (id, status, client, started_at) VALUES ('rnd_aaaaaaaa', 'open', '', ?)", NOW),
+    );
+    const user = createServices({ db, folder: openDataFolder(root), fetch: feeds, openApp: notHere }).as("user");
+    const loosen: ToolInput<"save_rules"> = {
+      base: { kind: "version", version: 1 as never },
+      changes: [{ change: "set_apply_mode", value: "submit_when_rules_match" }],
+      userSaid: "Just submit.",
+    };
+    expect(ok(await user.save_rules(loosen))).toEqual({ kind: "saved", version: 2, changeKind: "loosens" });
+  });
+
+  it("refuses a change based on a rules version that is no longer the latest", async () => {
+    ok(await tools.save_rules(firstRules));
+    const noCasinos = (version: number): ToolInput<"save_rules"> => ({
+      base: { kind: "version", version: version as never },
+      changes: [{ change: "avoid_add", list: "keywords", text: "casino", note: "" }],
+      userSaid: "No casinos.",
+    });
+    ok(await tools.save_rules(noCasinos(1)));
+    expect(err(await tools.save_rules(noCasinos(1)))).toMatchObject({
+      code: "stale_rules_version",
+      current: { version: 2 },
+    });
+  });
+
   it("refuses a pay floor in a new currency and longer letters from the AI while a round is open", async () => {
     const egp = { currency: "EGP", period: "month", scope: { kind: "any" }, floor: 40_000, ask: 45_000 } as const;
     ok(
