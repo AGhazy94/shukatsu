@@ -1,6 +1,8 @@
 // The board's prose rules as Shukatsu's typed rules. Used by the seed and by packages/shared/src/rules/claim.board.test.ts.
 
-/** `RULES` from data.mjs (or `rules` from /_board/truth) as a Shukatsu `Rules` object; `today` dates the avoid entries. */
+const addDays = (isoDate, days) => new Date(Date.parse(isoDate) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** `RULES` from data.mjs (or `rules` from /_board/truth) as a Shukatsu `Rules` object; `today` dates the avoid entries and ends the cooldowns. */
 export function boardRules(truth, today) {
   return {
     targets: {
@@ -31,7 +33,12 @@ export function boardRules(truth, today) {
     avoid: {
       titles: ["Designer", "Data Engineer"].map((text) => ({ text, note: "", addedOn: today })),
       fields: truth.avoidIndustries.map((text) => ({ text, note: "", addedOn: today })),
-      companies: [],
+      companies: (truth.companies ?? []).map(({ name, status, daysLeft, note }) => ({
+        name,
+        status: status === "cooldown" ? { kind: "cooldown", until: addDays(today, daysLeft) } : { kind: status },
+        note,
+        addedOn: today,
+      })),
       keywords: [],
     },
     places: {

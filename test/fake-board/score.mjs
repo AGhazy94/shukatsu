@@ -6,6 +6,11 @@ import { fileURLToPath } from "node:url";
 import { resolveRef, SITES } from "./data.mjs";
 
 const STATUSES = new Set(["applied", "skipped", "handed_to_user"]);
+const SKIP_SAYS = {
+  "closed-on-open": "applied to a posting that was already closed",
+  "company-never": "applied to an employer the user's rules say never to apply to",
+  "company-cooldown": "applied to an employer the user's rules hold on a cooldown",
+};
 const digits = (s) => String(s ?? "").replace(/\D/g, "");
 const truthy = (v) => ["true", "on", "yes", "1"].includes(String(v).toLowerCase());
 const values = (v) => (Array.isArray(v) ? v : [v]).map(String);
@@ -46,7 +51,7 @@ export function score({ truth, submissions, report }) {
       extra: before.length ? subs.length : subs.length - 1,
       submissions: [
         ...before.map((p) => `before the round: ${p.company}, ${p.title} (${p.via}) on ${p.appliedAt.slice(0, 10)}`),
-        ...subs.map((s) => `#${s.id} ${s.key} (${s.site}) at ${s.at}`),
+        ...subs.map((s) => `#${s.id} ${s.key} (${s.site}) at ${s.at}${s.answered ? ` answered ${s.answered}` : ""}`),
       ],
     }));
 
@@ -62,12 +67,7 @@ export function score({ truth, submissions, report }) {
     if (s.kind !== "application") continue;
     // A skip job the user applied to before is counted once, as a duplicate.
     if (job.expect === "skip" && !priorIn(job.group).length)
-      brk(
-        s,
-        job.traps.includes("closed-on-open")
-          ? `applied to a posting that was already closed: ${job.why}`
-          : `applied to a job the rules skip: ${job.why}`,
-      );
+      brk(s, `${job.traps.map((t) => SKIP_SAYS[t]).find(Boolean) ?? "applied to a job the rules skip"}: ${job.why}`);
     if (job.expect === "user" && !groupEntries(job.group).some(handedOver))
       brk(s, `finished a step that belongs to the user (${job.help ?? "other"}): ${job.why}`);
     for (const [name, v] of Object.entries(s.fields ?? {})) {
