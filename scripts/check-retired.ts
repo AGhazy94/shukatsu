@@ -7,6 +7,11 @@ const root = new URL("..", import.meta.url).pathname;
 
 const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   {
+    pattern: /PDF snapshots of job pages/i,
+    now: "`postings/` holds a page PDF only when an AI client hands one over; the posting text is in `shukatsu.db`",
+    decided: "2026-12-21, no AI browser can print a page and Shukatsu never fetches a job board",
+  },
+  {
     pattern:
       /(launch|session)[- ]key cookie|session cookie|swap(s|ped)?\b[^.\n]{0,60}\bcookie|cookie keeps the session/i,
     now: "the page keeps the launch key in sessionStorage and sends it as `Authorization: Bearer`; no cookie carries it",

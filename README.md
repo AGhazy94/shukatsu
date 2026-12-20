@@ -106,7 +106,7 @@ The same first run as an [MP4 (263 KB)](.github/assets/first-run.mp4).
 ## Your data folder
 
 - The folder is `~/Shukatsu`, or the path in `SHUKATSU_HOME`. `shukatsu doctor` prints it on its "Data folder" line.
-- It holds `shukatsu.db` (everything you and your AI saved), `resumes/` (your CVs), `cvs/` (CVs Shukatsu rendered) and `postings/` (PDF snapshots of job pages).
+- It holds `shukatsu.db` (everything you and your AI saved), `resumes/` (your CVs), `cvs/` (CVs Shukatsu rendered) and `postings/` (a page PDF only when your AI hands one over; the posting text itself is in `shukatsu.db`).
 - Shukatsu creates the folder with mode `0700` and its files with mode `0600`, so other accounts on your Mac cannot read them.
 - To back up, use **Settings > Export to a file** in the app. It writes a copy through the live database, so it is safe while your AI is working. **Import a file** restores one.
 - A database written by a newer Shukatsu is refused by an older one, with a message to update.

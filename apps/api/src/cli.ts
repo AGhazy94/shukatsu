@@ -108,8 +108,9 @@ async function open() {
 function doctor() {
   const checks = runChecks();
   for (const check of checks) {
-    process.stdout.write(`${check.ok ? "ok  " : "FAIL"} ${check.name}: ${check.detail}\n`);
-    if (!check.ok) process.stdout.write(`     fix: ${check.fix}\n`);
+    const label = check.optional && check.fix ? "note" : check.ok ? "ok  " : "FAIL";
+    process.stdout.write(`${label} ${check.name}: ${check.detail}\n`);
+    if (!check.ok || label === "note") process.stdout.write(`     fix: ${check.fix}\n`);
   }
   return checks.every((check) => check.ok) ? 0 : 1;
 }

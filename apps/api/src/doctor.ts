@@ -1,12 +1,15 @@
+import { execFileSync } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
 import type { UtcDateTime } from "@shukatsu/shared/domain";
 import { dataFolderPath, openDataFolder } from "@/lib/data-folder";
 import { DatabaseError, migrations, openDatabase } from "@/lib/db/database";
 import { explainUnusable } from "@/lib/db/unusable";
+import { type ChromeLookup, chromeCandidates, findChrome } from "@/modules/cv/render-pdf";
 
 export const MIN_NODE = [24, 15, 0] as const;
 
-export type Check = { name: string; ok: boolean; detail: string; fix: string };
+/** `optional` checks are notes: a failing one never fails doctor. */
+export type Check = { name: string; ok: boolean; detail: string; fix: string; optional?: boolean };
 
 /** Whether `version` ("v24.15.0") is at least `MIN_NODE`. */
 export function nodeIsSupported(version: string) {
@@ -20,8 +23,25 @@ export function nodeIsSupported(version: string) {
 
 const mode = (path: string) => (statSync(path).mode & 0o777).toString(8).padStart(3, "0");
 
+const CHROME_FIX = "Install Google Chrome or Chromium, or set SHUKATSU_CHROME to its program. Only make_cv needs it.";
+
+/** The Chrome that prints CVs, started once with --version; without it make_cv fails and nothing else does. */
+function chromeCheck(found: ChromeLookup): Check {
+  if (found.kind === "not_found")
+    return { name: "Chrome", ok: true, optional: true, detail: "not found (needed only for make_cv)", fix: CHROME_FIX };
+  try {
+    const version = execFileSync(found.path, ["--version"], { encoding: "utf8", timeout: 10_000 }).trim();
+    return { name: "Chrome", ok: true, detail: `${found.path} (${version})`, fix: "" };
+  } catch {
+    return { name: "Chrome", ok: true, optional: true, detail: `${found.path} does not start`, fix: CHROME_FIX };
+  }
+}
+
 /** Node version, the data folder and its modes, and the database's schema version, each with a fix. */
-export function runChecks(env: Record<string, string | undefined> = process.env): Check[] {
+export function runChecks(
+  env: Record<string, string | undefined> = process.env,
+  chrome: () => ChromeLookup = () => findChrome(chromeCandidates(env)),
+): Check[] {
   const checks: Check[] = [];
   const nodeOk = nodeIsSupported(process.version);
   checks.push({
@@ -30,6 +50,7 @@ export function runChecks(env: Record<string, string | undefined> = process.env)
     detail: `${process.version} (needs ${MIN_NODE.join(".")} or later)`,
     fix: "Install Node 24.15.0 or later from nodejs.org.",
   });
+  checks.push(chromeCheck(chrome()));
   const root = dataFolderPath(env);
   let folder: ReturnType<typeof openDataFolder>;
   try {
