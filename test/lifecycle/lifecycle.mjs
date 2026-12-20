@@ -105,6 +105,14 @@ export function files(home) {
   return out;
 }
 
+/** Ends a child process and waits for it, so nothing is still writing when the folder is removed. */
+export const stop = (child) =>
+  new Promise((resolve) => {
+    if (child.exitCode !== null || child.signalCode) return resolve();
+    child.once("exit", resolve);
+    child.kill("SIGTERM");
+  });
+
 export async function startWeb(home, launch) {
   const child = spawn(launch.command, launch.args, {
     env: { ...process.env, ...launch.env, SHUKATSU_HOME: home, SHUKATSU_NO_BROWSER: "1" },
@@ -367,7 +375,7 @@ export async function runLifecycle({ home, launch = checkoutLaunch, webVia = "pr
     step("no stray copies; folders 700 and files 600");
   } finally {
     await mcp.close();
-    if (web?.child) web.child.kill("SIGTERM");
+    if (web?.child) await stop(web.child);
   }
   return steps;
 }

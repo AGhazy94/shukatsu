@@ -2,6 +2,7 @@ import { accessSync, constants, statSync } from "node:fs";
 import type { UtcDateTime } from "@shukatsu/shared/domain";
 import { dataFolderPath, openDataFolder } from "@/lib/data-folder";
 import { DatabaseError, migrations, openDatabase } from "@/lib/db/database";
+import { explainUnusable } from "@/lib/db/unusable";
 
 export const MIN_NODE = [24, 15, 0] as const;
 
@@ -46,7 +47,8 @@ export function runChecks(env: Record<string, string | undefined> = process.env)
   try {
     const db = openDatabase(folder.databaseFile, { now: () => new Date().toISOString() as UtcDateTime, migrations });
     try {
-      db.read(() => undefined);
+      const quick = db.read((r) => String(r.get("PRAGMA quick_check")?.quick_check));
+      if (quick !== "ok") throw new Error(`database disk image is malformed: quick_check says ${quick}`);
       checks.push({ name: "Database", ok: true, detail: `schema version ${db.schemaVersion}`, fix: "" });
     } finally {
       db.close();
@@ -58,8 +60,14 @@ export function runChecks(env: Record<string, string | undefined> = process.env)
       ok: false,
       detail: tooNew
         ? `saved by a newer Shukatsu (schema ${(error.failure as { fileVersion: number }).fileVersion})`
-        : String(error),
-      fix: tooNew ? "Update Shukatsu to the latest version." : "Close other Shukatsu windows and run doctor again.",
+        : error instanceof DatabaseError
+          ? String(error)
+          : explainUnusable(folder.databaseFile, error),
+      fix: tooNew
+        ? "Update Shukatsu to the latest version."
+        : error instanceof DatabaseError
+          ? "Close other Shukatsu windows and run doctor again."
+          : "Follow the steps in the message above.",
     });
   }
   folder.secureFiles();

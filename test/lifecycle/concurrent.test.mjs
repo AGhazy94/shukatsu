@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { firstRulesInput, sampleRules } from "../../packages/shared/src/testing/rules.ts";
 import { connectShukatsu, ok } from "../fake-board/mcp-client.mjs";
-import { checkoutLaunch, job, rules, startWeb, submitted, tables } from "./lifecycle.mjs";
+import { checkoutLaunch, job, rules, startWeb, stop, submitted, tables } from "./lifecycle.mjs";
 
 const withAvoid = sampleRules({
   ...rules,
@@ -17,13 +17,13 @@ const tighten = (text) => ({ change: "avoid_add", list: "keywords", text, note: 
 
 test("two clients and the app write one folder at once; nothing is lost and no loosening gets through a round", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "shukatsu-concurrent-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }));
   const a = await connectShukatsu({ home, clientName: "client-a", launch: checkoutLaunch.mcp });
   const b = await connectShukatsu({ home, clientName: "client-b", launch: checkoutLaunch.mcp });
   const web = await startWeb(home, checkoutLaunch.open);
   t.after(async () => {
     await Promise.all([a.close(), b.close()]);
-    web.child.kill("SIGTERM");
+    await stop(web.child);
   });
   const rulesCall = (client, changes, version) =>
     client.call("save_rules", {

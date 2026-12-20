@@ -37,7 +37,7 @@ before(() => {
   );
   unpacked = join(scratch, "mcpb-build/mcpb");
 });
-after(() => rmSync(scratch, { recursive: true, force: true }));
+after(() => rmSync(scratch, { recursive: true, force: true, maxRetries: 5 }));
 
 const home = () => mkdtempSync(join(scratch, "home-"));
 

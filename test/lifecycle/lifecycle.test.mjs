@@ -7,7 +7,7 @@ import { runLifecycle } from "./lifecycle.mjs";
 
 test("one user, one data folder, both doors in order, through export, delete everything and import", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "shukatsu-lifecycle-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }));
   const steps = await runLifecycle({ home });
   for (const s of steps) t.diagnostic(s);
 });

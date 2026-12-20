@@ -3,10 +3,11 @@ import { join } from "node:path";
 import type { UtcDateTime } from "@shukatsu/shared/domain";
 import { runChecks } from "@/doctor";
 import { dataFolderPath, openDataFolder } from "@/lib/data-folder";
-import { migrations, openDatabase } from "@/lib/db/database";
+import { DatabaseError, migrations, openDatabase } from "@/lib/db/database";
+import { DataFileUnusable } from "@/lib/db/unusable";
 import { createMcpServer } from "@/mcp/server";
 import { serveStdio } from "@/mcp/stdio";
-import { createServices } from "@/services";
+import { createServices, SERVED_TOOLS, type ServedHandlers } from "@/services";
 import { createWebLauncher } from "@/web/ensure";
 import { openKeyLink, openWithOs } from "@/web/opener";
 import { startWebServer, webDir } from "@/web/server";
@@ -24,9 +25,17 @@ const version = (JSON.parse(readFileSync(new URL("../package.json", import.meta.
 
 /** One process's database, services and web launcher; the web server starts only when asked for. */
 function boot() {
-  const folder = openDataFolder(dataFolderPath());
-  const db = openDatabase(folder.databaseFile, { now: () => new Date().toISOString() as UtcDateTime, migrations });
-  folder.secureFiles();
+  const root = dataFolderPath();
+  let folder: ReturnType<typeof openDataFolder>;
+  let db: ReturnType<typeof openDatabase>;
+  try {
+    folder = openDataFolder(root);
+    db = openDatabase(folder.databaseFile, { now: () => new Date().toISOString() as UtcDateTime, migrations });
+    folder.secureFiles();
+  } catch (error) {
+    if (error instanceof DatabaseError) throw error;
+    throw new DataFileUnusable(join(root, "shukatsu.db"), error);
+  }
   const port = Number(process.env.SHUKATSU_PORT ?? 0);
   const launcher = createWebLauncher({
     runFile: join(folder.root, "run.json"),
@@ -46,15 +55,36 @@ function boot() {
   return { services, launcher, shutdown };
 }
 
+/** Every tool answers with the same error envelope, so the AI can tell the user what is wrong instead of losing the connection. */
+const unusableHandlers = (message: string) =>
+  Object.fromEntries(
+    SERVED_TOOLS.map((name) => [name, async () => ({ error: { code: "data_file_unusable", message } })]),
+  ) as unknown as ServedHandlers;
+
 async function mcp() {
-  const { services, shutdown } = boot();
-  await serveStdio(createMcpServer((client) => services.as("ai", { client }), version));
-  await shutdown();
+  let booted: ReturnType<typeof boot>;
+  try {
+    booted = boot();
+  } catch (error) {
+    if (!(error instanceof DataFileUnusable)) throw error;
+    await serveStdio(createMcpServer(() => unusableHandlers(error.message), version));
+    return;
+  }
+  await serveStdio(createMcpServer((client) => booted.services.as("ai", { client }), version));
+  await booted.shutdown();
 }
 
 /** Stays in the foreground while it serves the app; exits at once when another process already does. */
 async function open() {
-  const { services, shutdown } = boot();
+  let booted: ReturnType<typeof boot>;
+  try {
+    booted = boot();
+  } catch (error) {
+    if (!(error instanceof DataFileUnusable)) throw error;
+    process.stderr.write(`${error.message}\n`);
+    return 1;
+  }
+  const { services, shutdown } = booted;
   const outcome = await services.as("user").open_app({ view: { kind: "today" } });
   if ("error" in outcome) {
     process.stderr.write(`${outcome.error.message}\n`);

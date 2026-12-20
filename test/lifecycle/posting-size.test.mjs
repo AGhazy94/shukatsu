@@ -12,7 +12,7 @@ const LIMIT = 100_000;
 
 test("a posting of 100,000 characters is stored whole and one of 100,001 is refused", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "shukatsu-posting-size-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }));
   const mcp = await connectShukatsu({ home, clientName: "posting-size", launch: checkoutLaunch.mcp });
   t.after(() => mcp.close());
   ok("save_rules", await mcp.call("save_rules", firstRulesInput(rules, "Frontend roles.")));
