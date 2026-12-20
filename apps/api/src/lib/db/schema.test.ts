@@ -119,6 +119,112 @@ describe("an ask resolves only by citing its screening", () => {
   });
 });
 
+describe("stage moves", () => {
+  const LATER = "2026-12-20T11:00:00.000Z";
+  const move = (to: string, applied: boolean) =>
+    db.write((w) =>
+      w.run(
+        `UPDATE applications SET stage = ?, rules_version = 1, claimed_at = ?,
+           applied_at = CASE WHEN ? THEN ? END, applied_proof = CASE WHEN ? THEN 'user_said' END, updated_at = ?
+         WHERE id = 'app_1'`,
+        to,
+        AT,
+        applied ? 1 : 0,
+        LATER,
+        applied ? 1 : 0,
+        LATER,
+      ),
+    );
+  const stage = () => db.read((r) => r.get("SELECT stage FROM applications WHERE id = 'app_1'")?.stage);
+  const ILLEGAL = /illegal stage change/;
+
+  it("allows saved → submitting → applied → interview, and nothing that could send an applied job again", () => {
+    db.write((w) => insertApplication(w, "app_1", { id: "pst_1", write: true }));
+    expect(() => move("interview", true)).toThrow(ILLEGAL);
+    move("submitting", false);
+    expect(() => move("interview", true)).toThrow(ILLEGAL);
+    move("applied", true);
+    expect(() => move("saved", false)).toThrow(ILLEGAL);
+    expect(() => move("submitting", false)).toThrow(ILLEGAL);
+    move("interview", true);
+    expect(stage()).toBe("interview");
+  });
+
+  it("refuses a submitting row with no claim time", () => {
+    expect(() =>
+      db.write((w) => {
+        insertApplication(w, "app_1", { id: "pst_1", write: true });
+        w.run("UPDATE applications SET stage = 'submitting' WHERE id = 'app_1'");
+      }),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("refuses a success marker without the CV that went with it", () => {
+    db.write((w) => insertApplication(w, "app_1", { id: "pst_1", write: true }));
+    move("submitting", false);
+    expect(() =>
+      db.write((w) =>
+        w.run(
+          "UPDATE applications SET stage = 'applied', applied_at = ?, applied_proof = 'success_marker', success_marker = 'Thanks for applying' WHERE id = 'app_1'",
+          LATER,
+        ),
+      ),
+    ).toThrow(/CHECK constraint failed/);
+    expect(stage()).toBe("submitting");
+  });
+
+  it("gives a hidden employer no company key and a named one always one", () => {
+    const insert = (hidden: number, norm: string) =>
+      db.write((w) => {
+        insertApplication(w, "app_1", { id: "pst_1", write: true });
+        w.run("UPDATE applications SET employer_hidden = ?, company_norm = ? WHERE id = 'app_1'", hidden, norm);
+      });
+    expect(() => insert(1, "acme")).toThrow(/CHECK constraint failed/);
+    expect(() => insert(0, "")).toThrow(/CHECK constraint failed/);
+  });
+});
+
+describe("records that never change", () => {
+  it("keeps one open round across every writer", () => {
+    const open = (id: string) =>
+      db.write((w) => w.run("INSERT INTO rounds (id, status, client, started_at) VALUES (?, 'open', '', ?)", id, AT));
+    open("rnd_first");
+    expect(() => open("rnd_second")).toThrow(/UNIQUE constraint failed/);
+  });
+
+  it("moves searched_through only forward", () => {
+    const set = (at: string | null) =>
+      db.write((w) => w.run("UPDATE sites SET searched_through = ? WHERE id = 'wuzzuf'", at));
+    set("2026-12-20T09:00:00.000Z");
+    set(AT);
+    expect(() => set("2026-12-20T09:30:00.000Z")).toThrow(/searched_through only moves forward/);
+    expect(() => set(null)).toThrow(/searched_through only moves forward/);
+  });
+
+  it("never changes a posting snapshot, a screening or a rules version", () => {
+    const job: Job = { siteJobId: "J1", url: "wuzzuf.net/jobs/1" };
+    db.write((w) => claim(w, "scr_claim", job));
+    const update = (sql: string) => () => db.write((w) => w.run(sql));
+    expect(update("UPDATE postings SET text = 'Edited.' WHERE id = 'pst_scr_claim'")).toThrow(/immutable/);
+    expect(update("UPDATE postings SET source_url = 'https://wuzzuf.net/jobs/2' WHERE id = 'pst_scr_claim'")).toThrow(
+      /immutable/,
+    );
+    expect(update("UPDATE screenings SET outcome = 'blocked' WHERE id = 'scr_claim'")).toThrow(/never changes/);
+    expect(update("UPDATE screenings SET detail = '{\"x\":1}' WHERE id = 'scr_claim'")).toThrow(/never changes/);
+    expect(update("UPDATE rules_versions SET note = 'edited' WHERE version = 1")).toThrow(/append-only/);
+  });
+
+  it("lets only an ask carry resolved_by", () => {
+    const job: Job = { siteJobId: "J1", url: "wuzzuf.net/jobs/1" };
+    db.write((w) => {
+      screening(w, "scr_blocked", "blocked", job);
+      claim(w, "scr_claim", job);
+    });
+    expect(() => resolve("scr_blocked", "scr_claim")).toThrow(/CHECK constraint failed/);
+    expect(resolvedBy("scr_blocked")).toBeNull();
+  });
+});
+
 describe("an application without a posting", () => {
   const count = () => db.read((r) => Number(r.get("SELECT count(*) AS n FROM applications")?.n));
 

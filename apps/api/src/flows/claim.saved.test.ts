@@ -3,7 +3,19 @@ import { join } from "node:path";
 import type { ApplicationId, HttpUrl, JobSeen } from "@shukatsu/shared/domain";
 import { get_application, type ToolInput } from "@shukatsu/shared/tools";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { BAYT, err, firstRules, type Harness, job, LINKEDIN, ok, openHarness } from "../../test/round-fixtures";
+import {
+  BAYT,
+  err,
+  firstRules,
+  type Harness,
+  HOUR,
+  job,
+  LINKEDIN,
+  later,
+  ok,
+  openHarness,
+  T0,
+} from "../../test/round-fixtures";
 
 let h: Harness;
 beforeEach(async () => {
@@ -42,6 +54,19 @@ async function applied(seen: JobSeen) {
   if (claimed.kind === "ask") claimed = ok(await claim(seen, [claimed.screeningId]));
   if (claimed.kind !== "claimed") throw new Error(`not claimed: ${JSON.stringify(claimed)}`);
   ok(await h.ai.confirm_application(submitted(claimed.applicationId)));
+  return claimed.applicationId;
+}
+
+/** A claim the AI released with nothing sent: a saved row that carries a claim's history. */
+async function release(seen: JobSeen) {
+  const claimed = ok(await claim(seen));
+  if (claimed.kind !== "claimed") throw new Error(`not claimed: ${JSON.stringify(claimed)}`);
+  ok(
+    await h.ai.confirm_application({
+      applicationId: claimed.applicationId,
+      outcome: { kind: "not_submitted", reason: "account_wall", note: "Sign-in wall", help: [] },
+    }),
+  );
   return claimed.applicationId;
 }
 
@@ -147,6 +172,39 @@ describe("a claim on a saved job", () => {
     const detail = await read(released.applicationId);
     expect(detail.history.map((e) => e.to)).toEqual(["submitting", "saved", "submitting"]);
     expect(detail.urls).toEqual(expect.arrayContaining([LINKEDIN.view, CAREERS]));
+  });
+
+  it("keeps the older of two bare saved rows for one job", async () => {
+    const older = await save(job([CAREERS]));
+    h.clock.now = later(T0, HOUR);
+    await save(job([LINKEDIN.view]));
+    expect(ok(await claim(job([LINKEDIN.view, CAREERS])))).toMatchObject({ kind: "claimed", applicationId: older });
+    expect(rows()).toEqual([{ id: older, stage: "submitting" }]);
+  });
+
+  it("keeps the row with a claim's history over an older bare one", async () => {
+    await save(job([CAREERS]));
+    h.clock.now = later(T0, HOUR);
+    const released = await release(job([LINKEDIN.view]));
+    expect(ok(await claim(job([CAREERS, LINKEDIN.view])))).toMatchObject({
+      kind: "claimed",
+      applicationId: released,
+    });
+    expect((await read(released)).history.map((e) => e.to)).toEqual(["submitting", "saved", "submitting"]);
+  });
+
+  it("never deletes a second row with a claim's history when it folds it, so that claim's record stays", async () => {
+    const first = await release(job([CAREERS]));
+    h.clock.now = later(T0, HOUR);
+    const second = await release(job([ELSEWHERE]));
+    expect(ok(await claim(job([CAREERS, ELSEWHERE])))).toMatchObject({ kind: "claimed", applicationId: first });
+    const kept = await read(second);
+    expect(kept.state).toMatchObject({
+      stage: "saved",
+      lastAttempt: { kind: "not_submitted", reason: "account_wall" },
+    });
+    expect(kept.history.map((e) => e.to)).toEqual(["submitting", "saved"]);
+    expect((await read(first)).urls).toEqual(expect.arrayContaining([CAREERS, ELSEWHERE]));
   });
 
   it("points a lead saved to a folded row at the row kept", async () => {

@@ -95,6 +95,14 @@ describe("classifyDuplicate", () => {
     });
   });
 
+  it("never matches the same job id on another site", () => {
+    const otherSite = { keys: [{ siteId: "bayt" as SiteId, siteJobId: "123" as SiteJobId }] };
+    const applied = existing("app_dddddddd", "applied", "Delta Soft", "Backend Engineer", otherSite);
+    expect(classifyDuplicate(job, [applied])).toEqual({ kind: "none" });
+    const saved = existing("app_eeeeeeee", "saved", "Delta Soft", "Backend Engineer", otherSite);
+    expect(savedRowsFor(job, [saved])).toEqual([]);
+  });
+
   it("matches by URL when no id is shared", () => {
     const byUrl = existing("app_bbbbbbbb", "interview", "Acme", "Other", { urlNorms: ["https://acme.com/careers/7"] });
     expect(classifyDuplicate(job, [byUrl])).toMatchObject({ kind: "same_job", matchedBy: "url" });

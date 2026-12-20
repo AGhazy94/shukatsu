@@ -83,6 +83,11 @@ describe("matchTargetTitle", () => {
     expect(matchTargetTitle(titles, title)).toMatchObject({ kind: "matched", target: { name } });
   });
 
+  it("matches whole words only: an engineering lead is not an engineer", () => {
+    const engineer: TargetTitle[] = [{ name: "Frontend Engineer", wordings: [], searchAlone: true }];
+    expect(matchTargetTitle(engineer, "Frontend Engineering Lead")).toEqual({ kind: "none" });
+  });
+
   it("keeps level words: senior is not junior, and a missing word is no match", () => {
     expect(matchTargetTitle(titles, "Senior Backend Engineer")).toEqual({ kind: "none" });
     expect(matchTargetTitle(titles, "Backend Engineer")).toEqual({ kind: "none" });
@@ -154,6 +159,13 @@ describe("checkRules", () => {
     it("asks about a near miss", () => {
       expect(check({ postingText: "We build casinoware tools." }, avoid(["casino"]))).toEqual(asked("field_unclear"));
     });
+    it("blocks an avoided title however the posting spells it", () => {
+      const titles = [{ text: "Senior Fullstack Developer", note: "", addedOn: today }];
+      expect(check({ title: "Sr. Full-Stack Developer" }, { avoid: { ...avoid([]).avoid, titles } })).toEqual({
+        verdict: "blocked",
+        reason: { code: "avoid_list", hit: { list: "titles", entry: "Senior Fullstack Developer", foundIn: "title" } },
+      });
+    });
   });
 
   it("asks about a title that matches no target", () => {
@@ -183,6 +195,12 @@ describe("checkRules", () => {
       expect(scope("Remote role for our team.")).toEqual(asked("remote_scope_not_stated"));
       expect(scope("Remote role; the team sits in the US and Canada.")).toEqual(asked("remote_scope_not_stated"));
       expect(check({ place: { kind: "unclear" } })).toEqual(asked("place_unclear"));
+    });
+
+    it("asks, never blocks, when only the posting's words put a remote job outside the rule", () => {
+      expect(check({ place: remote({ kind: "not_stated" }), postingText: "Remote role open across Europe." })).toEqual(
+        asked("remote_scope_not_stated"),
+      );
     });
 
     it.each([
@@ -297,6 +315,10 @@ describe("checkRules", () => {
         expect(check({ postingText: line }), line).toEqual(asked("language_unclear"));
     });
 
+    it("asks when a stated requirement is softened", () => {
+      expect(check({ postingText: "Fluent German is preferred." })).toEqual(asked("language_unclear"));
+    });
+
     it("never reads 'polish' the verb as Polish, nor an accepted language as a problem", () => {
       expect(check({ postingText: "You must polish the UI before release." })).toEqual({ verdict: "pass" });
       expect(check({ postingText: "Fluent Arabic and English are required." })).toEqual({ verdict: "pass" });
@@ -330,6 +352,11 @@ describe("checkRules", () => {
       expect(check({ postingText: "Posted 13 days ago." })).toEqual({ verdict: "pass" });
       const anyway = { targets: { ...rules().targets, yearsAsk: { kind: "apply_anyway" as const } } };
       expect(check({ postingText: "10+ years of experience." }, anyway)).toEqual({ verdict: "pass" });
+    });
+    it("reads the years asked in the title and the form questions too", () => {
+      const tooMany = { verdict: "blocked", reason: { code: "years_above_limit", asked: 10, limit: 6 } };
+      expect(check({ formQuestions: ["Do you have 10+ years of experience with React?"] })).toEqual(tooMany);
+      expect(check({ title: "Frontend Engineer (10+ years)" })).toEqual(tooMany);
     });
     it("asks when the ask is hedged", () => {
       expect(check({ postingText: "8+ years of experience preferred." })).toEqual({

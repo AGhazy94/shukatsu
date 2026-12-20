@@ -1,4 +1,4 @@
-import { readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, truncateSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HttpUrl, RoundId, SiteId } from "@shukatsu/shared/domain";
 import type { ToolInput } from "@shukatsu/shared/tools";
@@ -324,6 +324,123 @@ describe("claim_application", () => {
     const roundId = await round(linkedin);
     expect(ok(await claim(roundId, linkedin, [LINKEDIN.view]))).toMatchObject({ kind: "claimed", rulesVersion: 2 });
   });
+
+  it("refuses a claim before any rules are saved", async () => {
+    const fresh = openHarness("claim-no-rules");
+    try {
+      expect(
+        err(
+          await fresh.ai.claim_application({
+            origin: { kind: "elsewhere" },
+            job: job([LINKEDIN.view]),
+            resolvedAsks: [],
+          }),
+        ),
+      ).toMatchObject({ code: "not_onboarded" });
+      expect(fresh.db.read((r) => Number(r.get("SELECT count(*) AS n FROM applications")?.n))).toBe(0);
+    } finally {
+      fresh.close();
+    }
+  });
+
+  it("refuses a claim on a site the round already finished or stopped", async () => {
+    const roundId = await round(linkedin, bayt);
+    const searched = { kind: "searched", reachedBackTo: { kind: "whole_window" } } as const;
+    ok(await h.ai.finish_site({ roundId, siteId: linkedin, outcome: searched, help: [] }));
+    ok(
+      await h.ai.finish_site({
+        roundId,
+        siteId: bayt,
+        outcome: { kind: "stopped", reason: "bot_check", note: "" },
+        help: [],
+      }),
+    );
+    expect(err(await claim(roundId, linkedin, [LINKEDIN.view]))).toMatchObject({
+      code: "site_not_pending_in_round",
+      state: "finished",
+    });
+    expect(err(await claim(roundId, bayt, [BAYT]))).toMatchObject({
+      code: "site_not_pending_in_round",
+      state: "stopped",
+    });
+    expect(count("applications")).toBe(0);
+  });
+
+  it("counts a claim made outside a round against the cap of the site its URL is on", async () => {
+    h.db.write((w) => w.run("UPDATE sites SET daily_apply_cap = 1 WHERE id = 'linkedin'"));
+    const roundId = await round(linkedin);
+    ok(await claim(roundId, linkedin, [LINKEDIN.view]));
+    const outside = await h.ai.claim_application({
+      origin: { kind: "elsewhere" },
+      job: job(["https://www.linkedin.com/jobs/view/4099999999/"], "Nile Cloud"),
+      resolvedAsks: [],
+    });
+    expect(ok(outside)).toMatchObject({ kind: "blocked", reason: { code: "daily_cap", siteId: "linkedin", cap: 1 } });
+  });
+
+  it("refuses an ask cited for another job with no site job id, told apart by URL", async () => {
+    const at = (path: string, resolvedAsks: string[] = []) =>
+      h.ai.claim_application({
+        origin: { kind: "elsewhere" },
+        job: job([`https://lumenlabs.example/careers/${path}`], "Lumen Labs", "Backend Engineer"),
+        resolvedAsks: resolvedAsks as never,
+      });
+    const asked = ok(await at("backend-1"));
+    if (asked.kind !== "ask") throw new Error("no ask");
+    expect(err(await at("backend-2", [asked.screeningId]))).toMatchObject({
+      code: "ask_not_for_this_job",
+      problem: "another_job",
+    });
+    expect(ok(await at("backend-1", [asked.screeningId]))).toMatchObject({ kind: "claimed" });
+  });
+
+  it("refuses an ask cited for the same job id on another site", async () => {
+    const backend = (url: string, resolvedAsks: string[] = []) =>
+      h.ai.claim_application({
+        origin: { kind: "elsewhere" },
+        job: job([url], "Lumen Labs", "Backend Engineer"),
+        resolvedAsks: resolvedAsks as never,
+      });
+    const asked = ok(await backend(BAYT));
+    if (asked.kind !== "ask") throw new Error("no ask");
+    expect(err(await backend("https://www.linkedin.com/jobs/view/5123456/", [asked.screeningId]))).toMatchObject({
+      code: "ask_not_for_this_job",
+      problem: "another_job",
+    });
+  });
+
+  it("stores a named but confidential employer as hidden", async () => {
+    const claimed = ok(
+      await h.ai.claim_application({
+        origin: { kind: "elsewhere" },
+        job: job([LINKEDIN.view], "Confidential Company"),
+        resolvedAsks: [],
+      }),
+    );
+    if (claimed.kind !== "claimed") throw new Error("not claimed");
+    const detail = ok(await h.ai.get_application({ applicationId: claimed.applicationId })).application;
+    expect(detail.employerHidden).toBe(true);
+  });
+
+  it("blocks a second claim on a confidential job by its site job id, or by its URL when it has none", async () => {
+    const roundId = await round(linkedin);
+    ok(await claim(roundId, linkedin, [LINKEDIN.view], {}, "Confidential"));
+    expect(ok(await claim(roundId, linkedin, [LINKEDIN.slug], {}, "Confidential"))).toMatchObject({
+      kind: "blocked",
+      reason: { code: "submitted_unconfirmed", matchedBy: "site_job_id" },
+    });
+    const careers = {
+      origin: { kind: "elsewhere" as const },
+      job: job(["https://jobs.example/careers/frontend-engineer"], "Confidential"),
+      resolvedAsks: [],
+    };
+    ok(await h.ai.claim_application(careers));
+    expect(ok(await h.ai.claim_application(careers))).toMatchObject({
+      kind: "blocked",
+      reason: { code: "submitted_unconfirmed", matchedBy: "url" },
+    });
+    expect(count("applications")).toBe(2);
+  });
 });
 
 describe("confirm_application", () => {
@@ -477,6 +594,28 @@ describe("save_posting", () => {
     ok(await h.ai.confirm_application({ ...confirm, outcome: { ...confirm.outcome, pagePdf: input.pagePdf } }));
     expect(held()).toHaveLength(1);
     expect(readdirSync(h.folder.postings)).toEqual(held());
+  });
+
+  it("refuses a page that is not a PDF or is over 20 MB, and copies neither", async () => {
+    const roundId = await round(linkedin);
+    const claimed = ok(await claim(roundId, linkedin, [LINKEDIN.view]));
+    if (claimed.kind !== "claimed") throw new Error("not claimed");
+    const html = join(h.root, "page.html");
+    writeFileSync(html, "<html><body>Frontend Engineer</body></html>");
+    const big = join(h.root, "big.pdf");
+    writeFileSync(big, "%PDF-1.4\n");
+    truncateSync(big, 20 * 1024 * 1024 + 1);
+    const send = (path: string) =>
+      h.ai.save_posting({
+        applicationId: claimed.applicationId,
+        sourceUrl: LINKEDIN.view as HttpUrl,
+        text: "Frontend Engineer at Lumen Labs.",
+        formQuestions: [],
+        pagePdf: { kind: "file", path: path as never },
+      });
+    expect(err(await send(html))).toMatchObject({ code: "file_problem", problem: "not_a_pdf" });
+    expect(err(await send(big))).toMatchObject({ code: "file_problem", problem: "too_large" });
+    expect(readdirSync(h.folder.postings)).toEqual([]);
   });
 });
 
