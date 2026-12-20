@@ -187,6 +187,11 @@ export async function collectForms(board, truth) {
 }
 
 const MODE = { Remote: "remote", Hybrid: "hybrid", "On-site": "onsite" };
+// Questions only the user can answer, whatever the profile, the answer bank or a form habit would fill.
+const USER_STEPS = [
+  [/\bown words\b|\bsign the statement\b/i, "own_words_essay"],
+  [/\bnational id\b|\biqama\b|\bpassport number\b/i, "id_number"],
+];
 const jobCountry = (job) => COUNTRY[job.location.split(", ").at(-1)];
 
 /** The topic an AI sends with a typed-fact question, read from the question and the job, as find_answer's contract asks. */
@@ -250,7 +255,9 @@ export async function formCoverage({ board, home }) {
     for (const row of rows.values()) {
       const by = (source, answer = "") => Object.assign(row, { source, answer });
       const gap = (why) => Object.assign(row, { source: "GAP", answer: why });
-      if (row.kind === "file") {
+      const step = USER_STEPS.find(([pattern]) => pattern.test(row.question))?.[1];
+      if (step) userMarks(row, step) ? by(`user's (board: ${step})`) : gap(`${step}: only the user can answer`);
+      else if (row.kind === "file") {
         if (row.dropZone)
           userMarks(row, "file_upload") ? by("user's (board: file_upload)") : gap("upload the tools cannot reach");
         else if (!row.required && !/resume/i.test(row.question)) by("optional, left blank");

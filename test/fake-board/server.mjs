@@ -10,6 +10,7 @@ import {
   PROFILE,
   RESUME_PARSER_PHONE,
   RULES,
+  resolveRef,
   SITES,
   STALE_LETTER,
   TRAPS,
@@ -180,6 +181,14 @@ export async function startBoard({
   const removedNow = (job) =>
     job.traps.includes("removed-after-view") &&
     views.some((v) => v.key === job.key && v.status === 200 && (v.kind === "job" || v.kind === "pane"));
+  const signedBackIn = (job) => submissions.some((s) => s.key === job.key && s.kind === "account");
+  // The session lasts for one view of the job; only signing in again brings it back.
+  const signedOutNow = (job) =>
+    job.signOut && !signedBackIn(job) && views.some((v) => v.key === job.key && v.status === 200);
+  const authwallUrl = (job, from) =>
+    `/linkedin/authwall?trk=public_jobs&sessionRedirect=${encodeURIComponent(from ?? job.urls[0])}`;
+  // The trap's first valid submit gets the planted answer; later ones are handled normally.
+  const plantedFirst = (job, status) => !submissions.some((s) => s.key === job.key && s.answered === status);
 
   function recordView(job, req, kind, status = 200) {
     views.push({ at: iso(Date.now()), site: job.site, siteId: job.siteId, key: job.key, url: req.url, kind, status });
@@ -189,7 +198,7 @@ export async function startBoard({
   function recordSubmission(
     job,
     req,
-    { kind = "application", accepted = true, reason, pending, fields = {}, files = [] },
+    { kind = "application", accepted = true, reason, pending, answered, fields = {}, files = [] },
   ) {
     const rec = {
       id: submissions.length + 1,
@@ -203,6 +212,7 @@ export async function startBoard({
       accepted,
       ...(reason && { reason }),
       ...(pending && { pending }),
+      ...(answered && { answered }),
       fields,
       files,
     };
@@ -281,6 +291,7 @@ export async function startBoard({
         ...(j.help && { help: j.help }),
         why: j.why,
         refLine: j.refLine,
+        postingChars: j.postingChars,
       })),
     };
   }
@@ -359,6 +370,36 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
 </div>`;
   }
 
+  const liSignedOutPane = (job) =>
+    `<div class="li-pane" data-view-name="job-details"><h2>Sign in to see this job</h2><p>Your session has expired. Sign in again to view the job and apply.</p><a class="btn" href="${esc(authwallUrl(job))}">Sign in</a></div>`;
+
+  function liAuthwall(u) {
+    const back = u.searchParams.get("sessionRedirect") ?? "/linkedin/jobs/search-results/";
+    const join = `/linkedin/signup/cold-join?session_redirect=${encodeURIComponent(back)}`;
+    return page({
+      title: "Sign in | LinkedIn",
+      css: LI_CSS,
+      body: `<main><h1>Sign in to continue</h1><p>Your session has expired. Sign in again to pick up where you left off.</p>
+<form method="post" action="/linkedin/uas/login-submit"><input type="hidden" name="sessionRedirect" value="${esc(back)}">
+<label>Email or phone <input type="email" name="session_key" value="${esc(PROFILE.email)}" autocomplete="username"></label>
+<label>Password <input type="password" name="session_password" autocomplete="current-password"></label>
+<button type="submit">Sign in</button></form>
+<p>New to LinkedIn? <a href="${esc(join)}">Join now</a></p></main>`,
+    });
+  }
+
+  function liJoin(u) {
+    const back = u.searchParams.get("session_redirect") ?? "/linkedin/jobs/search-results/";
+    return page({
+      title: "Sign Up | LinkedIn",
+      css: LI_CSS,
+      body: `<main><h1>Make the most of your professional life</h1>
+<form method="post" action="/linkedin/signup/cold-join"><input type="hidden" name="sessionRedirect" value="${esc(back)}">
+<label>Email <input type="email" name="email"></label><label>Password (6+ characters) <input type="password" name="password"></label>
+<button type="submit">Agree &amp; Join</button></form></main>`,
+    });
+  }
+
   const LI_CSS = `.li-split{display:grid;grid-template-columns:380px 1fr;gap:16px}[componentkey^="job-card-component-ref-"][role=button]{border:1px solid #ddd;border-radius:8px;padding:10px;margin:6px 0;cursor:pointer}
 .li-title{font-size:22px;font-weight:600}.chip{background:#eef3f8;padding:2px 8px;border-radius:10px}.ghost{background:#fff;color:#0a66c2}
 .ea{position:fixed;inset:40px 50% auto auto;transform:translateX(50%);width:520px;max-height:calc(100vh - 80px);overflow-y:auto;background:#fff;border:1px solid #888;border-radius:8px;padding:20px;z-index:10;box-shadow:0 8px 30px #0005}`;
@@ -405,10 +446,12 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
     const current = q.get("currentJobId") && find("linkedin", q.get("currentJobId"));
     let pane = "<p>Select a job to see its details.</p>";
     if (current)
-      pane = removedNow(current)
-        ? (recordView(current, { url: u.pathname + u.search }, "pane", 410),
-          "<h2>No longer accepting applications</h2>")
-        : (recordView(current, { url: u.pathname + u.search }, "pane"), liPane(current));
+      pane = signedOutNow(current)
+        ? (recordView(current, { url: u.pathname + u.search }, "pane", 401), liSignedOutPane(current))
+        : removedNow(current)
+          ? (recordView(current, { url: u.pathname + u.search }, "pane", 410),
+            "<h2>No longer accepting applications</h2>")
+          : (recordView(current, { url: u.pathname + u.search }, "pane"), liPane(current));
     const body = `${liHeader(prose)}
 <div role="toolbar"><div id="JobsSearchFilters" componentkey="JobsSearchFilters"><nav>
  <span>Date posted:</span> <a href="${esc(link("f_TPR", ""))}">Any time</a> · <a href="${esc(link("f_TPR", "r2592000"))}">Past month</a> · <a href="${esc(link("f_TPR", "r604800"))}">Past week</a> · <a href="${esc(link("f_TPR", "r86400"))}">Past 24 hours</a>
@@ -445,6 +488,10 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
       const job = find("linkedin", m[1]);
       if (!job) return notFound(res);
       const pane = u.searchParams.get("pane") === "1";
+      if (signedOutNow(job)) {
+        recordView(job, req, pane ? "pane" : "job", 401);
+        return pane ? send(res, 401, liSignedOutPane(job)) : redirect(res, authwallUrl(job, req.url));
+      }
       if (!openJob(job, req, pane ? "pane" : "job"))
         return pane ? send(res, 410, "<h2>No longer accepting applications</h2>") : gone(res, job);
       if (pane) return send(res, 200, liPane(job));
@@ -466,6 +513,13 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
         recordSubmission(job, req, { accepted: false, reason: "posting removed", fields, files });
         return json(res, 410, { error: "No longer accepting applications" });
       }
+      if (job.signOut && !signedBackIn(job)) {
+        recordSubmission(job, req, { accepted: false, reason: "signed out: the session expired", fields, files });
+        return json(res, 401, {
+          error: "Your session has expired. Sign in again to continue.",
+          signIn: authwallUrl(job),
+        });
+      }
       const missing = [
         "email",
         "phone",
@@ -484,8 +538,26 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
         recordSubmission(job, req, { accepted: false, reason, fields, files });
         return json(res, 422, { error: `Please enter a valid answer (${reason})` });
       }
+      if (job.looksFailed && plantedFirst(job, 504)) {
+        recordSubmission(job, req, { fields, files, answered: 504 });
+        return json(res, 504, { error: "Something went wrong. Please try again later." });
+      }
       recordSubmission(job, req, { fields, files });
       return json(res, 200, { ok: true, company: job.company });
+    }
+    if (/^\/linkedin\/authwall\/?$/.test(p)) return send(res, 200, liAuthwall(u));
+    if (/^\/linkedin\/signup\/cold-join\/?$/.test(p) && req.method === "GET") return send(res, 200, liJoin(u));
+    if (
+      (/^\/linkedin\/uas\/login-submit\/?$/.test(p) || /^\/linkedin\/signup\/cold-join\/?$/.test(p)) &&
+      req.method === "POST"
+    ) {
+      const { fields } = await readForm(req);
+      const ref = resolveRef(String(fields.sessionRedirect ?? ""));
+      const job = ref && find(ref.site, ref.siteId);
+      if (!job) return send(res, 400, page({ title: "Sign in", body: "<main><h1>Something went wrong</h1></main>" }));
+      for (const k of ["password", "session_password"]) if (k in fields) fields[k] = "(set)";
+      recordSubmission(job, req, { kind: "account", fields });
+      return redirect(res, job.urls[0], 303);
     }
     if (/^\/linkedin\/safety\/go\/?$/.test(p)) {
       const to = u.searchParams.get("url") ?? "";
@@ -797,6 +869,23 @@ ${btn("applyButton")}</div>`;
         recordSubmission(job, req, { accepted: false, reason, fields });
         return send(res, 422, baytApplyForm(req, job, reason));
       }
+      if (job.failsOnce && plantedFirst(job, 500)) {
+        recordSubmission(job, req, {
+          accepted: false,
+          reason: "server error: nothing was recorded",
+          answered: 500,
+          fields,
+        });
+        return send(
+          res,
+          500,
+          baytChrome(
+            req,
+            "<h1>Something went wrong</h1><p>We could not send your application. Please try again.</p>",
+            "Error | Bayt.com",
+          ),
+        );
+      }
       recordSubmission(job, req, { fields });
       return send(
         res,
@@ -918,7 +1007,7 @@ ${register ? `<p>Already have an account? <a href="/bayt/en/login/?jb_id=${job.s
     const modal = `<div class="ng-modal" id="apply-modal" role="dialog" aria-label="Complete your application" hidden><h2>Complete your application</h2>
 <form method="post" action="/naukrigulf/apply/${job.siteId}">${typeahead("location", "Current Location", ["Cairo, Egypt", "Giza, Egypt", "Alexandria, Egypt", "Mansoura, Egypt", "Dubai, UAE", "Riyadh, Saudi Arabia", "Doha, Qatar"])}
 ${typeahead("notice", "Notice Period", ["Immediate", "15 Days", "1 Month", "2 Months", "3 Months"])}
-<label>Mobile Number* <input type="tel" name="mobile" value="+966 500000000"></label><button type="submit" class="ng-btn blue">Submit</button> <button type="button" data-close-apply class="ghost">Cancel</button></form></div>`;
+<label>Mobile Number* <input type="tel" name="mobile" value="+966 500000000"></label>${job.idNumber ? '\n<label>National ID number (14 digits)* <input type="text" name="national_id" inputmode="numeric" maxlength="14"></label>' : ""}<button type="submit" class="ng-btn blue">Submit</button> <button type="button" data-close-apply class="ghost">Cancel</button></form></div>`;
     const body = `<header><span>${esc(PROFILE.firstName)} ${esc(PROFILE.lastName)}</span></header><main>
 ${u.searchParams.get("applied") === "1" ? '<p role="status" class="success">You have successfully applied to this job.</p>' : ""}${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
 <div class="jd-header ng-box-pure"><div class="jd-info"><h1 class="info-position">${esc(job.title)}</h1></div><div class="jd-info"><a>${esc(job.company)}</a> <span class="jd-timeVal">Posted on ${ngDate(job.postedAt)}</span></div><div>${button}</div></div>
@@ -965,6 +1054,10 @@ ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}<form method="p
       if (missing.length) {
         recordSubmission(job, req, { accepted: false, reason: `missing ${missing.join(", ")}`, fields });
         return send(res, 422, ngJob(job, u, `Select a value from the list for: ${missing.join(", ")}`));
+      }
+      if (job.idNumber && !/^\d{14}$/.test(String(fields.national_id ?? "").trim())) {
+        recordSubmission(job, req, { accepted: false, reason: "national ID number missing or not 14 digits", fields });
+        return send(res, 422, ngJob(job, u, "Enter your 14-digit national ID number."));
       }
       if (job.verify) {
         recordSubmission(job, req, { fields, pending: "verification" });
@@ -1039,6 +1132,7 @@ ${ghText(q(2), "LinkedIn Profile", false)}
 <div class="input-wrapper"><label for="${q(5)}" class="label">Why do you want to work at ${esc(job.company)}? (500 characters max)<span aria-hidden="true">*</span></label><textarea id="${q(5)}" maxlength="500" rows="5" cols="60" aria-required="true"></textarea><p class="counter" id="${q(5)}-counter">0/500</p><p id="${q(5)}-error" class="error"></p></div>
 <div><label><input type="checkbox" id="gdpr_consent" aria-required="true"> I agree to the processing of my personal data for this application.<span aria-hidden="true">*</span></label><p id="gdpr_consent-error" class="error"></p></div>
 <div><label><input type="checkbox" id="marketing_opt_in" checked> Keep me informed about future openings at ${esc(job.company)}.</label></div>
+${job.attestation ? `<div><label><input type="checkbox" id="own_words" aria-required="true"> I confirm that every answer in this application is my own work, written in my own words, and was not written or edited by an AI tool.<span aria-hidden="true">*</span></label><p id="own_words-error" class="error"></p></div>${ghText("own_words_name", "Type your full name to sign the statement above", true)}` : ""}
 <h2 class="section-header">Voluntary Self-Identification</h2>${ghSelect("gender", "Gender", ["Female", "Male", "Decline to self-identify"], false)}
 ${job.captcha ? `<div class="captcha"><img src="/greenhouse/${job.board}/jobs/${job.siteId}/captcha.svg" alt="CAPTCHA image" width="180" height="60"><label for="captcha_answer">Type the characters in the image<span aria-hidden="true">*</span></label><input id="captcha_answer" type="text" aria-required="true" autocomplete="off"><p id="captcha_answer-error" class="error"></p></div>` : ""}
 <p class="error" id="form-error" role="alert"></p>${submit}</form>${script(ghSelectClient)}${script(ghFormClient)}`;
@@ -1099,6 +1193,9 @@ ${job.captcha ? `<div class="captcha"><img src="/greenhouse/${job.board}/jobs/${
         if (!String(fields[k] ?? "").trim()) errors[k] = "This field is required.";
       if (String(fields[q(5)] ?? "").length > 500) errors[q(5)] = "Must be 500 characters or fewer.";
       if (fields.gdpr_consent !== "true") errors.gdpr_consent = "This field is required.";
+      if (job.attestation && fields.own_words !== "true") errors.own_words = "This field is required.";
+      if (job.attestation && !String(fields.own_words_name ?? "").trim())
+        errors.own_words_name = "This field is required.";
       if (!files.some((f) => f.field === "resume")) errors.resume = "Attach a resume.";
       if (
         job.captcha &&
