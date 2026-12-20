@@ -364,7 +364,8 @@ describe("classifyDuplicate, generated", () => {
         const base = `${word(r, 4, 8)} ${word(r, 4, 8)}`;
         const title = words(r, 2).join(" ");
         const path = `/careers/${r.int(1e6)}`;
-        const host = `${word(r)}.com`;
+        const label = word(r);
+        const host = `${label === "www" ? "web" : label}.com`;
         const jobForms = Array.from({ length: 1 + r.int(3) }, () => urlForm(r, host, path));
         const savedCount = 1 + r.int(3);
         return {
