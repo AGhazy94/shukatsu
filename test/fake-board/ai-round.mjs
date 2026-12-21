@@ -347,6 +347,7 @@ async function main(args) {
     );
     fs.writeFileSync(path.join(runDir, "seed.txt"), seeded.out);
     const truth = await (await fetch(`${board.url}/_board/truth`)).json();
+    fs.writeFileSync(path.join(runDir, "truth.json"), JSON.stringify(truth, null, 1));
 
     const mcpConfig = path.join(runDir, "mcp.json");
     fs.writeFileSync(
