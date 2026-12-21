@@ -59,6 +59,47 @@ test("a run lets claude read the data folder and answers only the gate's other-r
   }
 });
 
+test("the stream log keeps every line in order, each stamped with the time the harness received it", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
+  const lines = [
+    { type: "assistant", message: { content: [{ type: "tool_use", id: "t1", name: "mcp__shukatsu__x", input: {} }] } },
+    { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: "ok" }] } },
+    { type: "result", subtype: "success", total_cost_usd: 0.01, duration_ms: 5 },
+  ];
+  const script = [
+    "#!/bin/sh",
+    `printf '%s\\n' '${JSON.stringify(lines[0])}'`,
+    "sleep 0.3",
+    `printf '%s\\n%s\\n' '${JSON.stringify(lines[1])}' '${JSON.stringify(lines[2])}'`,
+  ].join("\n");
+  fs.writeFileSync(path.join(dir, "claude"), script, { mode: 0o755 });
+  const run = spawnSync(process.execPath, [HARNESS, "--browser=fake-device"], {
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+    encoding: "utf8",
+    timeout: 120_000,
+  });
+  const runDir = run.stdout.match(/^run (.+)$/m)?.[1];
+  try {
+    assert.equal(run.status, 0, run.stderr);
+    const logged = fs
+      .readFileSync(path.join(runDir, "session-1.jsonl"), "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l));
+    assert.deepEqual(
+      logged.map(({ receivedAt, ...m }) => m),
+      lines,
+    );
+    const times = logged.map((m) => Date.parse(m.receivedAt));
+    assert.ok(times.every((t) => !Number.isNaN(t)));
+    assert.ok(times[1] - times[0] >= 250, `tool_result stamped ${times[1] - times[0]} ms after tool_use`);
+    assert.ok(times[2] >= times[1]);
+  } finally {
+    if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("on the board, a yes to another role at Nile Cloud covers its other roles; an unanswered ask reports as skipped", async () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "shukatsu-company-ask-"));
   const board = await startBoard({ port: 0, runsDir: path.join(work, "board"), rateLimit: false });

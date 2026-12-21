@@ -174,15 +174,18 @@ function run(cmd, args, { cwd, env, out, err, killAfterMs, timeoutMs, onLine }) 
   let buffer = "";
   child.stdout.setEncoding("utf8");
   child.stdout.on("data", (chunk) => {
-    log.write(chunk);
     buffer += chunk;
     for (let i = buffer.indexOf("\n"); i >= 0; i = buffer.indexOf("\n")) {
       const line = buffer.slice(0, i);
       buffer = buffer.slice(i + 1);
-      if (onLine && line.trim().startsWith("{"))
+      let message = null;
+      if (line.trim().startsWith("{"))
         try {
-          onLine(JSON.parse(line), Date.now() - started);
+          message = JSON.parse(line);
         } catch {}
+      // Stream lines carry no time of their own; the trace per claim needs one.
+      log.write(message ? `${JSON.stringify({ ...message, receivedAt: new Date().toISOString() })}\n` : `${line}\n`);
+      if (message && onLine) onLine(message, Date.now() - started);
     }
   });
   let stoppedBy = null;
@@ -203,7 +206,7 @@ function run(cmd, args, { cwd, env, out, err, killAfterMs, timeoutMs, onLine }) 
       current = null;
       // The killed group's MCP children may outlive claude by a moment.
       killGroup(stoppedBy);
-      log.end(() => resolve({ code, signal, stoppedBy, ms: Date.now() - started }));
+      log.end(buffer, () => resolve({ code, signal, stoppedBy, ms: Date.now() - started }));
     });
   });
 }
