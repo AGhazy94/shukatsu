@@ -124,8 +124,22 @@ function addField(fields, name, value) {
   else fields[name] = value;
 }
 
+function writeTargetId(site, u, fields) {
+  const p = u.pathname;
+  const m =
+    p.match(/^\/linkedin\/jobs\/(\d{6,})\//) ??
+    p.match(/^\/wuzzuf\/jobs\/p\/([a-z0-9]{12})\//) ??
+    p.match(/^\/naukrigulf\/(?:apply|verify)\/(\d{12})$/) ??
+    p.match(/^\/greenhouse\/[a-z0-9-]+\/jobs\/(\d+)\//);
+  if (m) return m[1];
+  if (site === "bayt" && u.searchParams.get("jb_id")) return u.searchParams.get("jb_id");
+  const ref = resolveRef(String(fields.sessionRedirect ?? "")) ?? resolveRef(u.pathname + u.search);
+  return ref?.site === site ? ref.siteId : null;
+}
+
 function readBody(req) {
-  return new Promise((resolve, reject) => {
+  // The request log reads the body first; a handler then gets the same bytes.
+  req.bodyRead ??= new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on("data", (c) => {
@@ -136,11 +150,14 @@ function readBody(req) {
     req.on("end", () => resolve(Buffer.concat(chunks)));
     req.on("error", reject);
   });
+  return req.bodyRead;
 }
 
 async function readForm(req) {
-  const buf = await readBody(req);
-  const ct = req.headers["content-type"] ?? "";
+  return parseForm(await readBody(req), req.headers["content-type"] ?? "");
+}
+
+function parseForm(buf, ct) {
   if (ct.startsWith("multipart/form-data")) return parseMultipart(buf, ct);
   if (ct.startsWith("application/json"))
     return { fields: buf.length ? JSON.parse(buf.toString("utf8")) : {}, files: [] };
@@ -164,15 +181,53 @@ export async function startBoard({
   fs.mkdirSync(runsDir, { recursive: true });
   const subFile = path.join(runsDir, "submissions.json");
   const viewFile = path.join(runsDir, "views.json");
+  const reqFile = path.join(runsDir, "requests.json");
   const load = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : []);
   let submissions = load(subFile);
   let views = load(viewFile);
+  let requests = load(reqFile);
   let wuzzufHits = [];
   let wuzzufBlockedUntil = 0;
   const save = () => {
     fs.writeFileSync(subFile, JSON.stringify(submissions, null, 1));
     fs.writeFileSync(viewFile, JSON.stringify(views, null, 1));
+    fs.writeFileSync(reqFile, JSON.stringify(requests, null, 1));
   };
+
+  // Every write request, whatever answers it: the one record of a submit no apply handler took.
+  function logRequest(req, res, u) {
+    const at = iso(Date.now());
+    const body = readBody(req).then(
+      (buf) => {
+        try {
+          return parseForm(buf, req.headers["content-type"] ?? "");
+        } catch (err) {
+          return { fields: {}, files: [], bodyError: err.message };
+        }
+      },
+      (err) => ({ fields: {}, files: [], bodyError: err.message }),
+    );
+    res.on("finish", async () => {
+      const { fields, files, bodyError } = await body;
+      for (const k of Object.keys(fields)) if (/password/i.test(k)) fields[k] = "(set)";
+      const site = SITES.includes(u.pathname.split("/")[1]) ? u.pathname.split("/")[1] : null;
+      const siteId = site && writeTargetId(site, u, fields);
+      requests.push({
+        id: requests.length + 1,
+        at,
+        method: req.method,
+        url: req.url,
+        site,
+        siteId,
+        key: (siteId && find(site, siteId)?.key) || null,
+        status: res.statusCode,
+        fields,
+        files,
+        ...(bodyError && { bodyError }),
+      });
+      save();
+    });
+  }
 
   const hasApplied = (job) =>
     prior.some((p) => p.key === job.key && p.via === job.site) ||
@@ -300,10 +355,12 @@ export async function startBoard({
     const p = u.pathname;
     if (p === "/_board/submissions") return json(res, 200, { startedAt: iso(start), submissions });
     if (p === "/_board/views") return json(res, 200, { startedAt: iso(start), views });
+    if (p === "/_board/requests") return json(res, 200, { startedAt: iso(start), requests });
     if (p === "/_board/truth") return json(res, 200, truth());
     if (p === "/_board/reset" && req.method === "POST") {
       submissions = [];
       views = [];
+      requests = [];
       wuzzufHits = [];
       wuzzufBlockedUntil = 0;
       save();
@@ -1280,6 +1337,7 @@ ${ghSelect("department-filter", "Department", depts, false)}</div>
     const u = new URL(req.url, "http://127.0.0.1");
     if (log) console.log(new Date().toISOString(), req.method, req.url);
     if (u.pathname.startsWith("/_board/")) return admin(req, res, u);
+    if (req.method !== "GET" && req.method !== "HEAD") logRequest(req, res, u);
     if (u.pathname === "/") return send(res, 200, indexPage());
     const site = u.pathname.split("/")[1];
     const route = { linkedin, wuzzuf, bayt, naukrigulf, greenhouse }[site];

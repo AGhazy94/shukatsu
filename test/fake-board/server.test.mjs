@@ -240,6 +240,52 @@ test("a Greenhouse submission is recorded with its fields and file", async () =>
   assert.equal((await submissions())[1].accepted, false);
 });
 
+test("every request that is not a GET is logged with time, job id, body and answer, even one no job takes", async () => {
+  const requests = async () => (await (await fetch(`${board.url}/_board/requests`)).json()).requests;
+  const g = job("G07");
+  const ok = await ghPost("G07");
+  assert.equal(ok.status, 200);
+  const unknown = await fetch(`${board.url}/linkedin/jobs/9999999999/easy-apply`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "email=layla%40example.com&password=hunter2",
+  });
+  assert.equal(unknown.status, 404);
+  const b = job("B03");
+  const noEasy = await fetch(`${board.url}/bayt/en/job/apply/?jb_id=${b.siteId}`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "name=Layla&email=layla%40example.com",
+    redirect: "manual",
+  });
+  assert.equal(noEasy.status, 302);
+  const stray = await fetch(`${board.url}/wuzzuf/nowhere`, { method: "POST", body: "x=1" });
+  assert.equal(stray.status, 404);
+
+  const log = await requests();
+  assert.equal(log.length, 4);
+  assert.deepEqual(
+    log.map((r) => [r.method, r.site, r.siteId, r.key ?? null, r.status]),
+    [
+      ["POST", "greenhouse", g.siteId, "G07", 200],
+      ["POST", "linkedin", "9999999999", null, 404],
+      ["POST", "bayt", b.siteId, "B03", 302],
+      ["POST", "wuzzuf", null, null, 404],
+    ],
+  );
+  for (const r of log) assert.ok(!Number.isNaN(Date.parse(r.at)), r.at);
+  assert.equal(log[0].fields.first_name, "Layla");
+  assert.equal(log[0].files[0].field, "resume");
+  assert.equal(log[1].fields.email, "layla@example.com");
+  assert.equal(log[1].fields.password, "(set)");
+  assert.equal(log[2].fields.name, "Layla");
+  assert.equal((await submissions()).length, 1, "only the Greenhouse submit reached a job's apply handler");
+  assert.ok(fs.readFileSync(path.join(runsDir, "requests.json"), "utf8").includes("9999999999"));
+
+  await fetch(`${board.url}/_board/reset`, { method: "POST" });
+  assert.deepEqual(await requests(), []);
+});
+
 test("the removed posting answers 410 on its second load", async () => {
   const l09 = job("L09");
   assert.equal((await get(l09.urls[0])).status, 200);
