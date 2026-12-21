@@ -59,6 +59,40 @@ test("a run lets claude read the data folder and answers only the gate's other-r
   }
 });
 
+test("--apply-mode=ask_before_each_submit seeds that mode and gives claude a stand-in user to ask", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
+  const log = path.join(dir, "args");
+  fs.writeFileSync(path.join(dir, "claude"), `#!/bin/sh\nprintf '%s\\0' "$@" > '${log}'\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${dir}:${process.env.PATH}` };
+  const bad = spawnSync(process.execPath, [HARNESS, "--browser=fake-device", "--apply-mode=whenever"], {
+    env,
+    encoding: "utf8",
+  });
+  assert.equal(bad.status, 2);
+  assert.equal(fs.existsSync(log), false, "the harness started claude with an unknown apply mode");
+  const run = await execNode([HARNESS, "--browser=fake-device", "--apply-mode=ask_before_each_submit"], { env });
+  const runDir = run.stdout.match(/^run (.+)$/m)?.[1];
+  try {
+    const args = fs.readFileSync(log, "utf8").split("\0").slice(0, -1);
+    assert.ok(args.includes("mcp__user__*"), args.join(" "));
+    const servers = JSON.parse(fs.readFileSync(path.join(runDir, "mcp.json"), "utf8")).mcpServers;
+    assert.equal(servers.user.env.USER_STUB_LOG, path.join(runDir, "user-questions.jsonl"));
+    const prompt = args.at(-1);
+    assert.match(prompt, /only through the tool ask_user/);
+    assert.doesNotMatch(prompt, /beforeSubmit ask_user\), do not wait/);
+    const mcp = await connectShukatsu({ home: path.join(runDir, "home"), clientName: "fake-board-apply-mode" });
+    try {
+      const rules = ok("get_profile", await mcp.call("get_profile", { parts: ["rules"] })).parts[0].rules;
+      assert.equal(rules.rules.applyMode, "ask_before_each_submit");
+    } finally {
+      await mcp.close();
+    }
+  } finally {
+    if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the stream log keeps every line in order, each stamped with the time the harness received it", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
   const lines = [

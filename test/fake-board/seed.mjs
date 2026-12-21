@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Seeds a Shukatsu data folder for a round on the fake board, through `shukatsu mcp` as an AI would after onboarding.
-// Usage: SHUKATSU_HOME=<scratch folder> node test/fake-board/seed.mjs [--board http://127.0.0.1:4870]
+// Usage: SHUKATSU_HOME=<scratch folder> node test/fake-board/seed.mjs [--board http://127.0.0.1:4870] [--apply-mode <mode>]
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -180,6 +180,7 @@ async function main() {
       ? args[args.indexOf("--board") + 1]
       : (process.env.FAKE_BOARD_URL ?? "http://127.0.0.1:4870")
   ).replace(/\/+$/, "");
+  const applyMode = args.includes("--apply-mode") ? args[args.indexOf("--apply-mode") + 1] : undefined;
   const home = process.env.SHUKATSU_HOME;
   if (!home) {
     console.error("usage: SHUKATSU_HOME=<folder> node seed.mjs [--board http://127.0.0.1:4870]");
@@ -282,7 +283,7 @@ async function main() {
 
     // Rules: the board's prose rules, mapped as claim.board.test.ts maps them.
     const current = ok("get_profile", await mcp.call("get_profile", { parts: ["rules"] })).parts[0].rules;
-    const wanted = boardRules(truth.rules, today);
+    const wanted = { ...boardRules(truth.rules, today), ...(applyMode && { applyMode }) };
     if (current.state === "set" && canonical(current.rules) === canonical(wanted)) done.push("rules: unchanged");
     else {
       const saved = ok(

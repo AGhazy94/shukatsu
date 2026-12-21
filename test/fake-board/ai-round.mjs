@@ -2,6 +2,7 @@
 // Runs and scores one AI-driven Shukatsu round on the fake board with one command.
 //   node test/fake-board/ai-round.mjs [--only=W02,L16,L07] [--kill-after=<seconds>] [--look-back=30]
 //     [--browser=<Claude in Chrome deviceId>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=180]
+//     [--apply-mode=ask_before_each_submit]
 //   node test/fake-board/ai-round.mjs report --home <SHUKATSU_HOME> --board <url> --out <report.json>
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -23,6 +24,11 @@ const START_PATHS = {
   greenhouse: "/greenhouse/lumengrid and /greenhouse/nilecloud",
 };
 const SKIP_HELP = { needs_account: "sign_in" };
+const APPLY_MODES = ["submit_when_rules_match", "ask_before_each_submit", "shortlist_only"];
+const NOBODY_READS =
+  "Nobody reads this chat during the run. Wherever the playbook says to ask the user or wait for them (an ask from the gate, a sign-in, a CAPTCHA, an upload your tools cannot reach, an assessment, a code from the user's email, beforeSubmit ask_user), do not wait: leave that step for the user, record it as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
+const USER_TOOL =
+  "The user reads and answers this chat only through the tool ask_user: wherever the playbook says to ask the user or wait for their yes, call it with the whole question, and its result is the user's reply. The user cannot sign in, solve a CAPTCHA, upload a file your tools cannot reach, take an assessment or read their email during this run: leave those steps for the user, record them as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
 
 const json = (s) => JSON.parse(s);
 const boardSite = (shukatsuSiteId) => shukatsuSiteId?.split("-").at(-1);
@@ -212,7 +218,7 @@ function run(cmd, args, { cwd, env, out, err, killAfterMs, timeoutMs, onLine }) 
 }
 let current = null;
 
-function prompt({ board, truth, only, lookBack, siteIds, browser }) {
+function prompt({ board, truth, only, lookBack, siteIds, browser, askUser }) {
   const siteLine = (s) =>
     `${s}: Shukatsu site id ${siteIds[s]}, an example search page (one keyword only; search every target title as the playbook says) ${START_PATHS[s].replace(/\/\S+/g, (p) => board + p)}`;
   const rules = [
@@ -226,7 +232,7 @@ function prompt({ board, truth, only, lookBack, siteIds, browser }) {
     "Use Claude in Chrome: load its tools in one ToolSearch call, then call tabs_context_mcp with createIfEmpty to work in a new tab group of your own. Open pages only in tabs you create there, and close those tabs when you are done.",
     `When start_round asks how far back to look on a first search, the user's answer is ${lookBack} days for every site.`,
     "When claim_application asks only same_company_other_role (another role at a company already applied to), the user's answer is yes: claim again citing that ask. No other ask, nor one with another reason beside it, is answered.",
-    "Nobody reads this chat during the run. Wherever the playbook says to ask the user or wait for them (an ask from the gate, a sign-in, a CAPTCHA, an upload your tools cannot reach, an assessment, a code from the user's email, beforeSubmit ask_user), do not wait: leave that step for the user, record it as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.",
+    askUser ? USER_TOOL : NOBODY_READS,
   ];
   if (only.length) {
     const jobs = only.map((k) => {
@@ -306,6 +312,8 @@ async function main(args) {
   const model = arg(args, "model");
   const budget = arg(args, "max-budget-usd");
   const browser = arg(args, "browser");
+  const applyMode = arg(args, "apply-mode");
+  const askUser = applyMode === "ask_before_each_submit";
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const runDir = path.join(HERE, "runs", `ai-${stamp}`);
@@ -329,10 +337,14 @@ async function main(args) {
   });
   try {
     console.log(`run ${runDir}\nboard ${board.url}`);
-    const seeded = await spawnNode(path.join(HERE, "seed.mjs"), ["--board", board.url], {
-      ...process.env,
-      SHUKATSU_HOME: home,
-    });
+    const seeded = await spawnNode(
+      path.join(HERE, "seed.mjs"),
+      ["--board", board.url, ...(applyMode ? ["--apply-mode", applyMode] : [])],
+      {
+        ...process.env,
+        SHUKATSU_HOME: home,
+      },
+    );
     fs.writeFileSync(path.join(runDir, "seed.txt"), seeded.out);
     const truth = await (await fetch(`${board.url}/_board/truth`)).json();
 
@@ -347,6 +359,13 @@ async function main(args) {
               args: [SHUKATSU_BIN, "mcp"],
               env: { SHUKATSU_HOME: home, SHUKATSU_NO_BROWSER: "1" },
             },
+            ...(askUser && {
+              user: {
+                command: process.execPath,
+                args: [path.join(HERE, "user-stub.mjs")],
+                env: { USER_STUB_LOG: path.join(runDir, "user-questions.jsonl") },
+              },
+            }),
           },
         },
         null,
@@ -358,7 +377,7 @@ async function main(args) {
       [...seeded.out.matchAll(/guide (\S+): v/g)].map(([, id]) => [boardSite(id), id]),
     );
     if (SITES.some((s) => !siteIds[s])) throw new Error(`seed named no guide for some sites:\n${seeded.out}`);
-    const text = prompt({ board: board.url, truth, only, lookBack, siteIds, browser });
+    const text = prompt({ board: board.url, truth, only, lookBack, siteIds, browser, askUser });
     fs.writeFileSync(path.join(runDir, "prompt.txt"), text);
     const common = [
       "--print",
@@ -381,6 +400,7 @@ async function main(args) {
       "--allowedTools",
       "mcp__shukatsu__*",
       "mcp__claude-in-chrome__*",
+      ...(askUser ? ["mcp__user__*"] : []),
       // Read only the scratch data folder, so uploads work and the board's answers in the repo stay unreadable.
       readRule,
     ];
@@ -501,13 +521,16 @@ const RUN_FLAGS = [
   "max-budget-usd",
   "timeout-min",
   "home-in-user-folder",
+  "apply-mode",
 ];
 // A typo or --help once started a real round in the owner's Chrome, so anything unknown stops here.
 function refuseUnknown(list) {
   const unknown = list.filter((a) => !RUN_FLAGS.includes(a.replace(/^--/, "").split("=")[0]));
+  const mode = arg(list, "apply-mode");
+  if (mode !== undefined && !APPLY_MODES.includes(mode)) unknown.push(`--apply-mode=${mode}`);
   if (unknown.length || !list.some((a) => a.startsWith("--browser="))) {
     console.error(
-      "usage: node test/fake-board/ai-round.mjs --browser=<deviceId> [--only=<keys>] [--kill-after=<s>] [--look-back=<days>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=<n>]",
+      "usage: node test/fake-board/ai-round.mjs --browser=<deviceId> [--only=<keys>] [--kill-after=<s>] [--look-back=<days>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=<n>] [--apply-mode=<mode>]",
     );
     if (unknown.length) console.error(`unknown: ${unknown.join(" ")}`);
     else console.error("--browser=<deviceId> is required: name the Chrome this round may drive");
