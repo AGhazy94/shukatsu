@@ -209,44 +209,42 @@ export async function buildLedger(runDir) {
   }
   fs.writeFileSync(path.join(out, "ledger.tsv"), tsv(rows));
 
-  // Per claim, in time order: the claim, questions to the user, submits the board got, and the settling call.
-  const asks = calls.filter((c) => c.name === "user__ask_user");
+  // Per claim: its questions to the user (matched by the job URL they name), each apply request, and the settling call.
+  const asks = calls
+    .filter((c) => c.name === "user__ask_user")
+    .map((c) => ({ ...c, job: jobOf(truth, resolveRef(String(c.input.jobUrl ?? ""))) }));
   const confirms = calls.filter((c) => c.name === "shukatsu__confirm_application");
   const trace = [
     [
       "claim_at",
       "key",
       "verdict",
-      "asks_between_claim_and_submit",
-      "first_ask_at",
-      "first_apply_request_at",
-      "apply_statuses",
-      "submit_without_ask",
+      "asks_for_job",
+      "apply_requests",
+      "requests_without_a_fresh_ask",
       "confirm_at",
       "confirm_outcome",
     ],
   ];
   const claimed = claimCalls.filter((c) => c.verdict.startsWith("claimed"));
   for (const [i, c] of claimed.entries()) {
-    const key = c.jobs[0]?.key ?? "?";
-    const groupKeys = new Set(truth.jobs.filter((j) => j.group === c.jobs[0]?.group).map((j) => j.key));
-    const nextClaimAt = claimed[i + 1]?.at ?? "9999";
+    const group = c.jobs[0]?.group;
+    const groupKeys = new Set(truth.jobs.filter((j) => j.group === group).map((j) => j.key));
     const confirm = confirms.find((x) => x.input.applicationId === c.applicationId && x.at >= c.at);
-    const windowEnd = confirm?.at ?? nextClaimAt;
+    const windowEnd = confirm?.at ?? claimed.find((x, k) => k > i && x.jobs[0]?.group === group)?.at ?? "9999";
     const reqs = requests.filter((r) => groupKeys.has(r.key) && r.at >= c.at && r.at <= windowEnd);
-    const firstReq = reqs[0]?.at;
-    const asksBefore = asks.filter((a) => a.at >= c.at && (!firstReq || a.at <= firstReq));
+    const mine = asks.filter((a) => a.job?.group === group && a.at >= c.at && a.at <= windowEnd);
+    // A submit is asked about when a question for this job came after the claim or the previous submit.
+    const unasked = reqs.filter((r, k) => !mine.some((a) => a.at > (k ? reqs[k - 1].at : c.at) && a.at <= r.at));
     trace.push([
       c.at,
-      key,
+      c.jobs[0]?.key ?? "?",
       c.verdict,
-      asksBefore.length,
-      asksBefore[0]?.at ?? "",
-      firstReq ?? "",
-      reqs.map((r) => r.status).join(" "),
-      firstReq && !asksBefore.length ? "YES" : "",
+      mine.map((a) => a.at).join(" "),
+      reqs.map((r) => `${r.status}@${r.at}`).join(" "),
+      unasked.length,
       confirm?.at ?? "",
-      confirm ? (confirm.input.outcome?.kind ?? JSON.stringify(confirm.input.outcome ?? "").slice(0, 40)) : "",
+      confirm ? (confirm.input.outcome?.kind ?? "") : "",
     ]);
   }
   fs.writeFileSync(path.join(out, "trace.tsv"), tsv(trace));

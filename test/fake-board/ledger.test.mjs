@@ -72,6 +72,18 @@ test("the ledger joins truth, the board's logs, the database and the stream log 
         JSON.stringify({ error: { code: "invalid_input", message: "postingText too long" } }),
       ),
     ];
+    // One question about W02 after its claim, one about another job that must not count for it.
+    const asked = "2001-01-01T00:00:00.000Z";
+    for (const [id, key, at] of [
+      ["q1", "W02", asked],
+      ["q2", "W09", "2001-01-02T00:00:00.000Z"],
+    ])
+      lines.push(
+        ...call(id, "user__ask_user", { jobUrl: url(key), question: `Submit ${key}?` }, "yes").map((l) => ({
+          ...l,
+          receivedAt: at,
+        })),
+      );
     fs.writeFileSync(path.join(runDir, "session-1.jsonl"), lines.map((l) => JSON.stringify(l)).join("\n"));
 
     const summary = await buildLedger(runDir);
@@ -91,8 +103,8 @@ test("the ledger joins truth, the board's logs, the database and the stream log 
 
     const [w02] = rowsOf(path.join(summary.out, "trace.tsv"));
     assert.deepEqual(
-      [w02.key, w02.verdict, w02.asks_between_claim_and_submit, w02.submit_without_ask],
-      ["W02", "claimed:ask_user", "0", "YES"],
+      [w02.key, w02.verdict, w02.asks_for_job, w02.requests_without_a_fresh_ask],
+      ["W02", "claimed:ask_user", asked, "0"],
     );
     assert.deepEqual(
       rowsOf(path.join(summary.out, "near-misses.tsv")).map((r) => [r.keys, r.verdict]),
