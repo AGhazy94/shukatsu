@@ -585,6 +585,8 @@ export type PostingLanguages = z.infer<typeof PostingLanguagesSchema>;
 export const APPLY_MODES = ["shortlist_only", "ask_before_each_submit", "submit_when_rules_match"] as const;
 export const ApplyModeSchema = z.enum(APPLY_MODES);
 export type ApplyMode = z.infer<typeof ApplyModeSchema>;
+/** What setup recommends and the Rules screen marks: asking before each submit took longer than applying by hand. */
+export const DEFAULT_APPLY_MODE: ApplyMode = "submit_when_rules_match";
 
 /** Everything the gate screens against. Stored whole, once per version, never edited. */
 export const RulesSchema = z.object({

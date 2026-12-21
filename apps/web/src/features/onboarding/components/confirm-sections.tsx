@@ -28,7 +28,7 @@ const GAP_LABELS: Record<ProfileSection | RulesSection, string> = {
   stack: "Stacks you want, and stacks you never want to lead",
   languages: "Languages you can work in",
   writing: "Whether your AI may write cover letters",
-  applyMode: "Whether to ask before each submit",
+  applyMode: "Whether your AI submits when every rule matches, or asks first",
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

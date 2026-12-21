@@ -1009,7 +1009,8 @@ const FEATURES = {
       check("the check saved nothing", versions().length === 3, `${versions().length} versions`);
     });
     await step("apply-mode", async () => {
-      await page.getByRole("radio", { name: /Submit when every rule matches/ }).check();
+      await expect(page.getByRole("radio", { name: /\(default\)/ })).toHaveCount(1);
+      await page.getByRole("radio", { name: "Submit when every rule matches (default)" }).check();
       await expect(page.getByText("Saved as rules version 4.")).toBeVisible();
       check("apply mode stored", latest().applyMode === "submit_when_rules_match", latest().applyMode);
     });

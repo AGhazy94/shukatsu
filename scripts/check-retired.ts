@@ -44,6 +44,12 @@ const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
     decided: "2026-12-20, plugin skills point to get_playbook",
   },
   {
+    pattern:
+      /ask_before_each_submit[^.\n]{0,60}\bdefault\b|\bdefault\b[^.\n]{0,60}(ask_before_each_submit|ask before each submit)/i,
+    now: "`DEFAULT_APPLY_MODE` in domain.ts is `submit_when_rules_match`; the AI asks only about a gap or an unclear rule",
+    decided: "2026-12-21, asking before each submit took longer than applying by hand",
+  },
+  {
     pattern: /mcp add shukatsu -- shukatsu mcp/,
     now: "install as a plugin (`claude plugin install shukatsu@shukatsu`, `codex plugin add shukatsu@shukatsu`) or the .mcpb; a checkout runs its own bin, as CONTRIBUTING.md shows",
     decided: "2026-12-20, plugin skills point to get_playbook",

@@ -53,13 +53,14 @@ test("a run lets claude read the data folder and answers only the gate's other-r
     const prompt = args.at(-1);
     assert.match(prompt, /asks only same_company_other_role[^\n]*answer is yes: claim again citing that ask/);
     assert.deepEqual(prompt.match(/answer is \S+/g), ["answer is 30", "answer is yes:"]);
+    assert.ok(args.includes("mcp__user__*"), "every run has the stand-in user");
   } finally {
     if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("--apply-mode=ask_before_each_submit seeds that mode and gives claude a stand-in user to ask", async () => {
+test("--apply-mode=ask_before_each_submit seeds that mode, and claude can ask the stand-in user", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
   const log = path.join(dir, "args");
   fs.writeFileSync(path.join(dir, "claude"), `#!/bin/sh\nprintf '%s\\0' "$@" > '${log}'\n`, { mode: 0o755 });
@@ -78,8 +79,7 @@ test("--apply-mode=ask_before_each_submit seeds that mode and gives claude a sta
     const servers = JSON.parse(fs.readFileSync(path.join(runDir, "mcp.json"), "utf8")).mcpServers;
     assert.equal(servers.user.env.USER_STUB_LOG, path.join(runDir, "user-questions.jsonl"));
     const prompt = args.at(-1);
-    assert.match(prompt, /only through the tool ask_user/);
-    assert.doesNotMatch(prompt, /beforeSubmit ask_user\), do not wait/);
+    assert.match(prompt, /only through the AskUserQuestion tool/);
     const mcp = await connectShukatsu({ home: path.join(runDir, "home"), clientName: "fake-board-apply-mode" });
     try {
       const rules = ok("get_profile", await mcp.call("get_profile", { parts: ["rules"] })).parts[0].rules;

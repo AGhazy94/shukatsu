@@ -5,6 +5,7 @@ import {
   type CompanyStatus,
   type CountryCode,
   type CurrencyCode,
+  DEFAULT_APPLY_MODE,
   type IsoDate,
   type LanguageCode,
   type PayFloor,
@@ -558,7 +559,8 @@ export function AvoidSection({ rules, version }: Props) {
 const MODE_HINTS = {
   shortlist_only: "Your AI finds and saves matching jobs. You apply yourself.",
   ask_before_each_submit: "Your AI fills the form, shows you the answers and waits for your yes.",
-  submit_when_rules_match: "No question in chat unless a rule is unclear or a field has no saved answer.",
+  submit_when_rules_match:
+    "Your AI submits without asking. It asks only when a rule is unclear or a form question has no saved answer.",
 } as const;
 
 /** One choice is one version, so these save as soon as they are picked. */
@@ -587,7 +589,7 @@ export function ApplyModeSection({ rules, version }: Props) {
                   label={
                     <>
                       {APPLY_MODE_LABELS[mode]}
-                      {mode === "ask_before_each_submit" && (
+                      {mode === DEFAULT_APPLY_MODE && (
                         <span className="text-muted-foreground font-normal"> (default)</span>
                       )}
                     </>

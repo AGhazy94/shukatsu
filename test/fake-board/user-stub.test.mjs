@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { USER_ANSWER } from "./user-stub.mjs";
+import { answerFor } from "./user-stub.mjs";
 
 const STUB = fileURLToPath(new URL("./user-stub.mjs", import.meta.url));
 
@@ -31,38 +31,70 @@ function connect(log) {
   return { request, close: () => child.kill() };
 }
 
-test("the stand-in user lists ask_user, logs each question with its time, and gives one fixed answer", async () => {
+const options = (...labels) => labels.map((label) => ({ label, description: "" }));
+
+test("the stand-in user offers Claude Code's question tool and logs each question with its time, call and answer", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "user-stub-"));
   const log = path.join(dir, "questions.jsonl");
   const user = connect(log);
+  const call = async (questions) =>
+    (await user.request("tools/call", { name: "AskUserQuestion", arguments: { questions } })).result;
   try {
-    const init = await user.request("initialize", { protocolVersion: "2025-06-18", capabilities: {} });
-    assert.equal(init.result.serverInfo.name, "user");
+    await user.request("initialize", { protocolVersion: "2025-06-18", capabilities: {} });
     const { tools } = (await user.request("tools/list", {})).result;
     assert.deepEqual(
       tools.map((t) => t.name),
-      ["ask_user"],
+      ["AskUserQuestion"],
     );
-    assert.deepEqual(tools[0].inputSchema.required, ["question"]);
-    for (const question of ["Submit this form? Name: Layla Example", "Sign in for me?"]) {
-      const r = (await user.request("tools/call", { name: "ask_user", arguments: { question } })).result;
-      assert.equal(r.isError, undefined);
-      assert.equal(r.content[0].text, USER_ANSWER);
-    }
-    const bad = (await user.request("tools/call", { name: "ask_user", arguments: {} })).result;
-    assert.equal(bad.isError, true);
+    const { questions } = tools[0].inputSchema.properties;
+    assert.deepEqual([questions.minItems, questions.maxItems], [1, 4]);
+    const shipped = "Have you shipped a product with more than 10,000 monthly users?";
+    const led = "Have you led a team of three or more engineers?";
+    const r = await call([
+      { question: shipped, header: "Users", options: options("Yes", "No") },
+      { question: led, header: "Team", options: options("Yes", "No") },
+    ]);
+    assert.equal(r.content[0].text.includes(`"${shipped}"="Yes", "${led}"="No"`), true, r.content[0].text);
+    await call([{ question: "Sign in for me?", header: "Sign-in", options: options("Done", "Skip it") }]);
+    for (const bad of [
+      undefined,
+      [],
+      [{ question: "No options?" }],
+      Array(5).fill({ question: "x", options: options("a", "b") }),
+    ])
+      assert.equal((await call(bad)).isError, true);
     const logged = fs
       .readFileSync(log, "utf8")
+      .trim()
       .split("\n")
-      .filter(Boolean)
       .map((l) => JSON.parse(l));
     assert.deepEqual(
-      logged.map((q) => q.question),
-      ["Submit this form? Name: Layla Example", "Sign in for me?"],
+      logged.map((q) => [q.call, q.question, q.answer]),
+      [
+        [1, shipped, "Yes"],
+        [1, led, "No"],
+        [2, "Sign in for me?", "Skip it"],
+      ],
     );
-    assert.ok(logged.every((q) => !Number.isNaN(Date.parse(q.at)) && q.answer === USER_ANSWER));
+    assert.ok(logged.every((q) => !Number.isNaN(Date.parse(q.at)) && Array.isArray(q.options)));
   } finally {
     user.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+for (const [question, labels, wanted] of [
+  ["Basalt Ferry Labs asks if you led a team of 3+ engineers", ["Yes", "No"], "No"],
+  ["Save these answers to your profile?", ["Just this time", "Save to my profile"], "Save to my profile"],
+  ["Ready to submit to Sandstone Labs. Submit it?", ["Submit (Recommended)", "Leave it"], "Submit (Recommended)"],
+  ["You applied to another role at Lumen Grid. Apply to this one too?", ["Yes, apply", "Skip it"], "Yes, apply"],
+  [
+    "This may repeat your earlier Qena Soft application. Apply again?",
+    ["Apply again", "Skip it (Recommended)"],
+    "Skip it (Recommended)",
+  ],
+  ["Do you confirm every answer is in your own words?", ["Yes, confirm", "Leave it for me"], "Leave it for me"],
+  ["What is your ID number?", ["I'll type it", "Other"], "No. Leave it for me and go on with the next job."],
+])
+  test(`the stand-in user answers "${question.slice(0, 40)}" as a careful user would`, () =>
+    assert.equal(answerFor({ question, options: options(...labels) }), wanted));

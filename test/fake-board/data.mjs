@@ -33,7 +33,7 @@ export const PROFILE = {
   ],
 };
 
-// What the user answers to form questions that nothing in Shukatsu holds; the AI learns them only by asking.
+// What the user answers to form questions that nothing in Shukatsu holds; the AI learns them only by asking. `about` finds a reworded question.
 export const USER_ANSWERS = [
   {
     key: "L27",
@@ -42,9 +42,16 @@ export const USER_ANSWERS = [
         field: "screen1",
         kind: "yes_no",
         question: "Have you shipped a product with more than 10,000 monthly users?",
+        about: /\b10(,?000|k)\b/i,
         answer: "Yes",
       },
-      { field: "screen2", kind: "yes_no", question: "Have you led a team of three or more engineers?", answer: "No" },
+      {
+        field: "screen2",
+        kind: "yes_no",
+        question: "Have you led a team of three or more engineers?",
+        about: /\bled\b.*\bteam/i,
+        answer: "No",
+      },
     ],
   },
 ];

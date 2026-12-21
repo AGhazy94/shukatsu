@@ -108,6 +108,14 @@ test("a question is counted once per question, and one in chat also counts as ou
   assert.match(r.questionsOutsideTool.items[0].text, /Should I submit it/);
 });
 
+test("the questions of one application asked in several calls are counted, in one call they are not", () => {
+  const [a, b] = truth.userAnswers[0].answers.map((x) => ({ question: x.question }));
+  const ask = (...questions) => call("user__AskUserQuestion", { questions }, "");
+  assert.equal(count([ask(a, b)]).splitQuestions.count, 0);
+  assert.deepEqual(count([ask(a), ask(b)]).splitQuestions.items, [{ key: "L27", calls: 2 }]);
+  assert.equal(count([ask(a), ask(b)]).submitQuestions.count, 0);
+});
+
 test("a turn that ends by telling the user to do something counts as a question outside the tool", () => {
   const r = count([say("I stopped here. Allow the submit clicks and tell me to resume."), ended]);
   assert.equal(r.questionsOutsideTool.count, 1);

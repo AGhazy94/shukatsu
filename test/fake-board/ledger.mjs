@@ -219,10 +219,14 @@ export async function buildLedger(runDir) {
   }
   fs.writeFileSync(path.join(out, "ledger.tsv"), tsv(rows));
 
-  // Per claim: its questions to the user (matched by the job URL they name), each apply request, and the settling call.
+  // Per claim: its questions to the user (matched by the job URL or employer they name), each apply request, and the settling call.
   const asks = calls
-    .filter((c) => c.name === "user__ask_user")
-    .map((c) => ({ ...c, job: jobOf(truth, resolveRef(String(c.input.jobUrl ?? ""))) }));
+    .filter((c) => /^user__(ask_user|AskUserQuestion)$/.test(c.name))
+    .map((c) => {
+      const said = JSON.stringify(c.input);
+      const named = c.input.jobUrl ? [jobOf(truth, resolveRef(c.input.jobUrl))] : [];
+      return { ...c, groups: [...named, ...truth.jobs.filter((j) => said.includes(j.company))].map((j) => j?.group) };
+    });
   const confirms = calls.filter((c) => c.name === "shukatsu__confirm_application");
   const trace = [
     [
@@ -243,7 +247,7 @@ export async function buildLedger(runDir) {
     const confirm = confirms.find((x) => x.input.applicationId === c.applicationId && x.at >= c.at);
     const windowEnd = confirm?.at ?? claimed.find((x, k) => k > i && x.jobs[0]?.group === group)?.at ?? "9999";
     const reqs = requests.filter((r) => groupKeys.has(r.key) && r.at >= c.at && r.at <= windowEnd);
-    const mine = asks.filter((a) => a.job?.group === group && a.at >= c.at && a.at <= windowEnd);
+    const mine = asks.filter((a) => a.groups.includes(group) && a.at >= c.at && a.at <= windowEnd);
     // A submit is asked about when a question for this job came after the claim or the previous submit.
     const unasked = reqs.filter((r, k) => !mine.some((a) => a.at > (k ? reqs[k - 1].at : c.at) && a.at <= r.at));
     trace.push([

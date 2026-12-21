@@ -116,6 +116,8 @@ It starts a board on a free port, seeds a fresh `SHUKATSU_HOME`, and runs `claud
 
 `node test/fake-board/ai-round.mjs report --home <SHUKATSU_HOME> --board <url> --out <report.json>` builds and scores the report for any data folder, such as the dry run's. `help-share.test.mjs` releases one claim per not-sent reason with no help kind named and checks that `finish_round` and this report give the same help share per site.
 
+Every run has a stand-in user (`user-stub.mjs`) behind a tool named `AskUserQuestion`, as in Claude Code. It gives the answers in `userAnswers`, saves them when asked, says yes to a submit or another role at the same employer, and otherwise leaves the job to the user. `user-questions.jsonl` holds each question with its time, call number, options and answer.
+
 ## Counting failures
 
 ```sh
@@ -123,7 +125,7 @@ node test/fake-board/failures.mjs <runs/ai-…>                    # a board run
 node test/fake-board/failures.mjs --transcript <session.jsonl>   # a Claude Code session on real sites
 ```
 
-It reads the stream log and the board's logs, never the AI's summary, and counts submit questions, questions outside the question tool, pages opened outside results, job and form pages, board jobs never listed (and whether a title or only one of its other wordings finds them), sites falsely marked searched, wrong résumés sent, gate misses, wrong blocks, and rounds stopped by a refusal. What only the board's truth can tell is "not counted" for a real site. `--json` prints every item.
+It reads the stream log and the board's logs, never the AI's summary, and counts submit questions, questions outside the question tool, applications whose questions took several calls, pages opened outside results, job and form pages, board jobs never listed (and whether a title or only one of its other wordings finds them), sites falsely marked searched, wrong résumés sent, gate misses, wrong blocks, and rounds stopped by a refusal. What only the board's truth can tell is "not counted" for a real site. `--json` prints every item.
 
 ## Scoring a round
 

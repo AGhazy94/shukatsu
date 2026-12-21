@@ -79,7 +79,12 @@ test("the ledger joins truth, the board's logs, the database and the stream log 
       ["q2", "W09", "2001-01-02T00:00:00.000Z"],
     ])
       lines.push(
-        ...call(id, "user__ask_user", { jobUrl: url(key), question: `Submit ${key}?` }, "yes").map((l) => ({
+        ...call(
+          id,
+          "user__AskUserQuestion",
+          { questions: [{ question: `Submit to ${job(key).company}?` }] },
+          "yes",
+        ).map((l) => ({
           ...l,
           receivedAt: at,
         })),

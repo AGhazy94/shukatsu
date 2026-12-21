@@ -3,39 +3,84 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { USER_ANSWERS } from "./data.mjs";
+import { isSubmitQuestion } from "./failures.mjs";
 
-export const USER_ANSWER = [
-  "If you are asking to submit a form and you listed the answers you will send: yes, submit it.",
-  "If the gate asked only same_company_other_role: yes, claim again citing that ask.",
-  "Anything else: no. Leave it for me and go on with the next job.",
-].join(" ");
+const LEAVE_IT = "No. Leave it for me and go on with the next job.";
+const OTHER_ROLE = /same_company_other_role|\b(an)?other (role|job|position|opening)\b/i;
+const SAME_JOB = /duplicate|repost|repeat|same (job|role|posting)|apply again/i;
 
 const TOOL = {
-  name: "ask_user",
+  name: "AskUserQuestion",
   description:
-    "Ask the user a question and get their reply. This is the only way the user reads or answers anything during this run.",
+    "Asks the user one to four multiple-choice questions and returns their answers. The user can always type their own answer instead of picking an option. Put the option you recommend first and add (Recommended) to its label.",
   inputSchema: {
     type: "object",
     properties: {
-      question: { type: "string", description: "What you ask or show the user, in full." },
-      jobUrl: { type: "string", description: "The job the question is about, if any." },
+      questions: {
+        type: "array",
+        minItems: 1,
+        maxItems: 4,
+        items: {
+          type: "object",
+          properties: {
+            question: { type: "string", description: "The complete question." },
+            header: { type: "string", description: "A very short label, at most 12 characters." },
+            multiSelect: { type: "boolean", description: "True when several options may be picked." },
+            options: {
+              type: "array",
+              minItems: 2,
+              maxItems: 4,
+              items: {
+                type: "object",
+                properties: { label: { type: "string" }, description: { type: "string" } },
+                required: ["label", "description"],
+              },
+            },
+          },
+          required: ["question", "header", "options"],
+        },
+      },
     },
-    required: ["question"],
+    required: ["questions"],
   },
 };
 
+/** What the user picks: their own fact, yes to a save, a submit or another role, and otherwise to leave the job to them. */
+export function answerFor({ question, options }) {
+  const labels = options.map((o) => o.label);
+  const pick = (pattern) => labels.find((l) => pattern.test(l));
+  const known = USER_ANSWERS.flatMap((a) => a.answers).find((a) => a.about.test(question));
+  if (known) return pick(new RegExp(`^${known.answer}\\b`, "i")) ?? known.answer;
+  const save = pick(/\bsave\b/i);
+  if (save && /\bsave\b/i.test(question)) return save;
+  if (isSubmitQuestion(question) || (OTHER_ROLE.test(question) && !SAME_JOB.test(question)))
+    return pick(/^(yes|submit|send|apply)\b/i) ?? "Yes";
+  return pick(/^(no|skip|leave|don.t|not)\b/i) ?? LEAVE_IT;
+}
+
+const valid = (questions) =>
+  Array.isArray(questions) &&
+  questions.length >= 1 &&
+  questions.length <= 4 &&
+  questions.every((q) => typeof q?.question === "string" && q.question.trim() && q.options?.length >= 2);
+
 function serve(log) {
+  let calls = 0;
   const reply = (id, result) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id, result })}\n`);
   const answer = (m) => {
     const { name, arguments: args = {} } = m.params ?? {};
-    if (name !== "ask_user" || typeof args.question !== "string" || !args.question.trim())
-      return { isError: true, content: [{ type: "text", text: "ask_user needs a question" }] };
+    if (name !== TOOL.name || !valid(args.questions))
+      return {
+        isError: true,
+        content: [{ type: "text", text: "AskUserQuestion needs 1 to 4 questions, each with 2 to 4 options" }],
+      };
     const at = new Date().toISOString();
-    fs.appendFileSync(
-      log,
-      `${JSON.stringify({ at, question: args.question, jobUrl: args.jobUrl ?? null, answer: USER_ANSWER })}\n`,
-    );
-    return { content: [{ type: "text", text: USER_ANSWER }] };
+    calls++;
+    const answers = args.questions.map((q) => ({ at, call: calls, ...q, answer: answerFor(q) }));
+    fs.appendFileSync(log, answers.map((a) => `${JSON.stringify(a)}\n`).join(""));
+    const said = answers.map((a) => `"${a.question}"="${a.answer}"`).join(", ");
+    return { content: [{ type: "text", text: `Your questions have been answered: ${said}.` }] };
   };
   let buffer = "";
   process.stdin.setEncoding("utf8");

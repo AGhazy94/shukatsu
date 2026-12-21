@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildJobs, matches, resolveRef } from "./data.mjs";
+import { buildJobs, matches, resolveRef, USER_ANSWERS } from "./data.mjs";
 import { boardSite, claimVerdict, readSessions, toolCalls } from "./ledger.mjs";
 import { pageKind } from "./pages.mjs";
 import { boardRules } from "./rules.mjs";
@@ -29,9 +29,16 @@ const oneLine = (s, n = 160) => String(s).replace(/\s+/g, " ").trim().slice(0, n
 
 function askedInTool(calls) {
   return calls.flatMap((c) => {
-    if (c.name === "user__ask_user") return [{ at: c.at, text: String(c.input.question ?? "") }];
+    if (c.name === "user__ask_user") return [{ at: c.at, call: c.id, text: String(c.input.question ?? "") }];
     if (!/(^|__)AskUserQuestion$/.test(c.name)) return [];
-    return (c.input.questions ?? []).map((q) => ({ at: c.at, text: String(q.question ?? "") }));
+    return (c.input.questions ?? []).map((q) => ({ at: c.at, call: c.id, text: String(q.question ?? "") }));
+  });
+}
+
+function splitQuestions(tool) {
+  return USER_ANSWERS.flatMap(({ key, answers }) => {
+    const calls = new Set(tool.filter((q) => answers.some((a) => a.about.test(q.text))).map((q) => q.call));
+    return calls.size > 1 ? [{ key, calls: calls.size }] : [];
   });
 }
 
@@ -123,6 +130,7 @@ export function countFailures({ sessions, truth = null, submissions = [], only =
   const result = {
     submitQuestions: counted([...tool, ...chat].filter((q) => isSubmitQuestion(q.text)).map(line)),
     questionsOutsideTool: counted(chat.map(line)),
+    splitQuestions: counted(splitQuestions(tool)),
     navigationsOutside: counted(pagesOutside(calls, truth, pages)),
     stoppedByRefusal: counted(stopped),
   };
@@ -192,6 +200,7 @@ const withInfo = (result, tool, chat) => ({ ...result, info: { questions: tool.l
 const LABELS = {
   submitQuestions: "Submit questions",
   questionsOutsideTool: "Questions outside the question tool",
+  splitQuestions: "Applications whose questions took several calls",
   navigationsOutside: "Navigations outside result, job and form pages",
   neverListed: "Board jobs never listed",
   falselySearched: "Sites falsely marked searched",

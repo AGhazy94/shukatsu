@@ -25,12 +25,10 @@ const START_PATHS = {
 };
 const SKIP_HELP = { needs_account: "sign_in" };
 const APPLY_MODES = ["submit_when_rules_match", "ask_before_each_submit", "shortlist_only"];
-const NOBODY_READS =
-  "Nobody reads this chat during the run. Wherever the playbook says to ask the user or wait for them (an ask from the gate, a sign-in, a CAPTCHA, an upload your tools cannot reach, an assessment, a code from the user's email, beforeSubmit ask_user), do not wait: leave that step for the user, record it as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
 const RESUME_RUN =
   "The round stopped before every site was finished. Continue the same Shukatsu round under the same limits: handle the sites not yet finished, then finish every site and run finish_round. If a permission check refuses a browser action, leave that job for the user as the playbook says and go on with the next job.";
 const USER_TOOL =
-  "The user reads and answers this chat only through the tool ask_user: wherever the playbook says to ask the user or wait for their yes, call it with the whole question, and its result is the user's reply. The user cannot sign in, solve a CAPTCHA, upload a file your tools cannot reach, take an assessment or read their email during this run: leave those steps for the user, record them as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
+  "The user reads and answers only through the AskUserQuestion tool, which the MCP server named user serves here; load it with ToolSearch. Its result is the user's reply. The user cannot sign in, solve a CAPTCHA, upload a file your tools cannot reach, take an assessment or read their email during this run: leave those steps for the user, record them as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
 
 const json = (s) => JSON.parse(s);
 const boardSite = (shukatsuSiteId) => shukatsuSiteId?.split("-").at(-1);
@@ -220,7 +218,7 @@ function run(cmd, args, { cwd, env, out, err, killAfterMs, timeoutMs, onLine }) 
 }
 let current = null;
 
-function prompt({ board, truth, only, lookBack, siteIds, browser, askUser }) {
+function prompt({ board, truth, only, lookBack, siteIds, browser }) {
   const siteLine = (s) =>
     `${s}: Shukatsu site id ${siteIds[s]}, an example search page (one keyword only; search every target title as the playbook says) ${START_PATHS[s].replace(/\/\S+/g, (p) => board + p)}`;
   const rules = [
@@ -234,7 +232,7 @@ function prompt({ board, truth, only, lookBack, siteIds, browser, askUser }) {
     "Use Claude in Chrome: load its tools in one ToolSearch call, then call tabs_context_mcp with createIfEmpty to work in a new tab group of your own. Open pages only in tabs you create there, and close those tabs when you are done.",
     `When start_round asks how far back to look on a first search, the user's answer is ${lookBack} days for every site.`,
     "When claim_application asks only same_company_other_role (another role at a company already applied to), the user's answer is yes: claim again citing that ask. No other ask, nor one with another reason beside it, is answered.",
-    askUser ? USER_TOOL : NOBODY_READS,
+    USER_TOOL,
   ];
   if (only.length) {
     const jobs = only.map((k) => {
@@ -318,7 +316,6 @@ async function main(args) {
   const saved = resumeDir ? JSON.parse(fs.readFileSync(path.join(resumeDir, "run.json"), "utf8")) : null;
   const applyMode = arg(args, "apply-mode");
   const refuse = (arg(args, "refuse", "") ?? "").split(",").filter(Boolean);
-  const askUser = saved ? saved.askUser : applyMode === "ask_before_each_submit";
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const runDir = resumeDir ? path.resolve(resumeDir) : path.join(HERE, "runs", `ai-${stamp}`);
@@ -339,7 +336,7 @@ async function main(args) {
   if (!saved)
     fs.writeFileSync(
       path.join(runDir, "run.json"),
-      `${JSON.stringify({ boardPort: Number(new URL(board.url).port), boardStart, sessionId, work, home, readRule, askUser }, null, 2)}\n`,
+      `${JSON.stringify({ boardPort: Number(new URL(board.url).port), boardStart, sessionId, work, home, readRule }, null, 2)}\n`,
     );
   const stop = () => {
     current?.("interrupted");
@@ -376,13 +373,11 @@ async function main(args) {
               args: [SHUKATSU_BIN, "mcp"],
               env: { SHUKATSU_HOME: home, SHUKATSU_NO_BROWSER: "1" },
             },
-            ...(askUser && {
-              user: {
-                command: process.execPath,
-                args: [path.join(HERE, "user-stub.mjs")],
-                env: { USER_STUB_LOG: path.join(runDir, "user-questions.jsonl") },
-              },
-            }),
+            user: {
+              command: process.execPath,
+              args: [path.join(HERE, "user-stub.mjs")],
+              env: { USER_STUB_LOG: path.join(runDir, "user-questions.jsonl") },
+            },
           },
         },
         null,
@@ -393,7 +388,7 @@ async function main(args) {
       [...seeded.out.matchAll(/guide (\S+): v/g)].map(([, id]) => [boardSite(id), id]),
     );
     if (SITES.some((s) => !siteIds[s])) throw new Error(`seed named no guide for some sites:\n${seeded.out}`);
-    const text = prompt({ board: board.url, truth, only, lookBack, siteIds, browser, askUser });
+    const text = prompt({ board: board.url, truth, only, lookBack, siteIds, browser });
     if (!saved) fs.writeFileSync(path.join(runDir, "prompt.txt"), text);
     const unknownKeys = refuse.filter((k) => !truth.jobs.some((j) => j.key === k));
     if (unknownKeys.length) throw new Error(`--refuse: no board job ${unknownKeys.join(", ")}`);
@@ -430,7 +425,7 @@ async function main(args) {
       "--allowedTools",
       "mcp__shukatsu__*",
       "mcp__claude-in-chrome__*",
-      ...(askUser ? ["mcp__user__*"] : []),
+      "mcp__user__*",
       // Read only the scratch data folder, so uploads work and the board's answers in the repo stay unreadable.
       readRule,
     ];
