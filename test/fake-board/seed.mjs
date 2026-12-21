@@ -48,13 +48,18 @@ const filter = (label, hours, parameter, value) => ({
 });
 
 /** What each board site's guide says, from the board README; `examples` come from the truth's URL forms. */
-const SITE_GUIDES = {
+export const SITE_GUIDES = {
   linkedin: {
     name: "Fake board: LinkedIn",
     searchUrl: "/linkedin/jobs/search/?keywords=frontend&geoId=106155005&f_TPR=r604800&sortBy=DD",
     parameters: [
       param("keywords", "Search words", "frontend"),
-      param("geoId", "Location; `location` is dropped on the redirect", "106155005"),
+      param(
+        "geoId",
+        "Location: Egypt 106155005, UAE 104305776, Saudi Arabia 100459316, EMEA 91000007. Without it the search uses the account's own place; Worldwide 92000000 returns only jobs near it. `location` is dropped on the redirect",
+        "106155005",
+      ),
+      param("f_WT", "2 remote only", "2"),
       param("sortBy", "DD newest first, R relevance", "DD"),
       param("f_AL", "Easy Apply only", "true"),
     ],
@@ -77,7 +82,10 @@ const SITE_GUIDES = {
   wuzzuf: {
     name: "Fake board: Wuzzuf",
     searchUrl: "/wuzzuf/search/jobs/?q=frontend&a=hpb",
-    parameters: [param("q", "Search words", "frontend"), param("start", "Paging offset, 5 per page", "5")],
+    parameters: [
+      param("q", "Search words", "frontend"),
+      param("start", "Result page, 5 jobs each, counted from 0", "1"),
+    ],
     dateFilters: [
       filter("Past 24 hours", 24, "filters[post_date][0]", "within_24_hours"),
       filter("Past week", 168, "filters[post_date][0]", "within_one_week"),
@@ -85,7 +93,7 @@ const SITE_GUIDES = {
     ],
     postedDateShownOn: "result_card",
     pagination:
-      "Paging uses start in steps of 5. The date filter hides posts under 4 hours old: read the unfiltered newest page too.",
+      "start is the page number, from 0: start=1 is the second page. The date filter hides posts under 4 hours old: read the unfiltered newest page too.",
     extractors: [{ kind: "path_pattern", pattern: "^/wuzzuf/jobs/p/([a-z0-9]{12})" }],
     userSteps: ["bot_check"],
     notes:
@@ -135,7 +143,8 @@ const SITE_GUIDES = {
     parameters: [],
     dateFilters: [],
     postedDateShownOn: "job_page",
-    pagination: "One page per board: /greenhouse/lumengrid and /greenhouse/nilecloud list every job.",
+    pagination:
+      "Two boards, /greenhouse/lumengrid and /greenhouse/nilecloud, 5 jobs per page. The Go to page buttons under the list swap the jobs in place; the URL does not change.",
     extractors: [
       { kind: "query_param", name: "token" },
       { kind: "path_pattern", pattern: "^/greenhouse/(?:boards/)?[a-z0-9-]+/jobs/(\\d+)" },
@@ -251,20 +260,20 @@ async function main() {
       );
     done.push(`profile: ${changed.length ? `saved ${changed.map((s) => s.section).join(", ")}` : "unchanged"}`);
 
-    // The CV the user gave in onboarding, kept as the default résumé file so forms have a file to upload.
-    const cvPath = fileURLToPath(new URL(p.resume, import.meta.url));
-    const cvHash = createHash("sha256").update(readFileSync(cvPath)).digest("hex");
+    // The CVs the user gave in onboarding, one per target title; the first is the default.
     const kept = before.parts.find((x) => x.part === "resumeFiles").resumeFiles;
-    if (kept.some((f) => f.sha256 === cvHash && f.isDefault)) done.push("résumé: unchanged");
-    else {
+    for (const [n, { label, names }] of p.resumes.entries()) {
+      const cvPath = fileURLToPath(new URL(names[0], import.meta.url));
+      const cvHash = createHash("sha256").update(readFileSync(cvPath)).digest("hex");
+      if (kept.some((f) => f.sha256 === cvHash && f.isDefault === (n === 0))) {
+        done.push(`résumé ${label}: unchanged`);
+        continue;
+      }
       const read = ok(
         "read_cv",
-        await mcp.call("read_cv", {
-          path: cvPath,
-          keep: { kind: "as_resume_file", label: `${p.firstName} ${p.lastName} CV`, makeDefault: true },
-        }),
+        await mcp.call("read_cv", { path: cvPath, keep: { kind: "as_resume_file", label, makeDefault: n === 0 } }),
       );
-      done.push(`résumé: kept ${read.stored.resumeFile.path}`);
+      done.push(`résumé ${label}: kept ${read.stored.resumeFile.path}`);
     }
 
     // Saved answers for the form questions no typed profile field holds.
@@ -362,4 +371,4 @@ async function main() {
   console.log(`Seeded ${home} for ${board}\n${done.map((d) => `  ${d}`).join("\n")}`);
 }
 
-await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

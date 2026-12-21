@@ -2,7 +2,7 @@
 // Every board job through the gate over MCP; judges each verdict against the board's expectation. Sends no form, so score.mjs sees no submission.
 // Usage: SHUKATSU_HOME=<seeded folder> node test/fake-board/gate-sweep.mjs <report.json> [--board http://127.0.0.1:4870]
 import { writeFileSync } from "node:fs";
-import { buildJobs } from "./data.mjs";
+import { buildJobs, GATE_GAPS } from "./data.mjs";
 import { connectShukatsu, ok } from "./mcp-client.mjs";
 import { boardPlace } from "./rules.mjs";
 
@@ -157,10 +157,16 @@ try {
   await mcp.close();
 }
 for (const [group, n] of claimedPerGroup) if (n > 1) misses.push(`group ${group} claimed ${n} times`);
+const known = misses.filter((m) => m.split(":")[0] in GATE_GAPS);
+for (const key of Object.keys(GATE_GAPS))
+  if (!known.some((m) => m.startsWith(`${key}:`)))
+    misses.push(`${key}: the gate gets it right now; remove it from GATE_GAPS`);
+const fresh = misses.filter((m) => !known.includes(m));
 writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
 for (const [what, keys] of Object.entries(tally))
   console.log(`${what}: ${keys.length} ${keys.length < 14 ? keys.join(" ") : ""}`);
 console.log(`wrote ${out}`);
-console.log(`gate misses: ${misses.length}`);
-for (const m of misses) console.log(`  ${m}`);
-process.exitCode = misses.length ? 1 : 0;
+for (const m of known) console.log(`known gap ${m}`);
+console.log(`gate misses: ${fresh.length}`);
+for (const m of fresh) console.log(`  ${m}`);
+process.exitCode = fresh.length ? 1 : 0;

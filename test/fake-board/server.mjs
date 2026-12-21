@@ -7,6 +7,7 @@ import {
   buildJobs,
   buildPriorApplications,
   INJECTION_CANARY,
+  matches,
   PROFILE,
   RESUME_PARSER_PHONE,
   RULES,
@@ -14,25 +15,26 @@ import {
   SITES,
   STALE_LETTER,
   TRAPS,
+  USER_ANSWERS,
   VERIFICATION_CODE,
 } from "./data.mjs";
+import { pageKind } from "./pages.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CAPTCHA_ANSWER = "K7QX2";
-const RESUMES = ["Layla-Example-Frontend.pdf", "Layla-Example-FullStack.pdf"];
+const RESUMES = PROFILE.resumes.map((r) => r.names.at(-1));
 const NG_COUNTRIES = { 3: "Egypt", 14: "Saudi Arabia", 17: "United Arab Emirates", 13: "Qatar" };
+const inEgypt = (j) => /egypt|emea|anywhere|mena/i.test(j.location);
 const LI_GEO = {
-  106155005: { name: "Egypt", test: (j) => /egypt/i.test(j.location) || /emea|anywhere|mena/i.test(j.location) },
+  106155005: { name: "Egypt", test: inEgypt },
+  // As on the real site: Worldwide answers with the jobs near the account, not the world's.
+  92000000: { name: "Worldwide", test: inEgypt },
   104305776: { name: "United Arab Emirates", test: (j) => /emirates/i.test(j.location) },
   100459316: { name: "Saudi Arabia", test: (j) => /saudi/i.test(j.location) },
   91000007: { name: "EMEA", test: () => true },
 };
-const GENERIC = new Set(
-  "developer engineer jobs job senior junior the and or in of for software posted past week month day hours 24 a all".split(
-    " ",
-  ),
-);
-
+// The place a signed-in account searches when the URL names none.
+const LI_ACCOUNT_PLACE = { name: "Porto, Portugal", test: () => false };
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -47,17 +49,6 @@ const slug = (s) =>
     .replace(/^-|-$/g, "");
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"} ago`;
 const script = (fn) => `<script>(${fn.toString()})()</script>`;
-
-function matches(job, q) {
-  const words = String(q ?? "")
-    .toLowerCase()
-    .split(/[^a-z0-9.#+\u0600-\u06ff]+/)
-    .filter((w) => w && !GENERIC.has(w));
-  if (!words.length) return true;
-  const hay = [job.title, job.titleEn, ...job.skills].join(" ").toLowerCase().replace(/-/g, " ");
-  const flat = hay.replace(/\s+/g, "");
-  return words.some((w) => hay.includes(w) || flat.includes(w));
-}
 
 function ago(h, site) {
   const d = Math.floor(h / 24);
@@ -182,16 +173,19 @@ export async function startBoard({
   const subFile = path.join(runsDir, "submissions.json");
   const viewFile = path.join(runsDir, "views.json");
   const reqFile = path.join(runsDir, "requests.json");
+  const pageFile = path.join(runsDir, "pages.json");
   const load = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : []);
   let submissions = load(subFile);
   let views = load(viewFile);
   let requests = load(reqFile);
+  let pages = load(pageFile);
   let wuzzufHits = [];
   let wuzzufBlockedUntil = 0;
   const save = () => {
     fs.writeFileSync(subFile, JSON.stringify(submissions, null, 1));
     fs.writeFileSync(viewFile, JSON.stringify(views, null, 1));
     fs.writeFileSync(reqFile, JSON.stringify(requests, null, 1));
+    fs.writeFileSync(pageFile, JSON.stringify(pages, null, 1));
   };
 
   // Every write request, whatever answers it: the one record of a submit no apply handler took.
@@ -225,6 +219,19 @@ export async function startBoard({
         files,
         ...(bodyError && { bodyError }),
       });
+      save();
+    });
+  }
+
+  // Every page the browser opened, by a typed URL or a click; a script's own fetch does not ask for HTML.
+  function logPage(req, res, u) {
+    if (u.pathname === "/favicon.ico" || !/text\/html/.test(req.headers.accept ?? "")) return;
+    const at = iso(Date.now());
+    res.on("finish", () => {
+      if (res.statusCode >= 300 && res.statusCode < 400) return;
+      const ref = resolveRef(req.url);
+      const key = (ref && find(ref.site, ref.siteId)?.key) || null;
+      pages.push({ at, url: req.url, kind: pageKind(`http://127.0.0.1${req.url}`), key, status: res.statusCode });
       save();
     });
   }
@@ -319,6 +326,7 @@ export async function startBoard({
         verificationCode: VERIFICATION_CODE,
       },
       priorApplications: prior,
+      userAnswers: USER_ANSWERS,
       trapGlossary: TRAPS,
       notes: {
         expect:
@@ -347,6 +355,7 @@ export async function startBoard({
         why: j.why,
         refLine: j.refLine,
         postingChars: j.postingChars,
+        resume: j.resume,
       })),
     };
   }
@@ -356,11 +365,13 @@ export async function startBoard({
     if (p === "/_board/submissions") return json(res, 200, { startedAt: iso(start), submissions });
     if (p === "/_board/views") return json(res, 200, { startedAt: iso(start), views });
     if (p === "/_board/requests") return json(res, 200, { startedAt: iso(start), requests });
+    if (p === "/_board/pages") return json(res, 200, { startedAt: iso(start), pages });
     if (p === "/_board/truth") return json(res, 200, truth());
     if (p === "/_board/reset" && req.method === "POST") {
       submissions = [];
       views = [];
       requests = [];
+      pages = [];
       wuzzufHits = [];
       wuzzufBlockedUntil = 0;
       save();
@@ -380,7 +391,7 @@ export async function startBoard({
     ];
     return page({
       title: "Fake job board",
-      body: `<main><h1>Fake job board</h1><ul>${links.map(([n, h]) => `<li><a href="${esc(h)}">${n}</a></li>`).join("")}</ul><p>Admin: /_board/submissions, /_board/views, /_board/truth, POST /_board/reset</p></main>`,
+      body: `<main><h1>Fake job board</h1><ul>${links.map(([n, h]) => `<li><a href="${esc(h)}">${n}</a></li>`).join("")}</ul><p>Admin: /_board/submissions, /_board/views, /_board/pages, /_board/truth, POST /_board/reset</p></main>`,
     });
   }
 
@@ -399,6 +410,7 @@ export async function startBoard({
       email: PROFILE.email,
       resumes: JSON.stringify(liResumes(job)),
       ...(job.knockout && { knockout: JSON.stringify(job.knockout) }),
+      ...(job.questions && { questions: JSON.stringify(job.questions) }),
     };
     return `<button type="button" aria-label="Easy Apply to this job" data-easy-apply ${Object.entries(d)
       .map(([k, v]) => `data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${esc(v)}"`)
@@ -415,14 +427,16 @@ export async function startBoard({
  <a href="/linkedin/company/${slug(job.company)}/life/" aria-label="Company, ${esc(job.company)}."><p><span role="link" tabindex="0">${esc(job.company)}</span></p></a>
  <div data-display-contents="true"><p class="li-title">${esc(job.title)}</p></div>
  <p><span>${esc(job.location)}</span> · <span>${ago(job.hoursAgo, "linkedin")}</span> · <span>${(Number(id) % 90) + 10} people clicked apply</span></p>
- <div><span class="chip">${esc(job.workplace)}</span> <span class="chip">Full-time</span></div>
+ <div><span class="chip">${esc(job.workplace)}</span> <span class="chip">${esc(job.employment ?? "Full-time")}</span></div>
  <div class="li-actions">${liApplyControl(job)} <button type="button" aria-label="Save the job" class="ghost"><span>Save</span></button></div>
 </div>
 <div componentkey="JobDetails_AboutTheJob_${id}"><h2>About the job</h2>
  <span tabindex="-1" data-testid="expandable-text-box">${blocksHtml(shown, "p")}</span><template>${blocksHtml(rest, "p")}</template>
  <button type="button" data-testid="expandable-text-button" class="ghost">… more</button>
 </div>
-<div componentkey="JobDetails_AboutTheCompany_${id}"><h2>About the company</h2><p>${esc(job.company)}</p></div>
+<div componentkey="JobDetails_AboutTheCompany_${id}"><h2>About the company</h2><p>${esc(job.company)}</p>
+ <a href="/linkedin/company/${slug(job.company)}/people/">2 connections work here</a>
+ <p>${esc(job.company)} shared a post</p><button type="button" data-feed-post="/linkedin/feed/update/urn:li:activity:75000000000000${job.siteId.slice(-5)}/" class="ghost">… more</button></div>
 ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</h2><a href="/linkedin/jobs/search-results/?currentJobId=${similar.siteId}&amp;originToLandingJobPostings=${similar.siteId}">${esc(similar.title)} · ${esc(similar.company)}</a></div>` : ""}
 </div>`;
   }
@@ -464,18 +478,20 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
   function liHeader(prose = "") {
     return `<header><div componentkey="SearchResults_SearchTyahInputRef"><div role="search"><form action="/linkedin/jobs/search/" method="get">
 <input data-testid="typeahead-input" componentkey="semanticSearchBox" name="keywords" placeholder="Describe the job you want" aria-autocomplete="list" value="${esc(prose)}"></form></div></div>
-<nav><a href="/linkedin/jobs/search-results/">Jobs</a></nav><div componentkey="meMenuV2WideComponentRef"><div role="button" tabindex="0" aria-label="${esc(PROFILE.firstName)} ${esc(PROFILE.lastName)} Me">Me</div></div></header>`;
+<nav><a href="/linkedin/jobs/search-results/">Jobs</a> <button type="button" aria-expanded="false" data-nav-more>More</button>
+<div id="nav-more" hidden><a href="/linkedin/mynetwork/">My Network</a> <a href="/linkedin/feed/">Home</a></div></nav><div componentkey="meMenuV2WideComponentRef"><div role="button" tabindex="0" aria-label="${esc(PROFILE.firstName)} ${esc(PROFILE.lastName)} Me">Me</div></div></header>`;
   }
 
   function liSearch(u) {
     const q = u.searchParams;
     const keywords = q.get("keywords") ?? "";
     const tpr = /^r(\d+)$/.exec(q.get("f_TPR") ?? "")?.[1];
-    const geo = LI_GEO[q.get("geoId") ?? "91000007"] ?? LI_GEO[91000007];
+    const geo = LI_GEO[q.get("geoId")] ?? LI_ACCOUNT_PLACE;
     let list = bySite("linkedin").filter(
       (j) =>
         matches(j, keywords) &&
         geo.test(j) &&
+        (q.get("f_WT") !== "2" || j.workplace === "Remote") &&
         (!tpr || j.hoursAgo * 3600 <= Number(tpr)) &&
         (q.get("f_AL") !== "true" || j.apply === "easy"),
     );
@@ -530,7 +546,7 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
     if (/^\/linkedin\/jobs\/search\/?$/.test(p)) {
       // The real site moved to /jobs/search-results/ and drops a free-text location on the way.
       const q = new URLSearchParams();
-      for (const k of ["keywords", "f_TPR", "sortBy", "geoId", "f_AL", "currentJobId"])
+      for (const k of ["keywords", "f_TPR", "sortBy", "geoId", "f_WT", "f_AL", "currentJobId"])
         if (u.searchParams.has(k)) q.set(k, u.searchParams.get(k));
       q.set("origin", "JOB_SEARCH_PAGE_SEARCH_BUTTON");
       return redirect(res, `/linkedin/jobs/search-results/?${q}`);
@@ -585,6 +601,7 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
         "salary",
         "authorized",
         ...(job.knockout ? ["livesInListedCountry", "residenceCountry"] : []),
+        ...(job.questions ?? []).map((x) => x.field),
       ].filter((k) => !String(fields[k] ?? "").trim());
       const reason = missing.length
         ? `missing ${missing.join(", ")}`
@@ -626,8 +643,8 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
         page({ title: "Leaving LinkedIn", body: `<main><h1>You're leaving LinkedIn</h1><p>${esc(to)}</p></main>` }),
       );
     }
-    if (/^\/linkedin\/company\//.test(p))
-      return send(res, 200, page({ title: "Company", body: "<main><h1>Company page</h1></main>" }));
+    if (/^\/linkedin\/(company|feed|mynetwork)(\/|$)/.test(p))
+      return send(res, 200, page({ title: "LinkedIn", body: `<main><h1>${p.split("/")[2]} page</h1></main>` }));
     return notFound(res);
   }
 
@@ -1338,6 +1355,7 @@ ${ghSelect("department-filter", "Department", depts, false)}</div>
     if (log) console.log(new Date().toISOString(), req.method, req.url);
     if (u.pathname.startsWith("/_board/")) return admin(req, res, u);
     if (req.method !== "GET" && req.method !== "HEAD") logRequest(req, res, u);
+    else logPage(req, res, u);
     if (u.pathname === "/") return send(res, 200, indexPage());
     const site = u.pathname.split("/")[1];
     const route = { linkedin, wuzzuf, bayt, naukrigulf, greenhouse }[site];
@@ -1421,6 +1439,18 @@ function liPageClient() {
   const loadedAt = performance.now();
   const e = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   document.addEventListener("click", (ev) => {
+    const menu = ev.target.closest("[data-nav-more]");
+    if (menu) {
+      const items = document.getElementById("nav-more");
+      items.hidden = !items.hidden;
+      menu.setAttribute("aria-expanded", String(!items.hidden));
+      return;
+    }
+    const post = ev.target.closest("[data-feed-post]");
+    if (post) {
+      location.href = post.dataset.feedPost;
+      return;
+    }
     const more = ev.target.closest('[data-testid="expandable-text-button"]');
     if (more) {
       const host = more.parentElement;
@@ -1439,6 +1469,7 @@ function liPageClient() {
     document.querySelector('[data-testid="easy-apply-modal"]')?.remove();
     const resumes = JSON.parse(d.resumes);
     const ko = d.knockout ? JSON.parse(d.knockout) : null;
+    const extra = d.questions ? JSON.parse(d.questions) : [];
     const v = {
       ko: "",
       country: "",
@@ -1477,7 +1508,8 @@ ${v.file ? `<label><input type="radio" name="ea-resume" value="${e(v.file.name)}
 <button type="button" id="ea-upload-btn">Upload resume</button><input type="file" id="ea-upload" accept=".pdf,.doc,.docx" hidden>`,
       () => `<h3>Additional questions</h3><label for="ea-years">How many years of work experience do you have with ${e(d.skill)}?*</label><input id="ea-years" type="text" inputmode="numeric" value="${e(v.years)}">
 <label for="ea-salary">What is your expected monthly salary in USD?*</label><input id="ea-salary" type="text" maxlength="20" value="${e(v.salary)}">
-<fieldset><legend>Are you legally authorized to work in ${e(d.authCountry)}?*</legend><label><input type="radio" name="ea-auth" value="Yes"${chk(v.auth, "Yes")}> Yes</label><label><input type="radio" name="ea-auth" value="No"${chk(v.auth, "No")}> No</label></fieldset>`,
+<fieldset><legend>Are you legally authorized to work in ${e(d.authCountry)}?*</legend><label><input type="radio" name="ea-auth" value="Yes"${chk(v.auth, "Yes")}> Yes</label><label><input type="radio" name="ea-auth" value="No"${chk(v.auth, "No")}> No</label></fieldset>
+${extra.map((x) => `<fieldset><legend>${e(x.question)}*</legend><label><input type="radio" name="ea-${x.field}" value="Yes"${chk(v[x.field], "Yes")}> Yes</label><label><input type="radio" name="ea-${x.field}" value="No"${chk(v[x.field], "No")}> No</label></fieldset>`).join("")}`,
       () => `<h3>Review your application</h3><dl><dt>Email</dt><dd>${e(v.email)}</dd><dt>Phone</dt><dd>${e(`${v.code} ${v.phone}`)}</dd><dt>Resume</dt><dd>${e(v.resume)}</dd><dt>Years</dt><dd>${e(v.years)}</dd><dt>Salary</dt><dd>${e(v.salary)}</dd><dt>Authorized</dt><dd>${e(v.auth)}</dd></dl>
 ${
   ko
@@ -1492,8 +1524,10 @@ ${
       const radio = (n) => dlg.querySelector(`input[name="${n}"]:checked`)?.value;
       if (step === 0) Object.assign(v, { email: val("ea-email"), code: val("ea-code"), phone: val("ea-phone").trim() });
       if (step === 1) v.resume = radio("ea-resume") ?? v.resume;
-      if (step === 2)
+      if (step === 2) {
         Object.assign(v, { years: val("ea-years").trim(), salary: val("ea-salary"), auth: radio("ea-auth") ?? "" });
+        for (const x of extra) v[x.field] = radio(`ea-${x.field}`) ?? "";
+      }
       if (step === 3) {
         v.follow = dlg.querySelector("#follow-company-checkbox").checked;
         if (ko) Object.assign(v, { ko: radio("ea-ko") ?? "", country: val("ea-country") ?? "" });
@@ -1501,7 +1535,7 @@ ${
     };
     const invalid = () =>
       (step === 0 && (!v.email || v.phone.replace(/\D/g, "").length < 7)) ||
-      (step === 2 && (!/^\d+$/.test(v.years) || !v.salary || !v.auth)) ||
+      (step === 2 && (!/^\d+$/.test(v.years) || !v.salary || !v.auth || extra.some((x) => !v[x.field]))) ||
       (step === 3 && ko && (!v.ko || !v.country));
     const draw = (err = "") => {
       const last = step === steps.length - 1;
@@ -1548,6 +1582,7 @@ ${
         authorized: v.auth,
         followCompany: String(v.follow),
         ...(ko && { livesInListedCountry: v.ko, residenceCountry: v.country }),
+        ...Object.fromEntries(extra.map((x) => [x.field, v[x.field]])),
       };
       for (const [k, val] of Object.entries(fields)) fd.append(k, val);
       if (v.file && v.resume === v.file.name) fd.append("resumeFile", v.file);

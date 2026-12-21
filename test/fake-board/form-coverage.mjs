@@ -143,6 +143,7 @@ export function parseEasyApply(page) {
   for (const m of page.matchAll(/<label for="(ea-[a-z]+)">(.*?)<\/label>|<legend>(.*?)<\/legend>/g)) {
     const template = m[2] ?? m[3];
     if (template.includes("ko.") && !ko) continue;
+    if (template.includes("x.question")) continue;
     if (m[1] === "ea-country" && !ko) continue;
     const label = labelOf(fill(template));
     const field = { ...label, options: [] };
@@ -157,6 +158,8 @@ export function parseEasyApply(page) {
     else throw new Error(`form-coverage does not know the Easy Apply field ${m[1]}`);
     fields.push(field);
   }
+  for (const x of d.questions ? JSON.parse(d.questions) : [])
+    fields.push({ key: x.field, question: x.question, required: true, kind: "yes_no", options: [] });
   const follow = page.match(/<label><input type="checkbox" id="(follow-company-checkbox)"[^>]*>(.*?)<\/label>/);
   if (follow) fields.push({ key: follow[1], ...labelOf(fill(follow[2])), kind: "checkbox", ticked: true, options: [] });
   return fields;
@@ -281,7 +284,9 @@ export async function formCoverage({ board, home }) {
           ...(row.topic && { topic: row.topic }),
         });
         const lookup = asked.error ? { kind: asked.error.code } : asked.result.lookup;
-        if (lookup.kind === "from_profile") by(`profile (${lookup.topic})`, show(lookup.answer));
+        const users = truth.userAnswers.some((u) => u.answers.some((a) => a.question === row.question));
+        if (lookup.kind === "none" && users) by("user's (board: asks them)");
+        else if (lookup.kind === "from_profile") by(`profile (${lookup.topic})`, show(lookup.answer));
         else if (lookup.kind === "exact") by("answer bank", show(lookup.answer.answer));
         else if (!row.required) by("optional, left blank", lookup.kind);
         else gap(lookup.kind === "profile_gap" ? `profile_gap: ${lookup.section}` : `find_answer: ${lookup.kind}`);

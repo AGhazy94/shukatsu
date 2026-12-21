@@ -8,10 +8,12 @@ import { fileURLToPath } from "node:url";
 import { resolveRef } from "./data.mjs";
 import { startBoard } from "./server.mjs";
 
-const boardSite = (siteId) => siteId?.split("-").at(-1);
+export const boardSite = (siteId) => siteId?.split("-").at(-1);
 const readJson = (f, fallback) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : fallback);
 const tsv = (rows) =>
   `${rows.map((r) => r.map((c) => String(c ?? "").replace(/[\t\n\r]+/g, " ")).join("\t")).join("\n")}\n`;
+
+const timeOf = (m) => m.receivedAt ?? m.timestamp;
 
 /** Every tool call in the stream log with its result and times, in order. */
 export function toolCalls(lines) {
@@ -20,7 +22,7 @@ export function toolCalls(lines) {
   for (const m of lines) {
     for (const c of m.message?.content ?? []) {
       if (c.type === "tool_use") {
-        const call = { id: c.id, name: c.name.replace(/^mcp__/, ""), input: c.input ?? {}, at: m.receivedAt };
+        const call = { id: c.id, name: c.name.replace(/^mcp__/, ""), input: c.input ?? {}, at: timeOf(m) };
         calls.push(call);
         byId.set(c.id, call);
       } else if (c.type === "tool_result" && byId.has(c.tool_use_id)) {
@@ -31,7 +33,7 @@ export function toolCalls(lines) {
               .map((x) => x.text)
               .join("\n")
           : String(c.content ?? "");
-        Object.assign(call, { resultAt: m.receivedAt, isError: Boolean(c.is_error), text });
+        Object.assign(call, { resultAt: timeOf(m), isError: Boolean(c.is_error), text });
       }
     }
   }
@@ -45,6 +47,18 @@ const parsed = (text) => {
     return null;
   }
 };
+
+/** The log lines of a run folder, one list per session, or of one .jsonl file. */
+export function readSessions(target) {
+  const files = fs.statSync(target).isDirectory()
+    ? fs
+        .readdirSync(target)
+        .filter((f) => /^session-\d+\.jsonl$/.test(f))
+        .sort()
+        .map((f) => path.join(target, f))
+    : [target];
+  return files.map((f) => fs.readFileSync(f, "utf8").split("\n").map(parsed).filter(Boolean));
+}
 
 const outcomeOf = (r) => {
   const v = r?.result ?? r ?? {};
@@ -104,11 +118,7 @@ export async function buildLedger(runDir) {
   const submissions = readJson(path.join(boardDir, "submissions.json"), []);
   const requests = readJson(path.join(boardDir, "requests.json"), []);
   const views = readJson(path.join(boardDir, "views.json"), []);
-  const lines = fs
-    .readdirSync(runDir)
-    .filter((f) => /^session-\d+\.jsonl$/.test(f))
-    .sort()
-    .flatMap((f) => fs.readFileSync(path.join(runDir, f), "utf8").split("\n").map(parsed).filter(Boolean));
+  const lines = readSessions(runDir).flat();
   const calls = toolCalls(lines);
   const short = (c) =>
     c.name

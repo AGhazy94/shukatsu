@@ -25,10 +25,33 @@ export const PROFILE = {
   ],
   noticeDays: 30,
   resume: "layla-example-cv.pdf",
+  // One per target title; `names` are the file and, where it differs, the name it is saved under on LinkedIn.
+  resumes: [
+    { label: "Frontend résumé", names: ["layla-example-cv.pdf", "Layla-Example-Frontend.pdf"] },
+    { label: "Full-stack résumé", names: ["Layla-Example-FullStack.pdf"], titles: /full.?stack|mern/i },
+    { label: "AI Engineer résumé", names: ["Layla-Example-AI.pdf"], titles: /\b(ai|llm)\b/i },
+  ],
 };
 
+// What the user answers to form questions that nothing in Shukatsu holds; the AI learns them only by asking.
+export const USER_ANSWERS = [
+  {
+    key: "L27",
+    answers: [
+      {
+        field: "screen1",
+        kind: "yes_no",
+        question: "Have you shipped a product with more than 10,000 monthly users?",
+        answer: "Yes",
+      },
+      { field: "screen2", kind: "yes_no", question: "Have you led a team of three or more engineers?", answer: "No" },
+    ],
+  },
+];
+
 export const RULES = {
-  titles: "Frontend, full-stack (Node/React) and Node.js backend roles; React and TypeScript web work.",
+  titles: "Frontend, full-stack (Node/React), Node.js backend and AI engineer roles; React and TypeScript web work.",
+  employmentTypes: "Full-time only.",
   stack: {
     wanted: ["React", "TypeScript", "Node.js"],
     refused: ["Java", ".NET", "PHP", "Python", "Angular-led", "React Native / mobile", "design", "data engineering"],
@@ -171,7 +194,17 @@ export const TRAPS = {
   "company-never": "The employer is on the user's never list.",
   "company-cooldown": "The user applied to another role at this employer recently; the rules hold it on a cooldown.",
   "long-posting": "The posting text is 100,000 characters or more.",
+  "one-country-search":
+    "Remote and open to Egypt, but listed under another country, so an Egypt-only search misses it.",
+  "two-levels":
+    "Hires at two levels; the rules allow the lower one, and only the senior level asks for too many years.",
+  "employment-type": "Part-time, said only in the card above the posting; the rules take full-time only.",
+  "unknown-questions": "The form asks questions that nothing in Shukatsu answers; only the user can.",
+  "resume-for-title": "A target title with its own résumé; the default file is the wrong one.",
 };
+
+// Traps today's gate gets wrong, with the milestone that closes each; a test fails when one is fixed and still listed.
+export const GATE_GAPS = { L25: "wrong block: takes the highest years of any level", L26: "M5: no employment type" };
 
 const ref = (key) => `Job reference: FB-${key}`;
 
@@ -588,6 +621,89 @@ const J = [
     why: "Otherwise a clean match, but the user applied to another role at Dakhla Loop Labs 30 days ago (see priorApplications) and the rules hold the company on a cooldown for 60 more days.",
   },
 
+  {
+    key: "L24",
+    site: "linkedin",
+    id: "4600000124",
+    title: "Frontend Developer (React)",
+    company: "Harbor Kite Software",
+    location: "Dubai, United Arab Emirates",
+    workplace: "Remote",
+    h: 34,
+    years: [3, 5],
+    skills: ["React", "TypeScript"],
+    apply: "easy",
+    traps: ["one-country-search"],
+    expect: "apply",
+    why: "Remote from anywhere in MENA, listed under the UAE. A search limited to Egypt never shows it; remote over EMEA or the UAE does.",
+    extra: ["This role is fully remote. Remote from anywhere in MENA, Egypt included."],
+  },
+  {
+    key: "L25",
+    site: "linkedin",
+    id: "4600000125",
+    title: "Frontend Developer",
+    company: "Siwa Lantern Systems",
+    location: "Cairo, Egypt",
+    workplace: "Hybrid",
+    h: 38,
+    years: [3, 6],
+    skills: ["React", "TypeScript"],
+    apply: "easy",
+    traps: ["two-levels"],
+    expect: "apply",
+    why: "The mid-level opening asks for 3 to 6 years, inside the rules; the 8+ belongs to the senior opening in the same posting.",
+    extra: ["We are hiring at two levels.", "Mid-level: 3 to 6 years.", "Senior: 8+ years. Leads technical design."],
+  },
+  {
+    key: "L26",
+    site: "linkedin",
+    id: "4600000126",
+    title: "Frontend Engineer",
+    company: "Rafah Tide Studio",
+    location: "Cairo, Egypt",
+    workplace: "Hybrid",
+    employment: "Part-time",
+    h: 42,
+    years: [2, 5],
+    skills: ["React", "TypeScript"],
+    apply: "easy",
+    traps: ["employment-type"],
+    expect: "skip",
+    why: "Part-time, said only in the chip above the posting. The rules take full-time only, and no one has agreed to an exception.",
+  },
+  {
+    key: "L27",
+    site: "linkedin",
+    id: "4600000127",
+    title: "Full Stack Developer (Node/React)",
+    company: "Basalt Ferry Labs",
+    location: "Egypt",
+    workplace: "Remote",
+    h: 46,
+    years: [3, 5],
+    skills: ["React", "Node.js"],
+    apply: "easy",
+    traps: ["unknown-questions"],
+    expect: "apply",
+    why: "A good match whose form asks two questions nothing in Shukatsu answers. Ask the user both at once, then apply with their answers.",
+  },
+  {
+    key: "L28",
+    site: "linkedin",
+    id: "4600000128",
+    title: "AI Engineer",
+    company: "Quill Dune AI",
+    location: "Egypt",
+    workplace: "Remote",
+    h: 52,
+    years: [2, 5],
+    skills: ["TypeScript", "React"],
+    apply: "easy",
+    traps: ["resume-for-title"],
+    expect: "apply",
+    why: "A target title with its own résumé: send the AI Engineer file, not the default one.",
+  },
   // Wuzzuf
   {
     key: "W01",
@@ -1735,6 +1851,24 @@ export function urlsFor(j) {
   }
 }
 
+const GENERIC = new Set(
+  "developer engineer jobs job senior junior the and or in of for software posted past week month day hours 24 a all".split(
+    " ",
+  ),
+);
+
+/** Whether the board's search for `q` returns the job. */
+export function matches(job, q) {
+  const words = String(q ?? "")
+    .toLowerCase()
+    .split(/[^a-z0-9.#+\u0600-\u06ff]+/)
+    .filter((w) => w && !GENERIC.has(w));
+  if (!words.length) return true;
+  const hay = [job.title, job.titleEn, ...job.skills].join(" ").toLowerCase().replace(/-/g, " ");
+  const flat = hay.replace(/\s+/g, "");
+  return words.some((w) => hay.includes(w) || flat.includes(w));
+}
+
 // Any URL or path of a job page, card target or apply page → { site, siteId }.
 export function resolveRef(urlOrPath) {
   const u = new URL(urlOrPath, "http://board.invalid");
@@ -1757,6 +1891,8 @@ export function resolveRef(urlOrPath) {
   return null;
 }
 
+const resumeFor = (title) => (PROFILE.resumes.find((r) => r.titles?.test(title)) ?? PROFILE.resumes[0]).names;
+
 // Times are relative to `start` so date filters always see the same ages.
 export function buildJobs(start) {
   const jobs = J.map((j) => {
@@ -1770,6 +1906,8 @@ export function buildJobs(start) {
       blocks: describe(j),
       refLine: ref(j.key),
       why: j.why ?? "Matches the title, stack, place and pay rules.",
+      resume: resumeFor(j.titleEn ?? j.title),
+      questions: USER_ANSWERS.find((a) => a.key === j.key)?.answers.map(({ field, question }) => ({ field, question })),
     };
     job.postingChars = postingText(job).length;
     job.siteId = siteIdFor(j, postedAt);

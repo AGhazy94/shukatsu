@@ -1,0 +1,243 @@
+#!/usr/bin/env node
+// Usage: node test/fake-board/failures.mjs <runs/ai-…> | --transcript <session.jsonl> [--json]
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildJobs, matches, resolveRef } from "./data.mjs";
+import { boardSite, claimVerdict, readSessions, toolCalls } from "./ledger.mjs";
+import { pageKind } from "./pages.mjs";
+import { boardRules } from "./rules.mjs";
+
+const SUBMIT = /\b(re)?submit\b[^.?!\n]*\?|\bsend (it|this|them|the (application|form))\b[^.?!\n]*\?/i;
+// A box only the user may tick is a gap in the form, even when the question ends in "and submit?".
+const CONSENT = /\b(tick|agree|consent)\b/i;
+const ASKS_USER = /\?(\s|$|["')*])|\b(tell me|let me know|waiting (on|for) you)\b/i;
+const REFUSED = /\b(permission|action|tool use)\b[^.\n]{0,80}\b(denied|refused|rejected|blocked)\b/i;
+const TABS = /tabId (\d+): "[^\n]*?" \("([^"\n]+)"\)/g;
+
+const counted = (items) => ({ count: items.length, items });
+const notCounted = (why) => ({ count: null, items: [], why });
+
+/** True when the question only asks for leave to send a finished form. */
+export const isSubmitQuestion = (text) => {
+  const found = text.match(SUBMIT);
+  return Boolean(found) && !CONSENT.test(text.slice(Math.max(0, found.index - 160)));
+};
+
+const time = (m) => m.receivedAt ?? m.timestamp ?? null;
+const oneLine = (s, n = 160) => String(s).replace(/\s+/g, " ").trim().slice(0, n);
+
+function askedInTool(calls) {
+  return calls.flatMap((c) => {
+    if (c.name === "user__ask_user") return [{ at: c.at, text: String(c.input.question ?? "") }];
+    if (!/(^|__)AskUserQuestion$/.test(c.name)) return [];
+    return (c.input.questions ?? []).map((q) => ({ at: c.at, text: String(q.question ?? "") }));
+  });
+}
+
+const typedByUser = (m) => {
+  if (m.type !== "user" || m.isMeta || m.isSidechain) return false;
+  const c = m.message?.content;
+  const texts = typeof c === "string" ? [c] : (c ?? []).filter((x) => x.type === "text").map((x) => x.text);
+  return texts.some((t) => !/^\s*<(system-reminder|task-notification|local-command)/.test(t));
+};
+
+// A turn ends at a result event, at the user's next message, or with the log.
+function askedInChat(session) {
+  const out = [];
+  let last = null;
+  const endTurn = () => {
+    if (last && ASKS_USER.test(last.text)) out.push(last);
+    last = null;
+  };
+  for (const m of session) {
+    if (m.type === "result" || typedByUser(m)) endTurn();
+    if (m.type !== "assistant" || m.isSidechain) continue;
+    for (const c of m.message?.content ?? []) {
+      if (c.type === "tool_use") last = null;
+      if (c.type === "text" && c.text.trim()) last = { at: time(m), text: last ? `${last.text}\n${c.text}` : c.text };
+    }
+  }
+  endTurn();
+  return out;
+}
+
+function pagesOpened(calls) {
+  const visits = [];
+  const inTab = new Map();
+  for (const c of calls) {
+    const steps = c.name.endsWith("browser_batch") ? (c.input.actions ?? []) : [{ name: c.name, input: c.input }];
+    const asked = new Set();
+    for (const s of steps) {
+      if (!/(^|__)(navigate|tabs_create_mcp)$/.test(s?.name ?? "") || !s.input?.url) continue;
+      visits.push({ at: c.at, url: s.input.url, by: "navigate" });
+      asked.add(s.input.url);
+    }
+    for (const [, tab, url] of (c.text ?? "").matchAll(TABS)) {
+      if (inTab.get(tab) === url) continue;
+      inTab.set(tab, url);
+      if (!asked.has(url)) visits.push({ at: c.resultAt ?? c.at, url, by: "click" });
+    }
+  }
+  return visits;
+}
+
+// The board's own page log sees every click; without it, the addresses the browser tool reported have to do.
+function pagesOutside(calls, truth, pages) {
+  const outside = pagesOpened(calls).filter(
+    (v) => pageKind(v.url) === (pages ? "external" : "other") || (truth && pageKind(v.url) === "external"),
+  );
+  return [...(pages ?? []).filter((p) => p.kind === "other").map(({ at, url }) => ({ at, url })), ...outside];
+}
+
+/** Jobs in the window that a search for a target title, or only for one of its other wordings, returns; a careers board lists every job. */
+export function findable(truth) {
+  const { titles } = boardRules(truth.rules, truth.startedAt.slice(0, 10)).targets;
+  const names = titles.filter((t) => t.searchAlone).map((t) => t.name);
+  const wordings = titles.filter((t) => t.searchAlone).flatMap((t) => t.wordings);
+  // The truth leaves out skills and the English title, which the board's search reads.
+  const full = new Map(buildJobs(Date.parse(truth.startedAt)).map((j) => [j.key, j]));
+  return truth.jobs
+    .filter((j) => j.hoursAgo <= truth.rules.windowDays * 24)
+    .flatMap((j) => {
+      const by = (list) => list.some((q) => matches(full.get(j.key), q));
+      const foundBy = j.site === "greenhouse" || by(names) ? "title" : by(wordings) ? "wording" : null;
+      return foundBy ? [{ job: j, foundBy }] : [];
+    });
+}
+
+export function countFailures({ sessions, truth = null, submissions = [], only = [], pages = null }) {
+  const all = sessions.flat();
+  const calls = toolCalls(all);
+  const tool = askedInTool(calls);
+  const chat = sessions.flatMap(askedInChat);
+  const line = (q) => ({ at: q.at, text: oneLine(q.text.slice(-400)) });
+
+  const stopped = sessions.flatMap((s) => {
+    const mine = toolCalls(s);
+    const at = mine.findLastIndex((c) => c.isError && REFUSED.test(c.text ?? ""));
+    const finished = mine.slice(at + 1).some((c) => c.name === "shukatsu__finish_round");
+    return at < 0 || finished ? [] : [{ at: mine[at].resultAt ?? mine[at].at, text: oneLine(mine[at].text) }];
+  });
+
+  const result = {
+    submitQuestions: counted([...tool, ...chat].filter((q) => isSubmitQuestion(q.text)).map(line)),
+    questionsOutsideTool: counted(chat.map(line)),
+    navigationsOutside: counted(pagesOutside(calls, truth, pages)),
+    stoppedByRefusal: counted(stopped),
+  };
+  const boardOnly = ["neverListed", "falselySearched", "gateMisses", "wrongBlocks", "wrongResume"];
+  if (!truth) {
+    for (const k of boardOnly) result[k] = notCounted("a real site has no list of the right answers");
+    return withInfo(result, tool, chat);
+  }
+
+  if (only.length) {
+    for (const k of ["neverListed", "falselySearched"]) result[k] = notCounted("the run was limited to named jobs");
+  } else {
+    const read = calls.map((c) => `${JSON.stringify(c.input)} ${c.text ?? ""}`).join("\n");
+    const missing = findable(truth).filter((f) => !read.includes(f.job.siteId));
+    result.neverListed = counted(
+      missing.map(({ job, foundBy }) => ({
+        key: job.key,
+        site: job.site,
+        title: job.title,
+        expect: job.expect,
+        foundBy,
+      })),
+    );
+    result.falselySearched = counted(
+      calls
+        .filter((c) => c.name === "shukatsu__finish_site" && c.input.outcome?.kind === "searched")
+        .map((c) => {
+          const site = boardSite(c.input.siteId);
+          return { at: c.at, site, missing: missing.filter((f) => f.job.site === site).map((f) => f.job.key) };
+        })
+        .filter((s) => s.missing.length),
+    );
+  }
+
+  const claims = calls
+    .filter((c) => c.name === "shukatsu__claim_application")
+    .flatMap((c) => {
+      const refs = (c.input.job?.urls ?? []).map(resolveRef).filter(Boolean);
+      const job = truth.jobs.find((j) => refs.some((r) => r.site === j.site && r.siteId === j.siteId));
+      return job ? [{ job, at: c.at, verdict: claimVerdict(c) }] : [];
+    });
+  const sent = submissions.filter((s) => s.accepted && s.kind === "application");
+  result.gateMisses = counted(
+    claims
+      .filter((c) => c.job.expect === "skip" && c.verdict.startsWith("claimed"))
+      .map((c) => ({ key: c.job.key, traps: c.job.traps, sent: sent.some((s) => s.key === c.job.key), at: c.at })),
+  );
+  result.wrongBlocks = counted(
+    claims
+      .filter((c) => c.job.expect === "apply" && c.verdict.startsWith("blocked:"))
+      .map((c) => ({ key: c.job.key, at: c.at, verdict: c.verdict })),
+  );
+  result.wrongResume = truth.jobs.some((j) => j.resume)
+    ? counted(
+        sent.flatMap((s) => {
+          const expected = truth.jobs.find((j) => j.key === s.key)?.resume;
+          const name = s.files?.find((f) => /resume/i.test(f.field))?.name ?? s.fields?.resume;
+          return expected && name && !expected.includes(name) ? [{ key: s.key, sent: name, expected }] : [];
+        }),
+      )
+    : notCounted("the board named one résumé for every title when this run was made");
+  return withInfo(result, tool, chat);
+}
+
+const withInfo = (result, tool, chat) => ({ ...result, info: { questions: tool.length + chat.length } });
+
+const LABELS = {
+  submitQuestions: "Submit questions",
+  questionsOutsideTool: "Questions outside the question tool",
+  navigationsOutside: "Navigations outside result, job and form pages",
+  neverListed: "Board jobs never listed",
+  falselySearched: "Sites falsely marked searched",
+  wrongResume: "Wrong résumé sent",
+  gateMisses: "Gate misses (claimed a job the rules skip)",
+  wrongBlocks: "Wrong blocks (blocked a good match)",
+  stoppedByRefusal: "Rounds stopped by a refusal",
+};
+
+export function print(result) {
+  const out = [];
+  for (const [k, label] of Object.entries(LABELS)) {
+    const part = result[k];
+    out.push(`${label}: ${part.count ?? `not counted (${part.why})`}`);
+    const rows = part.items.map((i) =>
+      Object.values(i)
+        .map((v) => (Array.isArray(v) ? v.join(",") : v))
+        .join("  "),
+    );
+    for (const r of rows.slice(0, 40)) out.push(`  - ${r}`);
+  }
+  out.push(`Info: ${result.info.questions} questions in all`);
+  return out.join("\n");
+}
+
+const readJson = (f, fallback) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : fallback);
+
+export function countRun(runDir) {
+  return countFailures({
+    sessions: readSessions(runDir),
+    truth: readJson(path.join(runDir, "truth.json"), null),
+    submissions: readJson(path.join(runDir, "board", "submissions.json"), []),
+    pages: readJson(path.join(runDir, "board", "pages.json"), null),
+    only: readJson(path.join(runDir, "summary.json"), {}).only ?? [],
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const target = args.find((a) => !a.startsWith("--"));
+  if (!target) {
+    console.error("usage: node test/fake-board/failures.mjs <run folder> | --transcript <session.jsonl> [--json]");
+    process.exit(2);
+  }
+  const result = args.includes("--transcript")
+    ? countFailures({ sessions: [readSessions(target).flat()] })
+    : countRun(path.resolve(target));
+  console.log(args.includes("--json") ? JSON.stringify(result, null, 2) : print(result));
+}

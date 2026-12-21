@@ -93,6 +93,25 @@ test("--apply-mode=ask_before_each_submit seeds that mode and gives claude a sta
   }
 });
 
+test("--refuse gives claude a hook that refuses clicks on the named job", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
+  const log = path.join(dir, "args");
+  fs.writeFileSync(path.join(dir, "claude"), `#!/bin/sh\nprintf '%s\\0' "$@" > '${log}'\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${dir}:${process.env.PATH}` };
+  const run = await execNode([HARNESS, "--browser=fake-device", "--refuse=W05"], { env });
+  const runDir = run.stdout.match(/^run (.+)$/m)?.[1];
+  try {
+    const args = fs.readFileSync(log, "utf8").split("\0").slice(0, -1);
+    const settings = JSON.parse(fs.readFileSync(args[args.indexOf("--settings") + 1], "utf8"));
+    const [entry] = settings.hooks.PreToolUse;
+    assert.ok(new RegExp(`^(${entry.matcher})$`).test("mcp__claude-in-chrome__browser_batch"));
+    assert.match(entry.hooks[0].command, /refuse-click\.mjs" "--board=http:\/\/127\.0\.0\.1:\d+" "--keys=W05"$/);
+  } finally {
+    if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("--resume-run continues the same session, working folder, data folder and board", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
   const log = path.join(dir, "calls");

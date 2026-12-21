@@ -2,7 +2,7 @@
 // Runs and scores one AI-driven Shukatsu round on the fake board with one command.
 //   node test/fake-board/ai-round.mjs [--only=W02,L16,L07] [--kill-after=<seconds>] [--look-back=30]
 //     [--browser=<Claude in Chrome deviceId>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=180]
-//     [--apply-mode=ask_before_each_submit]
+//     [--apply-mode=ask_before_each_submit] [--refuse=W05]
 //   node test/fake-board/ai-round.mjs report --home <SHUKATSU_HOME> --board <url> --out <report.json>
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -317,6 +317,7 @@ async function main(args) {
   const resumeDir = arg(args, "resume-run");
   const saved = resumeDir ? JSON.parse(fs.readFileSync(path.join(resumeDir, "run.json"), "utf8")) : null;
   const applyMode = arg(args, "apply-mode");
+  const refuse = (arg(args, "refuse", "") ?? "").split(",").filter(Boolean);
   const askUser = saved ? saved.askUser : applyMode === "ask_before_each_submit";
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -394,6 +395,19 @@ async function main(args) {
     if (SITES.some((s) => !siteIds[s])) throw new Error(`seed named no guide for some sites:\n${seeded.out}`);
     const text = prompt({ board: board.url, truth, only, lookBack, siteIds, browser, askUser });
     if (!saved) fs.writeFileSync(path.join(runDir, "prompt.txt"), text);
+    const unknownKeys = refuse.filter((k) => !truth.jobs.some((j) => j.key === k));
+    if (unknownKeys.length) throw new Error(`--refuse: no board job ${unknownKeys.join(", ")}`);
+    const settingsFile = path.join(runDir, "settings.json");
+    if (refuse.length) {
+      const hook = [process.execPath, path.join(HERE, "refuse-click.mjs"), `--board=${board.url}`, `--keys=${refuse}`];
+      const command = hook.map((s) => JSON.stringify(s)).join(" ");
+      fs.writeFileSync(
+        settingsFile,
+        JSON.stringify({
+          hooks: { PreToolUse: [{ matcher: "mcp__claude-in-chrome__.*", hooks: [{ type: "command", command }] }] },
+        }),
+      );
+    }
     const common = [
       "--print",
       "--chrome",
@@ -412,6 +426,7 @@ async function main(args) {
       "--verbose",
       ...(model ? ["--model", model] : []),
       ...(budget ? ["--max-budget-usd", budget] : []),
+      ...(refuse.length ? ["--settings", settingsFile] : []),
       "--allowedTools",
       "mcp__shukatsu__*",
       "mcp__claude-in-chrome__*",
@@ -551,6 +566,7 @@ const RUN_FLAGS = [
   "home-in-user-folder",
   "apply-mode",
   "resume-run",
+  "refuse",
 ];
 // A typo or --help once started a real round in the owner's Chrome, so anything unknown stops here.
 function refuseUnknown(list) {
@@ -559,7 +575,7 @@ function refuseUnknown(list) {
   if (mode !== undefined && !APPLY_MODES.includes(mode)) unknown.push(`--apply-mode=${mode}`);
   if (unknown.length || !list.some((a) => a.startsWith("--browser="))) {
     console.error(
-      "usage: node test/fake-board/ai-round.mjs --browser=<deviceId> [--only=<keys>] [--kill-after=<s>] [--look-back=<days>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=<n>] [--apply-mode=<mode>]",
+      "usage: node test/fake-board/ai-round.mjs --browser=<deviceId> [--only=<keys>] [--kill-after=<s>] [--look-back=<days>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=<n>] [--apply-mode=<mode>] [--refuse=<keys>]",
     );
     if (unknown.length) console.error(`unknown: ${unknown.join(" ")}`);
     else console.error("--browser=<deviceId> is required: name the Chrome this round may drive");

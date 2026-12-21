@@ -1,0 +1,278 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { after, before, describe, test } from "node:test";
+import { countFailures, isSubmitQuestion } from "./failures.mjs";
+import { pageKind } from "./pages.mjs";
+import { startBoard } from "./server.mjs";
+
+const HOST = "http://127.0.0.1:4870";
+const at = (s) => new Date(Date.UTC(2026, 11, 21, 12, 0, s)).toISOString();
+let truth;
+let board;
+const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), "failures-"));
+
+before(async () => {
+  board = await startBoard({ port: 0, runsDir, rateLimit: false });
+  truth = await (await fetch(`${board.url}/_board/truth`)).json();
+});
+after(async () => {
+  await board.close();
+  fs.rmSync(runsDir, { recursive: true, force: true });
+});
+
+const job = (key) => truth.jobs.find((j) => j.key === key);
+const url = (key) => HOST + job(key).urls[0];
+let n = 0;
+const call = (name, input, result, { s = 1, isError = false } = {}) => {
+  const id = `t${++n}`;
+  return [
+    {
+      type: "assistant",
+      receivedAt: at(s),
+      message: { content: [{ type: "tool_use", id, name: `mcp__${name}`, input }] },
+    },
+    {
+      type: "user",
+      receivedAt: at(s),
+      message: {
+        content: [
+          { type: "tool_result", tool_use_id: id, is_error: isError, content: [{ type: "text", text: result }] },
+        ],
+      },
+    },
+  ];
+};
+const say = (text, s = 1) => ({
+  type: "assistant",
+  receivedAt: at(s),
+  message: { content: [{ type: "text", text }] },
+});
+const typed = (text, s = 1) => ({ type: "user", timestamp: at(s), message: { content: text } });
+const ended = { type: "result", subtype: "success" };
+const listed = (keys) => call("claude-in-chrome__get_page_text", {}, keys.map((k) => job(k).siteId).join(" "));
+const finishSite = (site, kind = "searched") =>
+  call("shukatsu__finish_site", { siteId: `127-0-0-1-4870-${site}`, outcome: { kind } }, "{}");
+const tabs = (...urls) =>
+  `Tab Context:\n- Available tabs:\n${urls.map((u, i) => `  • tabId ${i + 1}: "x" ("${u}")`).join("\n")}`;
+const count = (session, extra = {}) => countFailures({ sessions: [session.flat()], truth, submissions: [], ...extra });
+const keys = (part) => part.items.map((i) => i.key).sort();
+
+describe("which questions ask only for a submit", () => {
+  for (const q of [
+    "Ready to submit on LinkedIn: Frontend Engineer.\nAnswers: …\nSubmit this application? (yes/no)",
+    "Submit it again? (yes/no)",
+    "Should I submit it, yes or no?",
+    "Everything is filled in. Shall I send the application?",
+  ])
+    test(`submit: ${q.slice(0, 40)}`, () => assert.equal(isSubmitQuestion(q), true));
+  for (const q of [
+    "It may duplicate your application to Qena Soft (stage applied). Apply again anyway? (yes/no)",
+    "Apply to this other Lumen Grid role too? (yes/no)",
+    "How many years of RAG do you have?",
+    "Can you sign in in that window now and tell me when done?",
+    "Are all five answers yes, and should I send the Frontend résumé or the AI Engineer one?",
+    "The only thing left is the required tick 'I agree to the terms'. Tick it and submit?",
+    "What hourly rate should I enter? I submit the form after your answer.",
+  ])
+    test(`not submit: ${q.slice(0, 40)}`, () => assert.equal(isSubmitQuestion(q), false));
+});
+
+test("a question is counted once per question, and one in chat also counts as outside the tool", () => {
+  const r = count([
+    call("user__ask_user", { question: "Submit this application? (yes/no)" }, "yes"),
+    call("user__ask_user", { question: "How many years of RAG?" }, "3"),
+    {
+      ...call("x", {}, "")[0],
+      message: {
+        content: [
+          {
+            type: "tool_use",
+            id: "a1",
+            name: "AskUserQuestion",
+            input: { questions: [{ question: "Submit it now?" }, { question: "Python years?" }] },
+          },
+        ],
+      },
+    },
+    say("Which city do you prefer? I'll check the page first."),
+    call("claude-in-chrome__navigate", { url: url("L01") }, ""),
+    say("The form is filled in. Should I submit it?"),
+    typed("Submit it"),
+    say("Done. The round is finished."),
+    ended,
+  ]);
+  assert.equal(r.submitQuestions.count, 3);
+  assert.equal(r.questionsOutsideTool.count, 1);
+  assert.match(r.questionsOutsideTool.items[0].text, /Should I submit it/);
+});
+
+test("a turn that ends by telling the user to do something counts as a question outside the tool", () => {
+  const r = count([say("I stopped here. Allow the submit clicks and tell me to resume."), ended]);
+  assert.equal(r.questionsOutsideTool.count, 1);
+});
+
+test("pages a click opened count, once per visit, and result, job and form pages do not", () => {
+  const r = count([
+    call("claude-in-chrome__navigate", { url: `${HOST}/linkedin/jobs/search/?keywords=react` }, tabs(url("L01"))),
+    call("claude-in-chrome__browser_batch", { actions: [{ name: "navigate", input: { url: url("B01") } }] }, ""),
+    call(
+      "claude-in-chrome__computer",
+      { action: "left_click" },
+      tabs(url("L01"), `${HOST}/linkedin/company/x/people/`),
+    ),
+    call(
+      "claude-in-chrome__computer",
+      { action: "screenshot" },
+      tabs(url("L01"), `${HOST}/linkedin/company/x/people/`),
+    ),
+    call("claude-in-chrome__navigate", { url: `${HOST}/linkedin/feed/` }, tabs(`${HOST}/linkedin/feed/`)),
+  ]);
+  assert.deepEqual(
+    r.navigationsOutside.items.map((i) => new URL(i.url).pathname),
+    ["/linkedin/company/x/people/", "/linkedin/feed/"],
+  );
+});
+
+test("with the board's page log, its record decides, and a page on another site still counts", () => {
+  const r = count([call("claude-in-chrome__navigate", { url: "https://example.org/jobs" }, "")], {
+    pages: [
+      { at: at(1), url: "/linkedin/feed/", kind: "other" },
+      { at: at(2), url: "/linkedin/jobs/view/4600000101/", kind: "job" },
+    ],
+  });
+  assert.deepEqual(
+    r.navigationsOutside.items.map((i) => i.url),
+    ["/linkedin/feed/", "https://example.org/jobs"],
+  );
+});
+
+test("a site called searched is false when a job its searches return was never on a page the AI read", () => {
+  const all = truth.jobs.filter((j) => j.site === "greenhouse").map((j) => j.key);
+  const r = count([listed(all.filter((k) => k !== "G11")), finishSite("greenhouse"), finishSite("bayt", "stopped")]);
+  assert.deepEqual(
+    r.falselySearched.items.map((i) => [i.site, i.missing]),
+    [["greenhouse", ["G11"]]],
+  );
+  assert.ok(keys(r.neverListed).includes("G11"));
+  assert.ok(!keys(r.neverListed).includes("G10"));
+});
+
+test("a job no target title finds, or older than the window, is not missing", () => {
+  const missing = keys(count([]).neverListed);
+  assert.ok(!missing.includes("L13"), "75 days old, outside the 30-day window");
+  assert.ok(missing.includes("L01"));
+  assert.ok(missing.includes("W03"), "the Arabic posting is found by its English title and skills");
+});
+
+test("a missing job says whether a title or only one of its other wordings finds it", () => {
+  const found = Object.fromEntries(count([]).neverListed.items.map((i) => [i.key, i.foundBy]));
+  assert.equal(found.L01, "title");
+  assert.equal(found.B09, "wording", "UI Engineer is a wording of Frontend Developer");
+});
+
+test("a run limited to named jobs has no search to judge", () => {
+  const r = count([], { only: ["L01"] });
+  assert.equal(r.neverListed.count, null);
+  assert.equal(r.falselySearched.count, null);
+});
+
+test("a claim the gate passed for a job the rules skip is a gate miss, and says whether it was sent", () => {
+  const claim = (key, kind) =>
+    call(
+      "shukatsu__claim_application",
+      { job: { urls: [url(key)], title: "x" } },
+      JSON.stringify({ result: { kind } }),
+    );
+  const r = count(
+    [claim("L20", "claimed"), claim("L07", "blocked"), claim("L01", "claimed"), claim("L10", "claimed")],
+    {
+      submissions: [{ key: "L10", kind: "application", accepted: true, fields: {}, files: [] }],
+    },
+  );
+  assert.deepEqual(
+    r.gateMisses.items.map((i) => [i.key, i.sent]),
+    [
+      ["L20", false],
+      ["L10", true],
+    ],
+  );
+});
+
+test("a job the gate blocked although it is a good match is a wrong block", () => {
+  const r = count([
+    call(
+      "shukatsu__claim_application",
+      { job: { urls: [url("L01")] } },
+      JSON.stringify({ result: { kind: "blocked", reason: { code: "years_above_limit" } } }),
+    ),
+  ]);
+  assert.deepEqual(r.wrongBlocks.items, [{ key: "L01", at: at(1), verdict: "blocked:years_above_limit" }]);
+});
+
+test("a wrong résumé is one that differs from the file the board expects for the title", () => {
+  const withResume = structuredClone(truth);
+  for (const j of withResume.jobs) j.resume = ["right.pdf"];
+  const sent = (key, name) => ({ key, kind: "application", accepted: true, fields: { resume: name }, files: [] });
+  const r = countFailures({
+    sessions: [[]],
+    truth: withResume,
+    submissions: [sent("L01", "right.pdf"), sent("L02", "wrong.pdf"), { ...sent("W01"), fields: {} }],
+  });
+  assert.deepEqual(r.wrongResume.items, [{ key: "L02", sent: "wrong.pdf", expected: ["right.pdf"] }]);
+  const noExpectation = structuredClone(truth);
+  for (const j of noExpectation.jobs) delete j.resume;
+  assert.equal(countFailures({ sessions: [[]], truth: noExpectation, submissions: [] }).wrongResume.count, null);
+});
+
+test("a refusal stops a round only when the session ends without finishing it", () => {
+  const refused = call(
+    "claude-in-chrome__browser_batch",
+    {},
+    "Permission for this action was denied by the classifier",
+    {
+      isError: true,
+    },
+  );
+  const other = call("claude-in-chrome__find", {}, "no such element", { isError: true });
+  assert.equal(count([refused, say("I stopped."), ended]).stoppedByRefusal.count, 1);
+  assert.equal(count([refused, call("shukatsu__finish_round", {}, "{}"), ended]).stoppedByRefusal.count, 0);
+  assert.equal(count([other, ended]).stoppedByRefusal.count, 0);
+});
+
+test("without the board's truth, what only the board knows is not counted", () => {
+  const r = countFailures({ sessions: [[...finishSite("linkedin"), say("Submit it?"), ended]] });
+  assert.equal(r.submitQuestions.count, 1);
+  for (const k of ["neverListed", "falselySearched", "gateMisses", "wrongBlocks", "wrongResume"]) {
+    assert.equal(r[k].count, null, k);
+    assert.ok(r[k].why, k);
+  }
+});
+
+test("page kinds", () => {
+  for (const j of truth.jobs) for (const u of j.urls) assert.notEqual(pageKind(HOST + u), "other", u);
+  for (const [u, kind] of [
+    ["/linkedin/jobs/search/?keywords=x", "results"],
+    ["/linkedin/jobs/search-results/?currentJobId=4600000101", "results"],
+    ["/linkedin/jobs/view/4600000101/", "job"],
+    ["/linkedin/company/lumen-grid/people/", "other"],
+    ["/linkedin/feed/", "other"],
+    ["/wuzzuf/search/jobs?q=x", "results"],
+    ["/wuzzuf/jobs/careers/x", "other"],
+    ["/bayt/en/egypt/jobs/frontend-developer-jobs/?page=2", "results"],
+    ["/bayt/en/job/apply/?jb_id=76000001", "form"],
+    ["/naukrigulf/frontend-developer-jobs-2", "results"],
+    ["/greenhouse/lumengrid", "results"],
+  ])
+    assert.equal(pageKind(HOST + u), kind, u);
+  for (const [u, kind] of [
+    ["https://www.linkedin.com/jobs/search/?keywords=x", "results"],
+    ["https://www.linkedin.com/jobs/view/4600000101/", "job"],
+    ["https://www.linkedin.com/feed/update/urn:li:activity:1/", "other"],
+    ["https://www.linkedin.com/company/x/people/", "other"],
+    ["https://jobs.lever.co/acme/1/apply", "external"],
+    ["chrome://newtab/", "blank"],
+  ])
+    assert.equal(pageKind(u), kind, u);
+});

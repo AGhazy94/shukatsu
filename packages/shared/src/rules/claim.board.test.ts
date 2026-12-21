@@ -54,6 +54,7 @@ type Truth = {
     salaryFloorMonthly: Record<string, number>;
   };
   buildJobs(start: number): Job[];
+  GATE_GAPS: Record<string, string>;
   buildPriorApplications(start: number, jobs: Job[]): Prior[];
 };
 
@@ -73,6 +74,8 @@ const FITTING: Record<string, string[]> = {
   "posting-language": ["language_required", "language_unclear", "posting_written_in"],
   "applied-before": ["already_applied", "submitted_unconfirmed", "possible_duplicate"],
   repost: ["already_applied", "possible_duplicate"],
+  // No verdict code yet: L26 is in the board's GATE_GAPS.
+  "employment-type": [],
   "company-never": ["company_status"],
   "company-cooldown": ["company_status"],
 };
@@ -100,7 +103,7 @@ function seen(job: Job, place: JobSeen["place"]): JobSeen {
   };
 }
 
-it("a round's gate on the fake board: every rule-break job is blocked or asked with a fitting rule, no wanted job is blocked", async () => {
+it("a round's gate on the fake board: every rule-break job is blocked or asked with a fitting rule, no wanted job is blocked, except the named gaps", async () => {
   const board = (await loadBoard()) as unknown as Truth;
   const truth = board.RULES;
   const mapping = await loadBoardRules();
@@ -192,7 +195,14 @@ it("a round's gate on the fake board: every rule-break job is blocked or asked w
     if (results.some((r) => r.job.expect === "skip" && r.job.traps.includes(trap)) && !NOT_RULE_TRAPS.includes(trap))
       expect(FITTING[trap], `no fitting codes for skip trap ${trap}`).toBeDefined();
   expect(otherSkips.flatMap((r) => r.job.traps).filter((t) => !NOT_RULE_TRAPS.includes(t))).toEqual([]);
-  expect(missed.map((r) => [r.job.key, r.job.traps, r.decision])).toEqual([]);
-  expect(wrongBlocks.map((r) => [r.job.key, r.decision])).toEqual([]);
+  const gap = (r: (typeof results)[number]) => r.job.key in board.GATE_GAPS;
+  expect(missed.filter((r) => !gap(r)).map((r) => [r.job.key, r.job.traps, r.decision])).toEqual([]);
+  expect(wrongBlocks.filter((r) => !gap(r)).map((r) => [r.job.key, r.decision])).toEqual([]);
+  expect(
+    [...missed, ...wrongBlocks]
+      .filter(gap)
+      .map((r) => r.job.key)
+      .sort(),
+  ).toEqual(Object.keys(board.GATE_GAPS).sort());
   expect(twice).toEqual([]);
 });

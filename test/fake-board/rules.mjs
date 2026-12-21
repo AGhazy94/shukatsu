@@ -26,6 +26,7 @@ export function boardRules(truth, today) {
         },
         { name: "Backend Engineer", wordings: ["Backend Developer", "Node.js Developer"], searchAlone: true },
         { name: "TypeScript Engineer", wordings: ["Platform Engineer"], searchAlone: true },
+        { name: "AI Engineer", wordings: ["AI Developer", "LLM Engineer"], searchAlone: true },
       ],
       employmentTypes: ["full_time"],
       yearsAsk: { kind: truth.yearsAsk.kind, years: truth.yearsAsk.years },

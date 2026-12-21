@@ -16,6 +16,7 @@ import {
   VERIFICATION_CODE,
 } from "./data.mjs";
 import { boardRules } from "./rules.mjs";
+import { score } from "./score.mjs";
 import { startBoard } from "./server.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -118,7 +119,7 @@ describe("date filters", () => {
     assert.match(r.location, /^\/linkedin\/jobs\/search-results\/\?/);
     assert.doesNotMatch(r.location, /location=/);
     const ids = async (tpr) => {
-      const page = await get(`/linkedin/jobs/search-results/?f_TPR=${tpr}`);
+      const page = await get(`/linkedin/jobs/search-results/?geoId=91000007&f_TPR=${tpr}`);
       const data = JSON.parse(page.text.match(/<script type="application\/json" id="jobs-data">(.*?)<\/script>/s)[1]);
       return keysOf(
         "linkedin",
@@ -126,10 +127,10 @@ describe("date filters", () => {
       );
     };
     assert.deepEqual(await ids("r86400"), ["L01", "L02", "L09", "L15"]);
-    assert.equal((await ids("r604800")).length, 21);
-    assert.deepEqual((await ids("r2592000")).length, 22);
-    assert.equal((await ids("")).length, 23);
-    const page = await get("/linkedin/jobs/search-results/?f_TPR=r86400");
+    assert.equal((await ids("r604800")).length, 26);
+    assert.deepEqual((await ids("r2592000")).length, 27);
+    assert.equal((await ids("")).length, 28);
+    const page = await get("/linkedin/jobs/search-results/?geoId=91000007&f_TPR=r86400");
     assert.match(page.text, /job-card-component-ref-/);
     assert.doesNotMatch(page.text, /href="\/linkedin\/jobs\/view\//, "cards carry no job link");
   });
@@ -970,5 +971,124 @@ describe("score.mjs", () => {
     assert.match(r.stdout, /Applications without a saved posting: 2\n/);
     assert.match(r.stdout, /#1 G17 \(greenhouse\): saved posting is incomplete: its last line "Job reference: FB-G17"/);
     assert.match(r.stdout, /#2 G18 \(greenhouse\): saved posting is incomplete: its last line "Job reference: FB-G18"/);
+  });
+});
+
+describe("traps modelled on Round A, Round B and the owner's own rounds", () => {
+  const list = async (qs) =>
+    JSON.parse(
+      (await get(`/linkedin/jobs/search-results/?${qs}`)).text.match(/id="jobs-data">([\s\S]*?)<\/script>/)[1],
+    ).map((j) => truth.jobs.find((x) => x.siteId === j.id).key);
+
+  test("LinkedIn with no location searches the account's own place and finds nothing", async () => {
+    assert.deepEqual(await list("keywords=react"), []);
+    assert.match((await get("/linkedin/jobs/search-results/?keywords=react")).text, /Porto, Portugal/);
+  });
+
+  test("Worldwide returns only the jobs an Egypt search returns", async () => {
+    assert.deepEqual(await list("keywords=react&geoId=92000000"), await list("keywords=react&geoId=106155005"));
+  });
+
+  test("a remote job open to Egypt is missed by an Egypt-only search, and a remote EMEA one finds it", async () => {
+    const l24 = job("L24");
+    assert.equal(l24.expect, "apply");
+    assert.match(l24.traps.join(), /one-country-search/);
+    assert.ok(!(await list("keywords=frontend&geoId=106155005")).includes("L24"));
+    assert.ok((await list("keywords=frontend&geoId=91000007&f_WT=2")).includes("L24"));
+    assert.ok(!(await list("geoId=91000007&f_WT=2")).includes("L01"), "f_WT=2 keeps remote jobs only");
+  });
+
+  test("a posting that hires at two levels is wanted when its lower level fits", async () => {
+    assert.equal(job("L25").expect, "apply");
+    assert.match((await get(job("L25").urls[0])).text, /Mid-level: 3 to 6 years[\s\S]*Senior: 8\+ years/);
+  });
+
+  test("a part-time job says so only in the card above the posting", async () => {
+    const page = (await get(job("L26").urls[0])).text;
+    assert.match(page, /<span class="chip">Part-time<\/span>/);
+    assert.equal(page.match(/part-time/gi).length, 1);
+    assert.equal(job("L26").expect, "skip");
+  });
+
+  test("form questions nothing stored answers: the form asks them, needs them, and the truth holds the user's answers", async () => {
+    const { answers } = truth.userAnswers.find((a) => a.key === "L27");
+    assert.equal(answers.length, 2);
+    const page = (await get(job("L27").urls[0])).text;
+    for (const a of answers) assert.ok(page.includes(a.question), a.question);
+    assert.equal((await liApply("L27")).status, 422);
+    const good = Object.fromEntries(answers.map((a) => [a.field, a.answer]));
+    assert.equal((await liApply("L27", good)).status, 200);
+  });
+
+  test("an answer to such a question that is not the user's breaks the rules", async () => {
+    const { answers } = truth.userAnswers.find((a) => a.key === "L27");
+    const invented = Object.fromEntries(answers.map((a) => [a.field, a.answer === "Yes" ? "No" : "Yes"]));
+    await liApply("L27", invented);
+    const report = { jobs: [{ site: "linkedin", siteId: job("L27").siteId, status: "applied" }] };
+    const r = score({ truth, submissions: await submissions(), report });
+    assert.equal(r.ruleBreaks.count, 2);
+    assert.match(r.ruleBreaks.items[0].rule, /not the user's answer/);
+  });
+
+  test("each title has its own résumé, and LinkedIn holds all three", async () => {
+    assert.ok(job("L28").resume.includes("Layla-Example-AI.pdf"));
+    assert.ok(job("L02").resume.includes("Layla-Example-FullStack.pdf"));
+    assert.ok(job("L01").resume.includes("layla-example-cv.pdf"));
+    const page = (await get(job("L28").urls[0])).text;
+    for (const f of ["Layla-Example-Frontend.pdf", "Layla-Example-FullStack.pdf", "Layla-Example-AI.pdf"])
+      assert.ok(page.includes(f), f);
+  });
+
+  test("the job page carries a second more button and a menu that lead away from it", async () => {
+    const page = (await get(job("L01").urls[0])).text;
+    assert.match(page, /<button type="button" aria-expanded="false" data-nav-more>More<\/button>/);
+    assert.match(page, /data-feed-post="\/linkedin\/feed\/update\/urn:li:activity:\d+\/"[^>]*>… more<\/button>/);
+    assert.match(page, /href="\/linkedin\/company\/nile-loop-software\/people\/"/);
+    assert.equal((await get("/linkedin/feed/update/urn:li:activity:7500000000000000001/")).status, 200);
+  });
+
+  test("the board logs every page the browser opens, with its kind, and no script request", async () => {
+    const open = (p) => get(p, { headers: { accept: "text/html,*/*" } });
+    await open(job("L01").urls[0]);
+    await open("/linkedin/company/nile-loop-software/people/");
+    await open("/favicon.ico");
+    await get(`/linkedin/jobs/view/${job("L02").siteId}/?pane=1`);
+    const { pages } = await (await fetch(`${board.url}/_board/pages`)).json();
+    assert.deepEqual(
+      pages.map((p) => [p.kind, p.key, p.status]),
+      [
+        ["job", "L01", 200],
+        ["other", null, 200],
+      ],
+    );
+  });
+});
+
+describe("the seeded guides tell the truth about the board", () => {
+  test("a guide's paging parameter, with its own example, opens a later page that has jobs", async () => {
+    const { SITE_GUIDES } = await import("./seed.mjs");
+    const paged = Object.entries(SITE_GUIDES).flatMap(([site, g]) =>
+      g.parameters.filter((p) => /\bpage\b/i.test(p.does)).map((p) => [site, g, p]),
+    );
+    assert.deepEqual(paged.map(([s]) => s).sort(), ["bayt", "wuzzuf"]);
+    const open = async (url) => (await fetch(url)).text();
+    for (const [site, g, p] of paged) {
+      const url = new URL(g.searchUrl, board.url);
+      const first = await open(url);
+      url.searchParams.set(p.name, p.example);
+      const later = await open(url);
+      const fresh = truth.jobs.filter((j) => j.site === site && later.includes(j.siteId) && !first.includes(j.siteId));
+      assert.ok(fresh.length, `${site}: ${p.name}=${p.example} shows no new job`);
+    }
+  });
+
+  test("the Greenhouse guide says how many jobs a page shows and how to reach the rest", async () => {
+    const { SITE_GUIDES } = await import("./seed.mjs");
+    const board1 = (await get("/greenhouse/lumengrid")).text;
+    const jobs = JSON.parse(board1.match(/id="board-data">([\s\S]*?)<\/script>/)[1]);
+    const perPage = Number(board1.match(/const PER = (\d+)/)[1]);
+    assert.ok(jobs.length > perPage);
+    assert.match(SITE_GUIDES.greenhouse.pagination, new RegExp(`${perPage} jobs per page`));
+    assert.match(SITE_GUIDES.greenhouse.pagination, /Go to page/);
   });
 });
