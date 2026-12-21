@@ -93,6 +93,40 @@ test("--apply-mode=ask_before_each_submit seeds that mode and gives claude a sta
   }
 });
 
+test("--resume-run continues the same session, working folder, data folder and board", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
+  const log = path.join(dir, "calls");
+  const script = `#!/bin/sh\n{ pwd; printf '%s\\0' "$@"; printf '\\036'; } >> '${log}'\n`;
+  fs.writeFileSync(path.join(dir, "claude"), script, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${dir}:${process.env.PATH}` };
+  const first = await execNode([HARNESS, "--browser=fake-device", "--apply-mode=ask_before_each_submit"], { env });
+  const runDir = first.stdout.match(/^run (.+)$/m)?.[1];
+  try {
+    const saved = JSON.parse(fs.readFileSync(path.join(runDir, "run.json"), "utf8"));
+    assert.equal(first.stdout.match(/^board (.+)$/m)?.[1], `http://127.0.0.1:${saved.boardPort}`);
+    fs.writeFileSync(path.join(runDir, "session-1.jsonl"), "");
+    const again = await execNode([HARNESS, "--browser=fake-device", `--resume-run=${runDir}`], { env });
+    assert.equal(again.stdout.match(/^run (.+)$/m)?.[1], runDir);
+    assert.equal(again.stdout.match(/^board (.+)$/m)?.[1], `http://127.0.0.1:${saved.boardPort}`);
+    const [one, two] = fs
+      .readFileSync(log, "utf8")
+      .split("\x1e")
+      .filter(Boolean)
+      .map((c) => {
+        const [cwd, rest] = [c.slice(0, c.indexOf("\n")), c.slice(c.indexOf("\n") + 1)];
+        return { cwd, args: rest.split("\0").slice(0, -1) };
+      });
+    assert.equal(two.cwd, one.cwd);
+    assert.equal(two.args[two.args.indexOf("--resume") + 1], one.args[one.args.indexOf("--session-id") + 1]);
+    assert.ok(two.args.includes("mcp__user__*"), "the resumed session keeps the stand-in user");
+    assert.ok(fs.existsSync(path.join(runDir, "session-2.jsonl")));
+    assert.equal(fs.readdirSync(path.join(runDir, "home")).includes("shukatsu.db"), true);
+  } finally {
+    if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the stream log keeps every line in order, each stamped with the time the harness received it", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
   const lines = [

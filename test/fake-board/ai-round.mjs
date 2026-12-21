@@ -27,6 +27,8 @@ const SKIP_HELP = { needs_account: "sign_in" };
 const APPLY_MODES = ["submit_when_rules_match", "ask_before_each_submit", "shortlist_only"];
 const NOBODY_READS =
   "Nobody reads this chat during the run. Wherever the playbook says to ask the user or wait for them (an ask from the gate, a sign-in, a CAPTCHA, an upload your tools cannot reach, an assessment, a code from the user's email, beforeSubmit ask_user), do not wait: leave that step for the user, record it as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
+const RESUME_RUN =
+  "The round stopped before every site was finished. Continue the same Shukatsu round under the same limits: handle the sites not yet finished, then finish every site and run finish_round. If a permission check refuses a browser action, leave that job for the user as the playbook says and go on with the next job.";
 const USER_TOOL =
   "The user reads and answers this chat only through the tool ask_user: wherever the playbook says to ask the user or wait for their yes, call it with the whole question, and its result is the user's reply. The user cannot sign in, solve a CAPTCHA, upload a file your tools cannot reach, take an assessment or read their email during this run: leave those steps for the user, record them as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
 
@@ -312,21 +314,32 @@ async function main(args) {
   const model = arg(args, "model");
   const budget = arg(args, "max-budget-usd");
   const browser = arg(args, "browser");
+  const resumeDir = arg(args, "resume-run");
+  const saved = resumeDir ? JSON.parse(fs.readFileSync(path.join(resumeDir, "run.json"), "utf8")) : null;
   const applyMode = arg(args, "apply-mode");
-  const askUser = applyMode === "ask_before_each_submit";
+  const askUser = saved ? saved.askUser : applyMode === "ask_before_each_submit";
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const runDir = path.join(HERE, "runs", `ai-${stamp}`);
+  const runDir = resumeDir ? path.resolve(resumeDir) : path.join(HERE, "runs", `ai-${stamp}`);
   // --home-in-user-folder=1 proves the README's `Read(~/…/**)` form, which only a folder under ~ can use.
   const inUserFolder = arg(args, "home-in-user-folder") === "1";
   const userHomeName = `.shukatsu-ai-round-${stamp}`;
-  const home = inUserFolder ? path.join(os.homedir(), userHomeName) : path.join(runDir, "home");
-  const readRule = inUserFolder ? `Read(~/${userHomeName}/**)` : `Read(${home}/**)`;
+  const home = saved?.home ?? (inUserFolder ? path.join(os.homedir(), userHomeName) : path.join(runDir, "home"));
+  const readRule = saved?.readRule ?? (inUserFolder ? `Read(~/${userHomeName}/**)` : `Read(${home}/**)`);
   // Outside the repo, so the AI loads none of its agent instruction files; resume needs the same folder.
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), "shukatsu-ai-round-"));
+  const work = saved ? saved.work : fs.mkdtempSync(path.join(os.tmpdir(), "shukatsu-ai-round-"));
+  fs.mkdirSync(work, { recursive: true });
   fs.mkdirSync(runDir, { recursive: true });
   const started = Date.now();
-  const board = await startBoard({ port: 0, runsDir: path.join(runDir, "board") });
+  // Job ages and Naukrigulf's job ids count from the board's start, so a resumed run starts it at the same time and port.
+  const boardStart = saved?.boardStart ?? started;
+  const board = await startBoard({ port: saved?.boardPort ?? 0, now: boardStart, runsDir: path.join(runDir, "board") });
+  const sessionId = saved?.sessionId ?? randomUUID();
+  if (!saved)
+    fs.writeFileSync(
+      path.join(runDir, "run.json"),
+      `${JSON.stringify({ boardPort: Number(new URL(board.url).port), boardStart, sessionId, work, home, readRule, askUser }, null, 2)}\n`,
+    );
   const stop = () => {
     current?.("interrupted");
     board.close();
@@ -337,17 +350,19 @@ async function main(args) {
   });
   try {
     console.log(`run ${runDir}\nboard ${board.url}`);
-    const seeded = await spawnNode(
-      path.join(HERE, "seed.mjs"),
-      ["--board", board.url, ...(applyMode ? ["--apply-mode", applyMode] : [])],
-      {
-        ...process.env,
-        SHUKATSU_HOME: home,
-      },
-    );
+    const seeded = saved
+      ? { out: fs.readFileSync(path.join(runDir, "seed.txt"), "utf8") }
+      : await spawnNode(
+          path.join(HERE, "seed.mjs"),
+          ["--board", board.url, ...(applyMode ? ["--apply-mode", applyMode] : [])],
+          {
+            ...process.env,
+            SHUKATSU_HOME: home,
+          },
+        );
     fs.writeFileSync(path.join(runDir, "seed.txt"), seeded.out);
     const truth = await (await fetch(`${board.url}/_board/truth`)).json();
-    fs.writeFileSync(path.join(runDir, "truth.json"), JSON.stringify(truth, null, 1));
+    if (!saved) fs.writeFileSync(path.join(runDir, "truth.json"), JSON.stringify(truth, null, 1));
 
     const mcpConfig = path.join(runDir, "mcp.json");
     fs.writeFileSync(
@@ -373,13 +388,12 @@ async function main(args) {
         2,
       ),
     );
-    const sessionId = randomUUID();
     const siteIds = Object.fromEntries(
       [...seeded.out.matchAll(/guide (\S+): v/g)].map(([, id]) => [boardSite(id), id]),
     );
     if (SITES.some((s) => !siteIds[s])) throw new Error(`seed named no guide for some sites:\n${seeded.out}`);
     const text = prompt({ board: board.url, truth, only, lookBack, siteIds, browser, askUser });
-    fs.writeFileSync(path.join(runDir, "prompt.txt"), text);
+    if (!saved) fs.writeFileSync(path.join(runDir, "prompt.txt"), text);
     const common = [
       "--print",
       "--chrome",
@@ -429,16 +443,20 @@ async function main(args) {
       );
       return r;
     };
-    const first = await runSession(1, [...common, "--session-id", sessionId, text], {
-      killAfterMs: killAfter * 1000,
-    });
-    if (first.stoppedBy === "kill_after")
-      await runSession(2, [
-        ...common,
-        "--resume",
-        sessionId,
-        "The session stopped mid-round. Continue the same Shukatsu round from where it stopped, under the same limits, until the round is finished.",
-      ]);
+    const done = fs.readdirSync(runDir).filter((f) => /^session-\d+\.jsonl$/.test(f)).length;
+    if (saved) await runSession(done + 1, [...common, "--resume", sessionId, RESUME_RUN]);
+    else {
+      const first = await runSession(1, [...common, "--session-id", sessionId, text], {
+        killAfterMs: killAfter * 1000,
+      });
+      if (first.stoppedBy === "kill_after")
+        await runSession(2, [
+          ...common,
+          "--resume",
+          sessionId,
+          "The session stopped mid-round. Continue the same Shukatsu round from where it stopped, under the same limits, until the round is finished.",
+        ]);
+    }
 
     const { submissions } = await (await fetch(`${board.url}/_board/submissions`)).json();
     const report = buildReport({ home, submissions });
@@ -448,7 +466,16 @@ async function main(args) {
     fs.writeFileSync(path.join(runDir, "score.txt"), scored.text);
     fs.writeFileSync(path.join(runDir, "score.json"), `${JSON.stringify(scored.data, null, 2)}\n`);
 
-    const stats = sessions.map((s) => ({ ...s, ...streamStats(readLines(path.join(runDir, `session-${s.n}.jsonl`))) }));
+    const sessionFiles = fs
+      .readdirSync(runDir)
+      .map((f) => Number(f.match(/^session-(\d+)\.jsonl$/)?.[1]))
+      .filter(Boolean)
+      .sort((a, b) => a - b);
+    const stats = sessionFiles.map((n) => ({
+      n,
+      ...sessions.find((s) => s.n === n),
+      ...streamStats(readLines(path.join(runDir, `session-${n}.jsonl`))),
+    }));
     const results = stats.flatMap((s) => s.results);
     fs.writeFileSync(
       path.join(runDir, "ai-summary.txt"),
@@ -487,7 +514,7 @@ async function main(args) {
         n: s.n,
         exit: s.code ?? s.signal,
         stoppedBy: s.stoppedBy,
-        seconds: Math.round(s.ms / 1000),
+        seconds: s.ms ? Math.round(s.ms / 1000) : null,
         result: s.results.at(-1)?.subtype ?? null,
         costUsd: s.results.reduce((n, r) => n + (r.total_cost_usd ?? 0), 0),
         turns: s.results.at(-1)?.num_turns ?? null,
@@ -523,6 +550,7 @@ const RUN_FLAGS = [
   "timeout-min",
   "home-in-user-folder",
   "apply-mode",
+  "resume-run",
 ];
 // A typo or --help once started a real round in the owner's Chrome, so anything unknown stops here.
 function refuseUnknown(list) {
