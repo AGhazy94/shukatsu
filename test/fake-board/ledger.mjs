@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// Builds a per-job ledger and a per-claim trace for a finished AI round, from four records joined by job id:
-// the board's truth, the board's own request logs, a checkpointed copy of shukatsu.db, and claude's stream log.
-//   node test/fake-board/ledger.mjs <runs/ai-…>   writes ledger/{truth.json,shukatsu.db,ledger.tsv,trace.tsv,near-misses.tsv}
+// Usage: node test/fake-board/ledger.mjs <runs/ai-…>, which writes ledger/ beside the run's logs.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -205,7 +203,7 @@ export async function buildLedger(runDir) {
       jobApps.flatMap((a) => parsed(a.help) ?? []).join(" ") || "-",
       jobScreenings
         .filter((s) => s.outcome === "skipped")
-        .map((s) => (parsed(s.detail) ?? {}).reason)
+        .map((s) => parsed(s.detail)?.reason)
         .join(" ") || "-",
     ]);
   }

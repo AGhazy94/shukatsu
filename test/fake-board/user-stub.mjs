@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// A stand-in user for a `claude --print` round: one MCP tool, ask_user, that logs each question and gives one fixed answer.
-//   USER_STUB_LOG=<file.jsonl> node test/fake-board/user-stub.mjs
+// Usage: USER_STUB_LOG=<file.jsonl> node test/fake-board/user-stub.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
