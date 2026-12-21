@@ -37,6 +37,15 @@ export function typedFactTopic(question: string): { kind: "none" } | { kind: "ty
   return { kind: "none" };
 }
 
+const NOT_A_SIGNATURE = /\bsign(?:s|ed|ing)? (?:in|up|on|out)\b|\bsigning bonus\b/g;
+const SIGNATURE =
+  /\b(?:sign|signs|signed|signing|signature|signatures|esignature|initials|attest|attests|attested|attestation|certify|certifies|declare|declares|declaration|affirm|affirms|affirmation|swear|sworn)\b|توقيع|اقرار/;
+
+/** A question that asks the applicant to sign, attest or declare something: only the user does that, each time, so no profile fact or saved answer fills it. */
+export function asksForSignature(question: string): boolean {
+  return SIGNATURE.test(normaliseQuestion(question).replace(NOT_A_SIGNATURE, " "));
+}
+
 const sameOption = (a: string, b: string) => normaliseForMatch(a) === normaliseForMatch(b);
 const offered = (option: string, options: readonly string[]) => options.some((o) => sameOption(o, option));
 

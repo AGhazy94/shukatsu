@@ -426,7 +426,7 @@ export const find_answer = tool({
   name: "find_answer",
   title: "Find the answer to a form question",
   description:
-    "Looks up one form question. Send a choice field's `options` as shown. `exact` and `from_profile` may be filled as they are. `option_candidates`: the profile fact fits each of these options; the user picks. `candidates` are lookalikes: show them to the user and fill nothing from them. `profile_gap` and `none` mean ask the user. Without `topic` the server reads it from the question; typed_fact_question means send `topic` with its currency, skill or country.",
+    "Looks up one form question. Send a choice field's `options` as shown. `exact` and `from_profile` may be filled as they are. `option_candidates`: the profile fact fits each of these options; the user picks. `candidates` are lookalikes: show them to the user and fill nothing from them. `profile_gap` and `none` mean ask the user. A question that asks the applicant to sign, attest or declare always answers `none`: the user signs it, record `signature`. Without `topic` the server reads it from the question; typed_fact_question means send `topic` with its currency, skill or country.",
   input: z.object({
     question: z.string().trim().min(1).max(1000),
     fieldKind: FieldKindSchema,

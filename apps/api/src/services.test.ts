@@ -439,6 +439,34 @@ describe("answers", () => {
     expect(await ask("Notice Period", "single_choice", ["Immediate", "15 Days"])).toEqual({ kind: "none" });
     expect(await ask("Current Location", "single_choice", ["Giza, Egypt", "Dubai, UAE"])).toEqual({ kind: "none" });
   });
+
+  it("never answers a question that asks the user to sign, from the profile or the answer bank", async () => {
+    const before = ok(await tools.get_profile({ parts: ["identity"] }));
+    const identity = before.parts[0]?.part === "identity" ? before.parts[0].value : null;
+    if (!identity) throw new Error("no identity part");
+    ok(
+      await tools.save_profile({
+        baseRevision: before.revision,
+        sections: [{ section: "identity", value: { ...identity, fullName: { state: "answered", value: "Mona Ali" } } }],
+        confirm: [],
+      }),
+    );
+    const sign = "Type your full name to sign the statement above";
+    ok(
+      await tools.save_answer({
+        question: "Signature",
+        answer: { kind: "short_text", text: "Mona Ali" },
+        onExisting: { kind: "fail" },
+      }),
+    );
+    const ask = async (question: string, topic?: { kind: "contact" }) =>
+      ok(await tools.find_answer({ question, fieldKind: "short_text", options: [], ...(topic && { topic }) })).lookup;
+
+    expect(await ask(sign)).toEqual({ kind: "none" });
+    expect(await ask(sign, { kind: "contact" })).toEqual({ kind: "none" });
+    expect(await ask("Signature")).toEqual({ kind: "none" });
+    expect(await ask("Full name")).toMatchObject({ kind: "from_profile", answer: { text: "Mona Ali" } });
+  });
 });
 
 describe("applications", () => {

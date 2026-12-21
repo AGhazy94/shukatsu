@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AnswerId, SavedAnswer, UtcDateTime } from "../domain";
 import { anyText, forAll, latinWord, type Rng, randomCase, widthForms } from "../testing/generate";
-import { findExactAnswer, normaliseQuestion } from "./answers";
+import { asksForSignature, findExactAnswer, normaliseQuestion } from "./answers";
 
 const SWAPS = [
   ["with sponsorship", "without sponsorship"],
@@ -78,6 +78,90 @@ describe("findExactAnswer, generated", () => {
       ({ saved: question, asked }) => {
         expect(findExactAnswer([saved(question)], asked, "short_text", []).kind).toBe("none");
       },
+    );
+  });
+});
+
+describe("asksForSignature, generated", () => {
+  const SIGN_WORDS = /sign|attest|certif|declar|affirm|initial|swear|sworn/;
+  const filler = (r: Rng, max: number) =>
+    words(r, 0, max)
+      .filter((w) => !SIGN_WORDS.test(w))
+      .join(" ");
+  const ASKS = [
+    "type your full name to sign the statement above",
+    "sign here by typing your name",
+    "signature",
+    "electronic signature",
+    "e-signature (type your full legal name)",
+    "your signature",
+    "please sign below",
+    "signed by",
+    "initials",
+    "type your initials to confirm",
+    "i attest that the above is true",
+    "i certify that the information provided is accurate",
+    "applicant declaration: type your name",
+    "i hereby declare that all answers are my own",
+    "i affirm the statement above",
+    "sworn statement",
+    "التوقيع",
+    "اكتب اسمك للتوقيع",
+    "إقرار المتقدم",
+  ];
+  const PLAIN = [
+    "full name",
+    "first name",
+    "last name",
+    "legal name",
+    "preferred name",
+    "email address",
+    "phone number",
+    "city",
+    "how did you hear about us",
+    "are you willing to relocate",
+    "do you have an aws certification",
+    "are you aws certified",
+    "الاسم الكامل",
+  ];
+  const DECOYS = [
+    "sign in",
+    "sign up",
+    "sign-in",
+    "signed in",
+    "sign on bonus",
+    "sign-on bonus",
+    "signing bonus",
+    "design",
+    "designer",
+    "signal",
+    "assignment",
+    "consignment",
+    "resignation date",
+    "significant",
+  ];
+
+  it("catches every way a form asks the applicant to sign or attest, however shown", () => {
+    forAll(
+      (r) => asShown(r, `${filler(r, 2)} ${r.pick(ASKS)} ${filler(r, 3)}`.trim()),
+      (question) => expect(asksForSignature(question)).toBe(true),
+    );
+  });
+
+  it("leaves plain identity and form questions alone, with sign-in, bonus and design words around them", () => {
+    forAll(
+      (r) => asShown(r, `${r.pick(PLAIN)} ${r.chance(0.6) ? r.pick(DECOYS) : ""} ${filler(r, 3)}`.trim()),
+      (question) => expect(asksForSignature(question)).toBe(false),
+    );
+  });
+
+  it("reads the normalised question: normalising first changes nothing", () => {
+    forAll(
+      (r) =>
+        r.chance(0.3)
+          ? anyText(r)
+          : asShown(r, `${filler(r, 2)} ${r.pick([...ASKS, ...PLAIN, ...DECOYS])} ${filler(r, 2)}`.trim()),
+      (question) => expect(asksForSignature(normaliseQuestion(question))).toBe(asksForSignature(question)),
     );
   });
 });

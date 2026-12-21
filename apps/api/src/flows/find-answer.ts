@@ -14,7 +14,13 @@ import type {
   TypedFactTopic,
   UtcDateTime,
 } from "@shukatsu/shared/domain";
-import { answerCandidates, answerFitsField, findExactAnswer, typedFactTopic } from "@shukatsu/shared/rules/answers";
+import {
+  answerCandidates,
+  answerFitsField,
+  asksForSignature,
+  findExactAnswer,
+  typedFactTopic,
+} from "@shukatsu/shared/rules/answers";
 import { pickPayFloor } from "@shukatsu/shared/rules/claim";
 import {
   countryOption,
@@ -215,6 +221,7 @@ function topicOf(input: ToolInput<"find_answer">): QuestionTopic | { needs: Type
 }
 
 export function findAnswer(db: Database, input: ToolInput<"find_answer">): ToolOutcome<"find_answer"> {
+  if (asksForSignature(input.question)) return { result: { kind: "answer", lookup: { kind: "none" } } };
   const topic = topicOf(input);
   if ("needs" in topic)
     return {
