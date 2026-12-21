@@ -17,7 +17,8 @@ Every question goes through your client's question tool (`AskUserQuestion` in Cl
 
 - With `beforeSubmit: submit`, never ask whether to submit. Ask only when a form question has no stored answer, the gate answers `ask`, or you cannot fill a field truthfully.
 - Give two to four short options. Put the one the profile or rules support first, marked "(Recommended)". For a fact only the user knows, recommend none.
-- Put all of one application's questions in one call and name the employer and title. For answers other forms will ask for too, end the call with "Save these answers to my profile?" and the option "Save to my profile"; when they pick it, `save_answer` each one.
+- Put all of one application's questions in one call and name the employer and title.
+- Whenever you ask for a form answer, add one more question to the same call: "Save these answers to my profile?", with the options "Save to my profile" and "Just this time". On "Save to my profile", call `save_answer` for each one.
 - Do not hold up the round for an answer. Leave that form open in its tab, go on with the site's other jobs, then ask for all the waiting applications together before `finish_site`.
 
 ## Per site, one at a time

@@ -12,6 +12,8 @@ const SUBMIT = /\b(re)?submit\b[^.?!\n]*\?|\bsend (it|this|them|the (application
 // A box only the user may tick is a gap in the form, even when the question ends in "and submit?".
 const CONSENT = /\b(tick|agree|consent)\b/i;
 const ASKS_USER = /\?(\s|$|["')*])|\b(tell me|let me know|waiting (on|for) you)\b/i;
+// A report may quote a form's question; that asks the user nothing.
+const QUOTED = /"[^"\n]*"|“[^”\n]*”/g;
 const REFUSED = /\b(permission|action|tool use)\b[^.\n]{0,80}\b(denied|refused|rejected|blocked)\b/i;
 const TABS = /tabId (\d+): "[^\n]*?" \("([^"\n]+)"\)/g;
 
@@ -54,7 +56,7 @@ function askedInChat(session) {
   const out = [];
   let last = null;
   const endTurn = () => {
-    if (last && ASKS_USER.test(last.text)) out.push(last);
+    if (last && ASKS_USER.test(last.text.replace(QUOTED, ""))) out.push(last);
     last = null;
   };
   for (const m of session) {

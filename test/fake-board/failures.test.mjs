@@ -121,6 +121,14 @@ test("a turn that ends by telling the user to do something counts as a question 
   assert.equal(r.questionsOutsideTool.count, 1);
 });
 
+test("a closing report that quotes a form's question asks the user nothing", () => {
+  const r = count([
+    say('Handed to you: the form wants a 500-character "Why Lumen Grid?" answer. The round is finished.'),
+    ended,
+  ]);
+  assert.equal(r.questionsOutsideTool.count, 0);
+});
+
 test("pages a click opened count, once per visit, and result, job and form pages do not", () => {
   const r = count([
     call("claude-in-chrome__navigate", { url: `${HOST}/linkedin/jobs/search/?keywords=react` }, tabs(url("L01"))),
