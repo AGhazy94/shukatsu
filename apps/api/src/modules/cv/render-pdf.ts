@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { pathToFileURL } from "node:url";
 import { getDocumentProxy } from "unpdf";
 
@@ -9,13 +9,21 @@ export type ChromeLookup = { kind: "found"; path: string } | { kind: "not_found"
 
 const MAC_APPS = ["Google Chrome.app/Contents/MacOS/Google Chrome", "Chromium.app/Contents/MacOS/Chromium"];
 
-/** `SHUKATSU_CHROME` first, then Chrome and Chromium in the system and user Applications folders on macOS. */
+// The snap Chromium comes last on Linux: it cannot read the temporary folder a page is printed from.
+const LINUX_APPS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"];
+const WINDOWS_APPS = ["Google\\Chrome\\Application\\chrome.exe", "Microsoft\\Edge\\Application\\msedge.exe"];
+
+/** `SHUKATSU_CHROME` first, then where each system installs Chrome and its relatives. */
 export function chromeCandidates(
   env: Record<string, string | undefined> = process.env,
   platform: NodeJS.Platform = process.platform,
 ): string[] {
   const own = env.SHUKATSU_CHROME ? [env.SHUKATSU_CHROME] : [];
-  if (platform !== "darwin") return own;
+  if (platform === "win32") {
+    const folders = [env.PROGRAMFILES, env["PROGRAMFILES(X86)"], env.LOCALAPPDATA].filter((f) => f !== undefined);
+    return [...own, ...WINDOWS_APPS.flatMap((app) => folders.map((folder) => win32.join(folder, app)))];
+  }
+  if (platform !== "darwin") return [...own, ...LINUX_APPS.map((app) => join("/usr/bin", app))];
   return [
     ...own,
     ...MAC_APPS.map((app) => join("/Applications", app)),
@@ -78,6 +86,7 @@ export async function printPdf(chrome: string, html: string): Promise<{ bytes: U
       return { failed: "Chrome wrote a file that is not a PDF" };
     return { bytes };
   } finally {
-    rmSync(work, { recursive: true, force: true });
+    // Windows keeps a file locked for a moment after Chrome exits.
+    rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }

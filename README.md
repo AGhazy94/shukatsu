@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/AGhazy94/shukatsu/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/AGhazy94/shukatsu/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-191a1b"></a>
-  <a href="#requirements"><img alt="Platform: macOS" src="https://img.shields.io/badge/platform-macOS-191a1b"></a>
+  <a href="#requirements"><img alt="Platforms: macOS, Linux and Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-191a1b"></a>
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@ Shukatsu (就活, "job hunting") is a plugin and local MCP server for Claude Cod
 
 ## Quick start
 
-You need macOS and Node.js 24.15.0 or later.
+You need Node.js 24.15.0 or later on macOS, Linux or Windows. [Requirements](#requirements) has the steps for each.
 
 1. Install the plugin. These are the commands for Claude Code. [Install](#install) has Codex, the Claude desktop app and other clients.
 
@@ -77,8 +77,20 @@ To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.0 open`. To
 ## Requirements
 
 - Node.js 24.15.0 or later on your `PATH`, for Claude Code, Codex and any other MCP client. The Claude desktop extension uses the app's own Node, so you install nothing else.
-- macOS. Shukatsu is tested on macOS only. The desktop extension is built for macOS only.
-- Google Chrome, if you want Shukatsu to print CVs and cover letters to PDF.
+- macOS, Linux or Windows. Shukatsu is used every day on macOS. Linux and Windows are new: every change is installed and started on both by an automated test, but few people have used them yet. [Tell us](https://github.com/AGhazy94/shukatsu/issues) if something breaks. The desktop extension is built for macOS only.
+- Google Chrome, if you want Shukatsu to print CVs and cover letters to PDF. Chromium works too, and so does Edge on Windows.
+
+The commands in this README are the same on every system. These things differ:
+
+| | macOS | Linux | Windows |
+| --- | --- | --- | --- |
+| Get Node.js | The installer from [nodejs.org](https://nodejs.org), or `brew install node` | Your version manager, or [nodejs.org](https://nodejs.org/en/download). The version in your distribution is often too old | The installer from [nodejs.org](https://nodejs.org), or `winget install OpenJS.NodeJS` |
+| Your data folder | `/Users/you/Shukatsu` | `/home/you/Shukatsu` | `C:\Users\you\Shukatsu` |
+| Opens the app with | Your default browser | `xdg-open`, so install `xdg-utils` if nothing opens | Your default browser |
+| If Chrome is not found | Set `SHUKATSU_CHROME` to its program | The same. The snap version of Chromium cannot print | The same |
+| Claude desktop extension | Yes | No. Use Claude Code or Codex | No. Use Claude Code or Codex |
+
+`npx -y shukatsu@0.1.0 doctor` checks all of this on your computer and prints what to fix.
 
 ## Install
 
@@ -170,7 +182,7 @@ Installing through `npx` downloads the `shukatsu` package from the npm registry.
 
 - The folder is `~/Shukatsu`, or the path in `SHUKATSU_HOME`. `shukatsu doctor` prints it on its "Data folder" line.
 - It holds `shukatsu.db` (everything you and your AI saved), `resumes/` (your CVs), `cvs/` (CVs Shukatsu rendered), `letters/` (cover letters printed for an upload; an export leaves these out, because the text is in `shukatsu.db`) and `postings/` (a page PDF only when your AI hands one over; the posting text itself is in `shukatsu.db`).
-- Shukatsu creates the folder with mode `0700` and its files with mode `0600`, so other accounts on your Mac cannot read them.
+- On macOS and Linux, Shukatsu creates the folder with mode `0700` and its files with mode `0600`, so other accounts on the computer cannot read them. Windows has no such modes: the folder takes the permissions of your user folder.
 - To back up, use **Settings > Export to a file** in the app. It writes a copy through the live database, so it is safe while your AI is working. **Import a file** restores one.
 - A database written by a newer Shukatsu is refused by an older one, with a message to update.
 - To erase everything, use **Settings > Delete everything**, or delete the folder.

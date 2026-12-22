@@ -34,11 +34,10 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 
 ## Platforms
 
-- **macOS only.** The Windows and Linux openers exist and are untested. Finding Chrome on its own works only on macOS, and elsewhere needs `SHUKATSU_CHROME`. The desktop extension lists macOS alone.
+- **Linux and Windows are new.** CI installs, starts and prints with Shukatsu on both (`test/platform/smoke.mjs`), but no round has run there. The desktop extension lists macOS alone.
 
 ## Tests
 
-- **CI prints no PDF.** It runs on Linux and sets no `SHUKATSU_CHROME`, so the CV and letter tests that print are skipped.
 - **CI does not run the browser tests** in `e2e/` or the verification skill. Run them yourself.
 - **Three gate mutations are stale.** `node scripts/mutate-gate.ts --check --out <file.md>` names DC09, DU10 and PL07: their source text changed.
 - **No AI runs in CI.** Playbook changes are checked by paid sessions by hand, usually once or a few times each.

@@ -72,7 +72,7 @@ export async function readCv(
   personStem: string,
 ): Promise<ToolOutcome<"read_cv">> {
   // An AI often writes the home folder as `~`; the server has no shell to expand it.
-  const path = given.startsWith("~/") ? join(homedir(), given.slice(2)) : given;
+  const path = /^~[\\/]/.test(given) ? join(homedir(), given.slice(2)) : given;
   // Checked before the disk is touched, so a refusal does not say whether the file exists.
   if (!keptByShukatsu(path, folders) && !namesFile(userSaid, path)) return fileProblem(given, "not_named_by_user");
   const file = load(path);

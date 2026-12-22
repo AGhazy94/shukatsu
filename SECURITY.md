@@ -25,7 +25,7 @@ The folder is created with mode `0700` and its files with mode `0600`. Shukatsu 
 - **The key leaking through the process list.** The OS opener gets the path of a short-lived launch file in the data folder, never the key itself.
 - **Scripts in saved job pages.** Posting text is stored and shown as text, never served as HTML from the app's origin. A page PDF, when one is stored, is never rendered by the app.
 - **Instructions planted in job pages.** The playbooks tell the AI to pass `claim_application` before every submit. The gate checks duplicates and your rules in one transaction, and page text cannot change its verdict. The round tools cannot change your rules: only `save_rules` can, and only after you ask in chat.
-- **Other accounts on the same Mac.** The data folder's modes keep other accounts out.
+- **Other accounts on the same computer.** On macOS and Linux the data folder's modes keep other accounts out. On Windows it relies on the permissions of your user folder.
 - **Two clients at once.** Writes use `BEGIN IMMEDIATE` and unique indexes, so two processes cannot record the same application twice.
 
 ## What it does not protect against
