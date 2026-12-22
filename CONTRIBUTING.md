@@ -2,15 +2,23 @@
 
 This guide sets up a checkout, runs the checks, and explains what a change needs before it can merge. Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit, [docs/decisions.md](docs/decisions.md) for why, and [docs/known-gaps.md](docs/known-gaps.md) for where help is useful. Coding agents follow [AGENTS.md](AGENTS.md), which holds the same rules in more detail.
 
+## What you can work on without an AI client
+
+Most of the code needs none. The rules, the modules, the web app and the fake board run and test with Node alone. Only two things need more: a change to a playbook, which you should try in a real AI client, and `ai-round.mjs`, which costs money. Leave `ai-round.mjs` to the maintainer and say in the pull request that it was not run.
+
 ## Set up
 
-You need Node.js 24.15.0 or later and pnpm (the version in `package.json`'s `packageManager` field).
+You need Node.js 24.15.0 or later and pnpm (the version in `package.json`'s `packageManager` field). Shukatsu is developed and tested on macOS.
 
 ```sh
 pnpm install
+pnpm --filter @shukatsu/web build
+pnpm --filter @shukatsu/e2e exec playwright install chromium
 export SHUKATSU_HOME="$(mktemp -d)"
 node apps/api/bin/shukatsu.js doctor
 ```
+
+The build gives `shukatsu open` a web app to serve. Chromium is for the browser tests and the verification skill.
 
 Always point `SHUKATSU_HOME` at a scratch folder while you develop, so your own data folder is never touched.
 
@@ -22,6 +30,19 @@ codex mcp add shukatsu -- node /path/to/checkout/apps/api/bin/shukatsu.js mcp
 ```
 
 To work on the web app, run `SHUKATSU_PORT=4318 node apps/api/bin/shukatsu.js open` in one terminal and `pnpm dev:web` in another. Vite serves the app on :5173 and proxies `/api` to the server.
+
+These settings help while you develop:
+
+| Variable | What it does |
+| --- | --- |
+| `SHUKATSU_HOME` | The data folder. Always a scratch folder |
+| `SHUKATSU_NO_BROWSER=1` | `open` and `open_app` start the server and open no browser |
+| `SHUKATSU_OPENER` | A program to run instead of the system's opener. It gets the launch file's path |
+| `SHUKATSU_PORT` | The web server's port. Left out, the system picks one |
+| `SHUKATSU_CHROME` | The Chrome or Chromium that prints PDFs. Needed on Linux and Windows |
+| `SHUKATSU_WEB_DIR` | Another build of the web app to serve |
+
+If you open the checkout in Claude Code, `.claude/settings.json` adds one hook. It runs `scripts/hooks/no-owner-browser.mjs` before each shell command and refuses the ones that would open your own browser.
 
 ## Run the checks
 
@@ -54,15 +75,29 @@ It starts `shukatsu open` on a scratch data folder, drives the app in Playwright
 
 Never open your own browser from a test or script. Use Playwright's bundled Chromium, and start Shukatsu with `SHUKATSU_NO_BROWSER=1` or `SHUKATSU_OPENER`.
 
+The browser tests in `e2e/` cover the app and the playbook's upload script. CI does not run them:
+
+```sh
+pnpm --filter @shukatsu/e2e e2e
+```
+
+## Change a playbook
+
+A playbook is a prompt, so no unit test proves it. Edit the file in `packages/shared/playbooks/`, run `pnpm plugin:build`, and try it in an AI client on a scratch data folder with invented data. Say in the pull request how many sessions you ran and what each one did, the bad ones too. Keep the text short, because every line is read in every round. When a rule must hold, put it in the server as well.
+
 ## Score a round on the fake board
 
 A change to the submit gate, the rules or the round tools must keep a round clean. `test/fake-board/` is a local job board with five sites and planted traps. Its [README](test/fake-board/README.md) has every command.
 
 ```sh
 node test/fake-board/server.mjs &
-SHUKATSU_HOME="$(mktemp -d)" sh -c 'node test/fake-board/seed.mjs && node test/fake-board/dry-run.mjs round-report.json'
-node test/fake-board/score.mjs round-report.json
+report="$(mktemp -d)/round-report.json"
+SHUKATSU_HOME="$(mktemp -d)" sh -c 'node test/fake-board/seed.mjs && node test/fake-board/dry-run.mjs "$0"' "$report"
+node test/fake-board/score.mjs "$report"
+kill %1
 ```
+
+This dry run claims three jobs without an AI. It proves the board, the seed and the scorer agree.
 
 `score.mjs` prints the four round numbers: duplicate applications, rule breaks, applications without a saved posting, and the share of jobs that needed the user, per site. It exits 1 when any of the first three is above zero.
 
@@ -84,6 +119,7 @@ The npm package ships as one bundle with no dependencies, so every new dependenc
 
 - Write commit subjects as `type(scope): subject`, for example `fix(claim): block a repost under a new job id`. Types are `feat`, `fix`, `docs`, `test`, `refactor`, `chore` and `build`.
 - The commit body says why the change is needed and what it changes. Record the reason for a change there. Add an entry to [docs/decisions.md](docs/decisions.md) only for a choice someone else would otherwise propose again.
+- Update the documents a change makes wrong, in the same pull request: this file, ARCHITECTURE.md, SECURITY.md, `docs/` and the README. Delete a line in `docs/known-gaps.md` when you close it.
 - Keep one change per pull request. Fill in the pull request template, including how you verified the change.
 - Comments in code are one short line that says why. `pnpm check` fails on section banners and on new multi-line comments.
 - Never commit a real person's data. Tests and fixtures use invented people and companies.

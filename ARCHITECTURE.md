@@ -1,6 +1,45 @@
 # Architecture
 
-This page explains how Shukatsu is put together, for contributors. The code is the reference. Each section names the files to read next.
+This page explains how Shukatsu is put together, for contributors. The code is the reference. Each section names the files to read next. [docs/decisions.md](docs/decisions.md) says why it is built this way, and [docs/threat-model.md](docs/threat-model.md) what it protects.
+
+## The idea in one paragraph
+
+Shukatsu has no AI of its own and never touches a job site. The user's AI client starts it as a local MCP server. The AI reads postings and fills forms in the user's browser, and calls Shukatsu's tools to learn what to do (playbooks), to ask whether a job may be applied to (the gate), and to record what happened. A local web app shows the same data to the user.
+
+## Words used in the code
+
+| Word | Meaning |
+| --- | --- |
+| Round | One run of searching and applying, from `start_round` to `finish_round` |
+| Playbook | The instructions an AI follows for a task, served by `get_playbook` |
+| Site guide | A job site's search syntax, paging, job-id rule and pacing |
+| Gate | The duplicate and rule check inside `claim_application` |
+| Claim | An application the gate let through and nobody has settled yet, in stage `submitting` |
+| Screening | The stored verdict on one job: claimed, blocked, asked, skipped or left over |
+| Lead | A job found but not applied to, from a feed or left over from a round |
+| Help | What the user had to do for a job, such as a sign-in. The help share is the part of a site's jobs that needed it |
+| Clear, unclear | A clear rule break blocks. An unclear one asks the user |
+
+## Where to start
+
+| To change | Read |
+| --- | --- |
+| What a tool takes or returns | `packages/shared/src/tools.ts` and `domain.ts`, then its handler in `apps/api/src/services.ts` |
+| When a job is blocked or asked about | `packages/shared/src/rules/claim.ts` and the rule beside it (`avoid.ts`, `places.ts`, `stack.ts`, `years.ts`) |
+| What the AI does in a round | `packages/shared/playbooks/round.md` |
+| How a site is searched | `apps/api/src/modules/sites/builtin-guides.ts` |
+| How a form question is answered | `packages/shared/src/rules/answers.ts` and `options.ts`, `apps/api/src/flows/find-answer.ts` |
+| A screen | `apps/web/src/features/<name>/`, after `apps/web/design-system/MASTER.md` |
+
+## A round, call by call
+
+1. `get_playbook` gives the AI the round's steps. `get_profile` gives it the user's facts and rules.
+2. `start_round` opens the round. For each site it answers the time window, the filter to use, and every title and place to search. `get_site_guide` says how.
+3. The AI searches in the browser. `already_applied` drops known jobs, and `skip_job` records the ones that do not fit.
+4. `claim_application` sends one posting through the gate, before its form is opened.
+5. `find_answer` and `save_answer` settle the form's questions. `check_text` checks a letter, and `make_letter` prints it when the form wants a file.
+6. The AI submits. `confirm_application` settles the claim with the site's own success text, or with the reason nothing was sent.
+7. `finish_site` closes a site, and refuses while a title or place is unsearched. `finish_round` builds the report from the stored rows.
 
 ## Processes
 
@@ -50,7 +89,7 @@ Export, import and "delete everything" go through the live database (SQLite's ba
 
 `apps/api/src/services.ts` builds one services object per process with `createServices({ db, folder, fetch })`. `.as(actor)` returns one handler per tool in `packages/shared/src/tools.ts`, and each handler returns `{ result }` or `{ error }`.
 
-- The MCP door is `apps/api/src/mcp/server.ts`. It registers every tool with its input and output schemas and calls `services.as("ai")`. An error goes out as `isError: true` with the error envelope as text and no `structuredContent`. Input that fails the tool's schema gets the same envelope with `invalid_input`.
+- The MCP door is `apps/api/src/mcp/server.ts`. It lists every tool with its input and output schemas, shortened by `compact-schema.ts` without changing what they accept, and calls `services.as("ai")`. The full schema still checks every call. An error goes out as `isError: true` with the error envelope as text and no `structuredContent`. Input that fails the tool's schema gets the same envelope with `invalid_input`.
 - The web door is `apps/api/src/web/routes.ts`. It mounts `POST /api/tools/:name` on `services.as("user")`, plus the routes in `packages/shared/src/api.ts` that only the user may call: approve a site guide, approve a CV, settle an unconfirmed claim, upload a CV, export, import and delete everything.
 
 The actor is the only difference between the doors. It records who made each stage change and each rules version, and it lets the user loosen rules while a round is open, which the AI may not do. Neither door touches SQL or files directly.
@@ -68,7 +107,7 @@ The AI must call `claim_application` before it presses submit on any job. In one
 The verdict is one of three:
 
 - `claimed`: the application is inserted in stage `submitting` with its posting snapshot, job ids and URLs. If saved rows hold the job, one is taken over and the others' URLs and job ids move onto it.
-- `blocked`: the rule that stopped it. Nothing the AI sends can change that.
+- `blocked`: the rule that stopped it. No user's yes and no cited ask lifts it. Only a change to the rules does.
 - `ask`: every reason for the user, one per rule entry and never cut, such as a possible duplicate or an unclear field. If the user says yes in chat, the AI claims again and cites the ask's screening id. An ask can be cited once, by a claim on the same job.
 
 An application then moves through these stages, and a database trigger refuses any other move:
@@ -89,8 +128,8 @@ apps/api/src/
   cli.ts  doctor.ts  services.ts
   lib/      data-folder.ts  db/  http/  text-rules.ts
   modules/  profile  answers  applications  screenings  rounds  sites  cv  leads  backup
-  flows/    claim  settle  round  save-rules  find-answer  save-answer  answer-facts  profile  make-cv  decide-lead
-  mcp/      server.ts  stdio.ts
+  flows/    claim  settle  round  save-rules  find-answer  save-answer  answer-facts  profile  make-cv  make-letter  print  decide-lead
+  mcp/      server.ts  stdio.ts  compact-schema.ts
   web/      server.ts  guard.ts  routes.ts  run-file.ts  ensure.ts  opener.ts
 ```
 
@@ -113,7 +152,7 @@ The only network calls Shukatsu makes are in `modules/leads/sources/`, when the 
 
 ## Playbooks and the plugin
 
-The round and setup instructions for the AI live in `packages/shared/playbooks/*.md`. `pnpm plugin:build` compiles them into `packages/shared/src/playbooks.generated.ts`, which the `get_playbook` tool serves, and into the plugin's skills, which only tell the AI to call `get_playbook`. Every client gets the same text from the server, including the Claude desktop app, which cannot load skills. `pnpm plugin:check` fails when a generated file is out of date.
+The AI's instructions live in `packages/shared/playbooks/*.md`: `setup` for a new user, `round` for a round, and `inbox` for the look through the user's email that a round offers at its end. Each names the tools to load, because a client that loads tools on demand would otherwise load them all. `pnpm plugin:build` compiles them into `packages/shared/src/playbooks.generated.ts`, which the `get_playbook` tool serves, and into the plugin's skills, which only tell the AI to call `get_playbook`. Every client gets the same text from the server, including the Claude desktop app, which cannot load skills. `pnpm plugin:check` fails when a generated file is out of date.
 
 ## Packaging
 

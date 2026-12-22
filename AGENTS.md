@@ -14,6 +14,14 @@ This file is the one instruction file for every coding agent. `CLAUDE.md` only i
 6. [apps/web/design-system/MASTER.md](apps/web/design-system/MASTER.md) before you change a screen.
 7. [test/fake-board/README.md](test/fake-board/README.md) before you change anything a round touches.
 
+## If you work for someone other than the maintainer
+
+- Never read or write `~/Shukatsu`. It holds a real person's job search. Export `SHUKATSU_HOME` to a scratch folder first.
+- Do not run `test/fake-board/ai-round.mjs`. It costs money and needs a browser the maintainer chose. Say in the pull request that it was not run.
+- Use invented people and companies in code, tests, commits and screenshots. A real posting, CV or transcript never goes into the repository.
+- "The owner" in this file is the maintainer. Ask your own user before you push or open a pull request.
+- A fresh clone has no web build and no test browser. [CONTRIBUTING.md](CONTRIBUTING.md#set-up) lists the setup commands.
+
 ## Run
 
 - `node apps/api/bin/shukatsu.js mcp` runs the stdio MCP server. Point an MCP client's command at this file, not at `pnpm`, because pnpm's banner would land on stdout.
@@ -70,7 +78,8 @@ No test, script or experiment opens Safari, Chrome or the default browser. Drive
 4. Add a migration in `apps/api/src/lib/db/migrations/` for any table change. Never edit a migration that has shipped.
 5. If you change a playbook in `packages/shared/playbooks/`, run `pnpm plugin:build`.
 6. Run the four checks, then the verification skill, then a scored fake-board round if the change touches a round.
-7. If the change replaces old behaviour, add a row to `RETIRED` in `scripts/check-retired.ts`.
+7. Update what the change makes wrong in ARCHITECTURE.md, SECURITY.md, `docs/` and the README. Delete a gap you closed from `docs/known-gaps.md`.
+8. If the change replaces old behaviour, add a row to `RETIRED` in `scripts/check-retired.ts`.
 
 ### Fix a bug
 

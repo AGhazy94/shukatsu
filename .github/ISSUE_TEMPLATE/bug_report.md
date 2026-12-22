@@ -18,6 +18,7 @@ labels: bug
 
 - Shukatsu version (for example `shukatsu@0.1.0`):
 - AI client and version (Claude Code, Codex, the Claude desktop app, other):
+- Job site, if it happened in a round:
 - Operating system and version:
 - Node version (`node --version`), unless you use the desktop extension:
 

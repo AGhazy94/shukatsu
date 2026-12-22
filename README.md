@@ -12,13 +12,14 @@ Shukatsu (就活, "job hunting") lets your own AI find jobs that fit your rules,
 - **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 28 tools.
 - **Every posting is kept.** Each application keeps the full posting text, the CV you sent and its stage history, so a posting that disappears from the job site is still in your record.
 - **Your rules come first.** Target titles, places, a pay floor, an avoid list (companies, fields, keywords), the stack you want and refuse, and how hands-off your AI may be. Rules change only when you ask in chat or edit them in the app, and every version is kept.
-- **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`, and text on a job page cannot change the answer.
+- **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`, and text on a job page cannot change the answer. Your AI is told to obey it. The click itself happens in your browser, where Shukatsu cannot stop it.
 - **A local web app.** Review applications, rules, saved answers, CVs and rounds at `http://127.0.0.1` in your browser.
 
 Say these to your AI after you install it:
 
 - "Set up my job profile from my CV."
-- "Run a shukatsu round."
+- "Run a shukatsu round, 15 applications at most."
+- "Check my email for replies to my applications."
 - "Open Shukatsu."
 
 ## Privacy at a glance
@@ -28,7 +29,7 @@ Say these to your AI after you install it:
 >
 > Shukatsu makes network calls in one case. When your AI asks it to find jobs (`find_jobs`), it reads the public job feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies you choose to watch. It never fetches LinkedIn or any other job board. Your AI reads those pages in your own browser.
 >
-> The exception is your AI provider. Whatever your AI reads, including your profile, your CV and the postings, is sent to that provider (Anthropic or OpenAI) under its own terms. Shukatsu cannot change that.
+> The exception is your AI provider. Whatever your AI reads, including your profile, your CV, the postings and any email it opens for you, is sent to that provider (Anthropic or OpenAI) under its own terms. Shukatsu cannot change that.
 
 Installing through `npx` downloads the `shukatsu` package from the npm registry. The Claude Code and Codex plugins download the marketplace from GitHub.
 
@@ -36,7 +37,7 @@ Installing through `npx` downloads the `shukatsu` package from the npm registry.
 
 - Node.js 24.15.0 or later on your `PATH`, for Claude Code, Codex and any other MCP client. The Claude desktop extension uses the app's own Node, so you install nothing else.
 - macOS. Shukatsu is tested on macOS only. The desktop extension is built for macOS only.
-- Google Chrome, if you want Shukatsu to render CVs to PDF.
+- Google Chrome, if you want Shukatsu to print CVs and cover letters to PDF.
 
 ## Install
 
@@ -51,7 +52,7 @@ claude plugin install shukatsu@shukatsu
 
 Inside a session, the same steps are `/plugin marketplace add <owner>/<repo>` and `/plugin install shukatsu@shukatsu`. Restart open sessions afterwards.
 
-You get the skills `shukatsu:setup` and `shukatsu:round` and the MCP server `plugin:shukatsu:shukatsu`.
+You get the skills `shukatsu:setup`, `shukatsu:round` and `shukatsu:inbox` and the MCP server `plugin:shukatsu:shukatsu`.
 
 To let your AI upload your CV to job forms with Claude in Chrome, the session must be allowed to read your data folder. Adding the folder alone is refused.
 
@@ -94,7 +95,8 @@ Add this server to your client's MCP configuration. Use the exact version, becau
 $ npx -y shukatsu@0.1.0 doctor
 ok   Node: v26.14.0 (needs 24.15.0 or later)
 ok   Data folder: /Users/you/Shukatsu (folder 700, database 600)
-ok   Database: schema version 4
+ok   Chrome: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome (Google Chrome 159.0.8154.113)
+ok   Database: schema version 6
 ```
 
 Then say "Set up my job profile" to your AI. It reads the setup playbook from Shukatsu and asks for your CV.
@@ -116,10 +118,9 @@ The same first run as an [MP4 (263 KB)](.github/assets/first-run.mp4).
 
 1. Set up your profile once: your CV, then the facts your CV leaves out, which your AI asks you about.
 2. Set your rules: titles, places, pay floor, avoid list and apply mode.
-3. Say "Run a shukatsu round". Your AI opens each job site you chose in your browser and reads the postings.
+3. Say "Run a shukatsu round". Your AI opens each job site you chose in your browser. It searches one place at a time and applies there before it goes on to the next.
 4. For each job it calls the gate. A `blocked` job is skipped with its reason. An `ask` comes to you in chat.
-5. It fills the form, submits, and records the application only after it sees the site's confirmation. Sign-ins, CAPTCHAs and uploads it cannot reach stay your job, and the round report counts them per site.
-
+5. It fills the form, uploads your CV and letter, submits, and records the application only after it sees the site's confirmation. Sign-ins and CAPTCHAs stay your job, and the round report counts them per site.
 6. After the report it asks whether to check your email for replies, such as interview invitations or tests. On a yes it reads your mailbox through a Gmail connector or your browser, lists what waits for you by deadline, and never replies or opens a link. You can also say "Check my email for replies to my applications" at any time.
 
 Run `npx -y shukatsu@0.1.0 open`, or say "Open Shukatsu", to review the round in the app.
@@ -152,7 +153,7 @@ To report a vulnerability, follow [SECURITY.md](SECURITY.md). It also says what 
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) to set up a checkout and run the checks. Coding agents follow [AGENTS.md](AGENTS.md). [ARCHITECTURE.md](ARCHITECTURE.md) explains how the pieces fit.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) to set up a checkout and run the checks. Coding agents follow [AGENTS.md](AGENTS.md). [ARCHITECTURE.md](ARCHITECTURE.md) explains how the pieces fit, [docs/decisions.md](docs/decisions.md) why they are that way, and [docs/known-gaps.md](docs/known-gaps.md) where help is useful.
 
 ## License
 
