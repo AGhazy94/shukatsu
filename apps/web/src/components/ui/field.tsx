@@ -25,7 +25,7 @@ export function Field({ label, name, hint, error, id, className, ...props }: Fie
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
         className={cn(
-          "h-control rounded-control border-rule-strong bg-card text-card-foreground duration-fast ease-standard placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:inset-ring-foreground border px-3 text-base transition-colors focus-visible:inset-ring focus-visible:outline-hidden motion-reduce:transition-none",
+          "h-control rounded-control border-rule-strong bg-card text-card-foreground duration-fast ease-standard placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:inset-ring-foreground min-w-0 border px-3 text-base transition-colors focus-visible:inset-ring focus-visible:outline-hidden motion-reduce:transition-none",
           error && "border-destructive",
           className,
         )}

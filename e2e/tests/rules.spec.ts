@@ -102,3 +102,32 @@ test("the user sets years asked, stacks and posting languages, each a new versio
   await expect(page.getByRole("region", { name: "Posting language" }).getByText("Arabic (ar)")).toBeVisible();
   await expect(history.getByText("Posting languages changed to ar")).toBeVisible();
 });
+
+test("the controls that add a place never cover each other", async ({ page, app }) => {
+  await launch(page, app);
+  await skipOnboarding(page);
+  await callTool(page, "save_rules", firstRulesInput(rules));
+  await goTo(page, "Rules");
+  await page.getByRole("button", { name: "Edit places and work modes" }).click();
+  const places = page.getByRole("region", { name: "Places and work modes" });
+  const controls = {
+    country: places.getByRole("textbox", { name: "Country", exact: true }),
+    hybrid: places.locator("label").filter({ has: page.getByRole("checkbox", { name: "Hybrid" }) }),
+    onSite: places.locator("label").filter({ has: page.getByRole("checkbox", { name: "On-site" }) }),
+    add: places.getByRole("button", { name: "Add place" }),
+  };
+  const boxes = await Promise.all(
+    Object.entries(controls).map(async ([name, control]) => {
+      const box = await control.boundingBox();
+      if (!box) throw new Error(`${name} is not on screen`);
+      return { name, ...box };
+    }),
+  );
+  const covered = boxes.flatMap((a, i) =>
+    boxes
+      .slice(i + 1)
+      .filter((b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height)
+      .map((b) => `${a.name} and ${b.name}`),
+  );
+  expect(covered).toEqual([]);
+});
