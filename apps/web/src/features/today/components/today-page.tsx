@@ -9,7 +9,7 @@ import { SealMark } from "@/components/ui/seal-mark";
 import { LoadingBlock } from "@/components/ui/skeleton";
 import { paths } from "@/config/paths";
 import { daysUntil, dayTime, fullDate, plural, stamp } from "@/lib/format";
-import { useApplications } from "@/lib/queries";
+import { useApplications, useRules, useSites } from "@/lib/queries";
 import { cn } from "@/utils/cn";
 import { Rounds } from "./rounds";
 import { Settle } from "./settle";
@@ -139,22 +139,69 @@ function SettledItem({ row, sent }: { row: ApplicationRow; sent: boolean }) {
   );
 }
 
+const SETUP = {
+  rules: {
+    kind: "No rules yet",
+    text: "Your AI cannot start a round until your rules say which jobs it may apply to, and how.",
+    link: "Set your rules",
+    to: paths.rules.path,
+  },
+  sites: {
+    kind: "No job sites chosen",
+    text: "Your AI has nothing to search until you choose at least one job site.",
+    link: "Choose your sites",
+    to: paths.sites.path,
+  },
+} as const;
+
+/** What setup still has to give before any round can start. */
+function useMissingSetup(): (keyof typeof SETUP)[] {
+  const rules = useRules().data;
+  const sites = useSites().data;
+  return [
+    ...(rules?.state === "not_set" ? (["rules"] as const) : []),
+    ...(sites && !sites.some(({ site }) => site.enabled) ? (["sites"] as const) : []),
+  ];
+}
+
+function SetupItem({ missing }: { missing: keyof typeof SETUP }) {
+  const { kind, text, link, to } = SETUP[missing];
+  return (
+    <Item roomy>
+      <Kind need>
+        <SealMark />
+        {kind}
+      </Kind>
+      <p>{text}</p>
+      <div>
+        <RouterLink to={to} className={buttonClass("secondary")}>
+          {link}
+        </RouterLink>
+      </div>
+    </Item>
+  );
+}
+
 function NeedsYou() {
   const applications = useApplications();
+  const missing = useMissingSetup();
   const [settled, setSettled] = useState<{ row: ApplicationRow; sent: boolean }[]>([]);
   const now = Date.now();
   const done = new Set(settled.map((s) => s.row.id));
   const needs = applications.data ? needsYou(applications.data, now).filter((need) => !done.has(need.row.id)) : [];
   return (
-    <Section title="Needs you" count={applications.data ? needs.length : undefined}>
+    <Section title="Needs you" count={applications.data ? missing.length + needs.length : undefined}>
       {applications.isPending ? (
         <LoadingBlock label="Loading what needs you" rows={2} />
       ) : applications.isError ? (
         <Alert tone="error">What needs you could not be loaded. Reload the page to try again.</Alert>
-      ) : needs.length === 0 && settled.length === 0 ? (
+      ) : missing.length + needs.length === 0 && settled.length === 0 ? (
         <p>Nothing needs you right now.</p>
       ) : (
         <List className="border-t-0">
+          {missing.map((what) => (
+            <SetupItem key={what} missing={what} />
+          ))}
           {settled.map(({ row, sent }) => (
             <SettledItem key={`settled-${row.id}`} row={row} sent={sent} />
           ))}
