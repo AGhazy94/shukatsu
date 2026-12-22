@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { Label, Mono, Note, PageHead, Sheet } from "@/components/layouts/page";
+import { Label, Mono, Note, PageHead, Section, Sheet } from "@/components/layouts/page";
+import { MissingSite, SitePicker } from "@/components/site-picker";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { CvRead } from "@/lib/cv-upload";
 import { useDataFolder } from "@/lib/queries";
 import { cn } from "@/utils/cn";
-import type { CvRead } from "../api/cv";
+import { moveToTitle } from "@/utils/move-to-title";
 import { AddCv } from "./add-cv";
 import { ConfirmSections } from "./confirm-sections";
+import { OtherCvs } from "./other-cvs";
 import { SetupAi } from "./setup-ai";
 
-const STEPS = ["Add your CV", "Confirm what we read", "Set up your AI"];
+const STEPS = ["Add your CV", "Confirm what we read", "Other CVs", "Job sites", "Set up your AI"];
 
 /** Where onboarding is; the read CV lives only in this page, so a reload starts again from step one. */
-type Stage = { step: "add" } | { step: "confirm"; read: CvRead; fileName: string } | { step: "setup" };
+type Stage =
+  | { step: "add" }
+  | { step: "confirm"; read: CvRead; fileName: string }
+  | { step: "others"; fileName: string }
+  | { step: "sites" }
+  | { step: "setup" };
 
 function Steps({ current }: { current: number }) {
   return (
@@ -49,12 +58,11 @@ function DataFolder() {
 export function OnboardingPage() {
   const [stage, setStage] = useState<Stage>({ step: "add" });
   const step = useRef(stage.step);
-  // Each step is a new page to the user: it starts at the top, and focus moves to its title so it is announced.
+  // Each step is a new page to the user.
   useEffect(() => {
     if (step.current === stage.step) return;
     step.current = stage.step;
-    window.scrollTo(0, 0);
-    document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+    moveToTitle();
   }, [stage.step]);
 
   if (stage.step === "confirm")
@@ -68,7 +76,48 @@ export function OnboardingPage() {
         </PageHead>
         <Steps current={1} />
         <Sheet>
-          <ConfirmSections read={stage.read} onNext={() => setStage({ step: "setup" })} />
+          <ConfirmSections read={stage.read} onNext={() => setStage({ step: "others", fileName: stage.fileName })} />
+        </Sheet>
+      </>
+    );
+
+  if (stage.step === "others")
+    return (
+      <>
+        <PageHead title="Do you have other CVs?">
+          <p>
+            Some people keep one for each kind of job. Add each one with the job titles it is for.{" "}
+            <Mono>{stage.fileName}</Mono> stays your default and goes to every other job.
+          </p>
+        </PageHead>
+        <Steps current={2} />
+        <Sheet>
+          <OtherCvs onNext={() => setStage({ step: "sites" })} />
+        </Sheet>
+      </>
+    );
+
+  if (stage.step === "sites")
+    return (
+      <>
+        <PageHead title="Choose your job sites">
+          <p>
+            Your AI searches only the sites you tick, in your own signed-in browser. You can change this on the Sites
+            page at any time.
+          </p>
+        </PageHead>
+        <Steps current={3} />
+        <Sheet>
+          <Section title="Job sites">
+            <SitePicker saveLabel="Save and go on" onSaved={() => setStage({ step: "setup" })}>
+              <Button variant="text" onClick={() => setStage({ step: "setup" })}>
+                Skip for now
+              </Button>
+            </SitePicker>
+          </Section>
+          <Section title="Is one missing?">
+            <MissingSite />
+          </Section>
         </Sheet>
       </>
     );
@@ -82,7 +131,7 @@ export function OnboardingPage() {
             and writes down here what it did.
           </p>
         </PageHead>
-        <Steps current={2} />
+        <Steps current={4} />
         <Sheet>
           <SetupAi />
         </Sheet>
@@ -99,7 +148,10 @@ export function OnboardingPage() {
       </PageHead>
       <Steps current={0} />
       <Sheet>
-        <AddCv onRead={(read, fileName) => setStage({ step: "confirm", read, fileName })} />
+        <AddCv
+          onRead={(read, fileName) => setStage({ step: "confirm", read, fileName })}
+          onSkip={() => setStage({ step: "sites" })}
+        />
         <DataFolder />
       </Sheet>
     </>

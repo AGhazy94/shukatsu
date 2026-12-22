@@ -1,5 +1,5 @@
 import { expect, goTo, launch, skipOnboarding } from "./app.ts";
-import { FIRST_RULES, ok, test } from "./mcp.ts";
+import { chooseSites, FIRST_RULES, ok, test } from "./mcp.ts";
 
 const guide = (overrides: object = {}) => ({
   searchUrl: "https://board.jobs.example/search?q={q}&days={days}",
@@ -32,6 +32,7 @@ test("the user reviews a researched guide with its changes, approves it, and tur
 }) => {
   await launch(page, app);
   await skipOnboarding(page);
+  await chooseSites(mcp, "linkedin", "bayt");
   const first = await mcp.call("save_site_guide", {
     site: { kind: "new", name: "Gulf Talent Board", homeUrl: "https://board.jobs.example/" },
     origin: "researched",
@@ -72,4 +73,26 @@ test("the user reviews a researched guide with its changes, approves it, and tur
   expect([...sites, ...left]).not.toContain("bayt");
   const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(width).toBeLessThanOrEqual(0);
+});
+
+test("with no site ticked the page says rounds have nothing to search, and the user ticks some right there", async ({
+  page,
+  app,
+}) => {
+  await launch(page, app);
+  await skipOnboarding(page);
+  await goTo(page, "Sites");
+  const choose = page.getByRole("region", { name: "Choose your sites" });
+  await expect(choose.getByText("Rounds have nothing to search until you tick a site.")).toBeVisible();
+  await choose.getByRole("checkbox", { name: "Wuzzuf" }).check();
+  await choose.getByRole("button", { name: "Save my sites" }).click();
+  await expect(choose).toHaveCount(0);
+  const wuzzuf = page.locator("main details").filter({ has: page.locator("summary", { hasText: "Wuzzuf" }) });
+  await expect(wuzzuf.locator("summary")).not.toContainText("off for rounds");
+  await expect(page.locator("main summary", { hasText: "off for rounds" })).toHaveCount(5);
+
+  // Turning the last one off brings the question back.
+  await wuzzuf.locator("summary").click();
+  await wuzzuf.getByRole("checkbox", { name: "Search Wuzzuf in rounds" }).uncheck();
+  await expect(choose.getByText("Rounds have nothing to search until you tick a site.")).toBeVisible();
 });

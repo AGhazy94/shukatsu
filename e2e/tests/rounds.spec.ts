@@ -1,5 +1,5 @@
 import { expect, launch, skipOnboarding } from "./app.ts";
-import { FIRST_RULES, type Mcp, ok, seen, test } from "./mcp.ts";
+import { chooseSites, FIRST_RULES, type Mcp, ok, seen, test } from "./mcp.ts";
 
 const linkedin = (id: string) => `https://www.linkedin.com/jobs/view/${id}/`;
 
@@ -14,6 +14,7 @@ test("Today shows a round in progress, then its report with the help share per s
   await skipOnboarding(page);
   await expect(page.getByRole("heading", { name: "No rounds yet" })).toBeVisible();
   await mcp.call("save_rules", FIRST_RULES);
+  await chooseSites(mcp, "linkedin", "wuzzuf");
   const round = await mcp.call("start_round", {
     sites: { kind: "only", siteIds: ["linkedin", "wuzzuf"] },
     lookBack: [

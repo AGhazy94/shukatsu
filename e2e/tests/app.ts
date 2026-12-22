@@ -64,9 +64,13 @@ export async function launch(page: Page, app: App, to?: string) {
   await expect(page.locator("main h1")).toBeVisible();
 }
 
-/** A first run opens on onboarding; this leaves it the way a person without a CV does. */
+/** A first run opens on onboarding; this leaves it the way a person without a CV who picks nothing does. */
 export async function skipOnboarding(page: Page) {
-  await page.getByRole("link", { name: "I have no CV, skip" }).click();
+  await page.getByRole("button", { name: "I have no CV, skip" }).click();
+  await expect(page.locator("main h1")).toHaveText("Choose your job sites");
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.locator("main h1")).toHaveText("Set up your AI");
+  await page.locator("main").getByRole("link", { name: "Go to Today" }).click();
   await expect(page.locator("main h1")).toHaveText("Today");
 }
 

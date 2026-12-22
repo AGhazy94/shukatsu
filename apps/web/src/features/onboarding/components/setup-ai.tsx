@@ -1,8 +1,9 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Link as RouterLink } from "react-router";
-import { Note, Section } from "@/components/layouts/page";
+import { List, Note, Section } from "@/components/layouts/page";
 import { buttonClass } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-field";
+import { Link } from "@/components/ui/link";
 import { REPOSITORY, releasesUrl } from "@/config/app";
 import { paths } from "@/config/paths";
 import { useDataFolder } from "@/lib/queries";
@@ -25,7 +26,13 @@ const CLIENTS = [
   },
 ] as const;
 
-/** Step three: connect an AI client and give it the first thing to say. */
+const PAGES = [
+  { name: "Profile", to: paths.profile.path, what: "what your AI types into forms" },
+  { name: "Rules", to: paths.rules.path, what: "which jobs it may apply to, and how" },
+  { name: "Sites", to: paths.sites.path, what: "where it searches" },
+] as const;
+
+/** The last step: connect an AI client and give it the first thing to say. */
 export function SetupAi() {
   const folder = useDataFolder().data?.path ?? "~/Shukatsu";
   return (
@@ -74,6 +81,18 @@ export function SetupAi() {
       >
         <CopyField label="First message" value="Set up Shukatsu with me" />
         <Note>Signing in, CAPTCHAs and approving sites stay with you. Your AI never types a password.</Note>
+      </Section>
+      <Section
+        title="Here or in chat"
+        hint="Set the rest on these pages or in a chat with your AI, whichever you like. You can change it at any time."
+      >
+        <List className="border-t-0">
+          {PAGES.map(({ name, to, what }) => (
+            <p key={name} className="py-3">
+              <Link to={to}>{name}</Link>: {what}
+            </p>
+          ))}
+        </List>
       </Section>
       <div>
         <RouterLink to={paths.today.path} className={buttonClass("primary")}>

@@ -2,6 +2,7 @@ import type { CvVariant, Identity, WorkHistory } from "@shukatsu/shared/domain";
 import { type FactSource, factSource } from "@shukatsu/shared/rules/cv";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { AddResume } from "@/components/add-resume";
 import { Label, List, Mono, Note, PageHead, Section, Sheet } from "@/components/layouts/page";
 import { Alert } from "@/components/ui/alert";
 import { Bdi } from "@/components/ui/bdi";
@@ -285,8 +286,8 @@ export function CvsPage() {
         ) : cvs.data.files.length === 0 && cvs.data.cvs.length === 0 ? (
           <EmptyState title="No CVs yet">
             <p>
-              Tell your AI where your résumé is, or ask it to build a CV for one of your target titles. Each one appears
-              here with the job titles it is sent for.
+              Add your résumé below, or ask your AI to build a CV for one of your target titles. Each one appears here
+              with the job titles it is sent for.
             </p>
           </EmptyState>
         ) : (
@@ -317,6 +318,18 @@ export function CvsPage() {
               </Section>
             )}
           </>
+        )}
+        {cvs.data && (
+          <Section
+            title="Add a résumé"
+            hint={
+              cvs.data.files.some((file) => file.isDefault)
+                ? "It goes to jobs with these titles. Your default stays as it is."
+                : "It goes to jobs with these titles, and to every other job, because you have no default yet."
+            }
+          >
+            <AddResume />
+          </Section>
         )}
       </Sheet>
     </>

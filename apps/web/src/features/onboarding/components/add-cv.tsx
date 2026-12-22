@@ -1,16 +1,15 @@
 import { type DragEvent, useState } from "react";
-import { Link as RouterLink } from "react-router";
 import { Mono } from "@/components/layouts/page";
 import { Alert } from "@/components/ui/alert";
-import { buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { FileButton, PDF } from "@/components/ui/file-button";
 import { LoadingBlock } from "@/components/ui/skeleton";
-import { paths } from "@/config/paths";
+import { type CvRead, useUploadCv } from "@/lib/cv-upload";
 import { cn } from "@/utils/cn";
-import { type CvRead, useReadCv } from "../api/cv";
 
 /** Step one: a PDF picked or dropped is read on this computer; a problem shows above the drop zone. */
-export function AddCv({ onRead }: { onRead: (read: CvRead, fileName: string) => void }) {
-  const read = useReadCv();
+export function AddCv({ onRead, onSkip }: { onRead: (read: CvRead, fileName: string) => void; onSkip: () => void }) {
+  const read = useUploadCv();
   const [problem, setProblem] = useState<string | null>(null);
   const [over, setOver] = useState(false);
 
@@ -18,7 +17,7 @@ export function AddCv({ onRead }: { onRead: (read: CvRead, fileName: string) => 
     if (!file) return;
     setProblem(null);
     try {
-      const outcome = await read.mutateAsync(file);
+      const outcome = await read.mutateAsync({ file });
       if (outcome.ok) onRead(outcome.read, outcome.fileName);
       else setProblem(outcome.problem);
     } catch {
@@ -36,7 +35,7 @@ export function AddCv({ onRead }: { onRead: (read: CvRead, fileName: string) => 
     return (
       <div className="grid gap-3">
         <p>
-          Reading <Mono>{read.variables?.name}</Mono> on this computer.
+          Reading <Mono>{read.variables?.file.name}</Mono> on this computer.
         </p>
         <LoadingBlock label="Reading your CV" rows={3} />
       </div>
@@ -68,26 +67,12 @@ export function AddCv({ onRead }: { onRead: (read: CvRead, fileName: string) => 
         </h2>
         <p className="text-muted-foreground">One PDF. It is copied into your data folder and read locally.</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <label
-            className={buttonClass(
-              "primary",
-              "has-focus-visible:outline-ring has-focus-visible:outline-2 has-focus-visible:outline-offset-2",
-            )}
-          >
+          <FileButton accept={PDF} onPick={take}>
             Choose a PDF
-            <input
-              type="file"
-              accept="application/pdf,.pdf"
-              className="sr-only"
-              onChange={(event) => {
-                take(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          <RouterLink to={paths.today.path} className={buttonClass("text", "-ml-2")}>
+          </FileButton>
+          <Button variant="text" className="-ml-2" onClick={onSkip}>
             I have no CV, skip
-          </RouterLink>
+          </Button>
         </div>
       </section>
     </div>

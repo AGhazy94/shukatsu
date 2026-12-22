@@ -4,18 +4,20 @@ import { andList, describeGuideChange, HELP_LABELS } from "@shukatsu/shared/rule
 import { type ReactNode, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Label, List, Mono, Note, PageHead, Section, Sheet } from "@/components/layouts/page";
+import { MissingSite, SitePicker } from "@/components/site-picker";
 import { Alert } from "@/components/ui/alert";
 import { Bdi } from "@/components/ui/bdi";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
-import { CopyField } from "@/components/ui/copy-field";
 import { Disclosure } from "@/components/ui/disclosure";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SealMark } from "@/components/ui/seal-mark";
 import { LoadingBlock } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast";
 import { calendarDay, shortDate, stamp } from "@/lib/format";
 import { useSites } from "@/lib/queries";
 import { cn } from "@/utils/cn";
+import { moveToTitle } from "@/utils/move-to-title";
 import { scrollOnMount } from "@/utils/scroll-on-mount";
 import { useApproveGuide, useSetSiteEnabled } from "../api/sites";
 
@@ -310,6 +312,7 @@ export function SitesPage() {
   const sites = useSites();
   const [params] = useSearchParams();
   const focusedId = params.get("site");
+  const noneOn = Boolean(sites.data?.length) && !sites.data?.some(({ site }) => site.enabled);
   const waiting = sites.data?.filter((view) => guideStatus(view).need).length ?? 0;
   return (
     <>
@@ -320,6 +323,21 @@ export function SitesPage() {
         </p>
       </PageHead>
       <Sheet>
+        {noneOn && (
+          <Section title="Choose your sites">
+            <p className="max-w-measure">
+              <SealMark />
+              Rounds have nothing to search until you tick a site.
+            </p>
+            <SitePicker
+              saveLabel="Save my sites"
+              onSaved={() => {
+                toast("Your sites are saved.");
+                requestAnimationFrame(moveToTitle);
+              }}
+            />
+          </Section>
+        )}
         <Section
           title="Your sites"
           count={sites.data?.length}
@@ -349,11 +367,7 @@ export function SitesPage() {
           )}
         </Section>
         <Section title="Add a site">
-          <p>
-            Your AI reads the site's help pages and forum posts, tests one search, and writes a guide. You review the
-            guide here before its first round.
-          </p>
-          <CopyField value="Add this job site to Shukatsu: https://" label="Say this to your AI, with the address" />
+          <MissingSite />
         </Section>
       </Sheet>
     </>

@@ -9,11 +9,12 @@ import { ChipInput } from "@/components/ui/chip-input";
 import { Field } from "@/components/ui/field";
 import { LoadingBlock } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { type CvRead, useConfirmSection, useOnboardingProfile } from "../api/cv";
+import type { CvRead } from "@/lib/cv-upload";
+import { useConfirmSection, useOnboardingProfile } from "../api/cv";
 
 const TEXT_SECTIONS = ["experience", "projects", "education", "achievements", "other"] as const;
 
-const GAP_LABELS: Record<ProfileSection | RulesSection | "sites", string> = {
+const GAP_LABELS: Record<ProfileSection | RulesSection, string> = {
   identity: "Your contact details",
   workHistory: "Each job, project and degree, with its dates",
   skills: "Years of experience per skill",
@@ -29,7 +30,6 @@ const GAP_LABELS: Record<ProfileSection | RulesSection | "sites", string> = {
   languages: "Languages you can work in",
   writing: "Whether your AI may write cover letters",
   applyMode: "Whether your AI submits when every rule matches, or asks first",
-  sites: "The job sites to search",
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -261,7 +261,10 @@ export function ConfirmSections({ read, onNext }: { read: CvRead; onNext: () => 
   const confirmed = (section: "identity" | "skills") => profile.data[section].review.state === "confirmed";
   const done = Number(confirmed("identity")) + Number(confirmed("skills"));
   const next = confirmed("identity") ? (confirmed("skills") ? null : "skills") : "identity";
-  const gaps = [...new Set(profile.data.gaps.map((g) => g.section))].filter((s) => s !== "identity" && s !== "skills");
+  // The sites have their own step next.
+  const gaps = [...new Set(profile.data.gaps.map((g) => g.section))]
+    .filter((s) => s !== "sites")
+    .filter((s) => s !== "identity" && s !== "skills");
 
   return (
     <>
@@ -303,8 +306,8 @@ export function ConfirmSections({ read, onNext }: { read: CvRead; onNext: () => 
       )}
       {gaps.length > 0 && (
         <Section
-          title="Your AI will ask you about these"
-          hint="The CV does not say, so they become short questions in your first chat."
+          title="Still to answer"
+          hint="The CV does not say. Your AI asks you about these in your first chat, or you fill them in on the Profile and Rules pages."
         >
           <ul className="grid gap-3">
             {gaps.map((section) => (
@@ -318,7 +321,7 @@ export function ConfirmSections({ read, onNext }: { read: CvRead; onNext: () => 
           <span className="font-mono">{done}</span> of <span className="font-mono">2</span> confirmed
         </Note>
         <Button variant={next ? "secondary" : "primary"} onClick={onNext}>
-          Next: set up your AI
+          Next: other CVs
         </Button>
       </div>
     </>

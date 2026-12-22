@@ -103,3 +103,6 @@ export function ok(outcome: Outcome) {
   if (!outcome.result) throw new Error(`expected a result, got ${JSON.stringify(outcome)}`);
   return outcome.result;
 }
+
+/** Turns on exactly these sites, as the AI does once the user picked them. */
+export const chooseSites = async (mcp: Mcp, ...siteIds: string[]) => ok(await mcp.call("save_sites", { siteIds }));

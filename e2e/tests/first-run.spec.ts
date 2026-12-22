@@ -1,4 +1,4 @@
-import { expect, launch, test } from "./app.ts";
+import { expect, launch, skipOnboarding, test } from "./app.ts";
 
 test("a first run opens on onboarding, swaps the key out of the address bar, and can skip to Today", async ({
   page,
@@ -11,8 +11,7 @@ test("a first run opens on onboarding, swaps the key out of the address bar, and
   expect(page.url()).not.toContain(app.key);
   expect(await page.content()).not.toContain(app.key);
 
-  await page.getByRole("link", { name: "I have no CV, skip" }).click();
-  await expect(page.locator("main h1")).toHaveText("Today");
+  await skipOnboarding(page);
   await expect(page.getByRole("heading", { name: "No rounds yet" })).toBeVisible();
 
   // sessionStorage keeps the key through a reload, with no key in the address.

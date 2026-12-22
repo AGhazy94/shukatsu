@@ -233,11 +233,11 @@ test("Settings: arrows choose the theme; the delete dialog traps focus and retur
   expect((await focused(page)).name).toBe("Delete everything");
 });
 
-test("CVs, onboarding and not found: every stop has a ring, and the not-found page leads home by keyboard", async ({
+test("Profile, first rules, CVs, onboarding and not found: every stop has a ring, and the not-found page leads home by keyboard", async ({
   page,
   app,
 }) => {
-  for (const path of ["/cvs", "/onboarding"]) {
+  for (const path of ["/profile", "/rules", "/cvs", "/onboarding"]) {
     await open(page, app, path);
     await walk(page);
   }
