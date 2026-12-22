@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { resumeForTitle } from "./resume";
+
+const cv = (id: string, titles: string[], isDefault = false) => ({ id, titles, isDefault });
+const front = cv("front", ["Frontend", "React", "UI Engineer"], true);
+const full = cv("full", ["Full Stack", "Software Engineer"]);
+const ai = cv("ai", ["AI", "LLM"]);
+const fde = cv("fde", ["Forward Deployed"]);
+const all = [front, full, ai, fde];
+const pick = (title: string, cvs = all) => {
+  const r = resumeForTitle(title, cvs);
+  return r && [r.cv.id, r.because];
+};
+
+describe("the résumé for a job title", () => {
+  it.each([
+    ["AI Engineer", "ai", "AI"],
+    ["AI Automation Specialist, Riyadh", "ai", "AI"],
+    ["Senior Front-End Developer (React/Node)", "front", "Frontend"],
+    ["Senior Software Engineer", "full", "Software Engineer"],
+  ])("%s goes with the file linked to it", (title, id, word) => {
+    expect(pick(title)).toEqual([id, { kind: "title", words: word }]);
+  });
+
+  it("takes the longest link in the title, then the first", () => {
+    expect(pick("Full Stack AI Engineer")?.[0]).toBe("full");
+    expect(pick("AI Forward Deployed Engineer")?.[0]).toBe("fde");
+    expect(pick("React / AI Engineer")?.[0]).toBe("front");
+  });
+
+  it("reads the brackets only when nothing outside them is linked", () => {
+    expect(pick("Specialist (LLM)")).toEqual(["ai", { kind: "title", words: "LLM" }]);
+    expect(pick("Frontend Engineer (AI team)")?.[0]).toBe("front");
+  });
+
+  it("matches whole words only", () => {
+    expect(pick("Maintenance Engineer", [ai, front])).toEqual(["front", { kind: "default" }]);
+  });
+
+  it("falls back to the default, and to nothing when there is none", () => {
+    expect(pick("Data Analyst")).toEqual(["front", { kind: "default" }]);
+    expect(pick("Data Analyst", [ai])).toBeNull();
+    expect(pick("AI Engineer", [])).toBeNull();
+  });
+
+  it("does not depend on the order of the files when the links differ", () => {
+    for (const title of ["Full Stack AI Engineer", "AI Forward Deployed Engineer", "Frontend Engineer (AI)"])
+      expect(pick(title, [...all].reverse())).toEqual(pick(title));
+  });
+});

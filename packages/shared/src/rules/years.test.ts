@@ -39,6 +39,20 @@ describe("yearsAsked", () => {
     expect(yearsAsked(text)).toEqual([]);
   });
 
+  it("names the level a years ask belongs to, when the posting hires at more than one", () => {
+    const levels =
+      "Full-Stack Developer (Mid-level): 3–6 years. Owns modules.\nSenior Full-Stack Developer: 6+ years. Leads.";
+    expect(yearsAsked(levels)).toEqual([
+      { asked: 3, hedged: false, level: "mid" },
+      { asked: 6, hedged: false, level: "senior" },
+    ]);
+    expect(yearsAsked("Senior Frontend Developer: 8+ years")).toEqual([clear(8)]);
+    expect(yearsAsked("Junior and senior people welcome.\n2+ years with React\n6+ years overall")).toEqual([
+      clear(2),
+      clear(6),
+    ]);
+  });
+
   it("marks a hedged ask and reads every ask in a posting", () => {
     expect(yearsAsked("8+ years preferred")).toEqual([{ asked: 8, hedged: true }]);
     expect(yearsAsked("2+ years with React.\n6+ years of experience overall")).toEqual([clear(2), clear(6)]);

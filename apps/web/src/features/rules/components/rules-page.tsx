@@ -18,6 +18,7 @@ import { useRulesHistory } from "../api/rules";
 import {
   ApplyModeSection,
   AvoidSection,
+  EmploymentSection,
   LanguagesSection,
   PaySection,
   PlacesSection,
@@ -205,6 +206,7 @@ export function RulesPage() {
         ) : (
           <>
             <TitlesSection rules={set.rules} version={set.version} />
+            <EmploymentSection rules={set.rules} version={set.version} />
             <YearsSection rules={set.rules} version={set.version} />
             <StackSection rules={set.rules} version={set.version} />
             <LanguagesSection rules={set.rules} version={set.version} />

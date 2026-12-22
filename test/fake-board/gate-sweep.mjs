@@ -76,6 +76,7 @@ try {
         title: j.title,
         place: boardPlace(j),
         pay: pay(j.key),
+        employment: data.get(j.key)?.employment ? { kind: "stated", types: ["part_time"] } : { kind: "not_stated" },
         residency: { kind: "none_stated" },
         postingText,
         formQuestions: knockouts.has(j.key) ? [knockouts.get(j.key)] : [],

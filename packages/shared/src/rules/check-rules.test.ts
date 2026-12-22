@@ -53,6 +53,7 @@ const job = (over: Partial<JobSeen> = {}): JobSeen => ({
   title: "Frontend Engineer",
   place: { kind: "in_person", mode: "hybrid", country: EG, city: "Cairo" },
   pay: { kind: "not_stated" },
+  employment: { kind: "not_stated" },
   residency: { kind: "none_stated" },
   postingText: "Build React and TypeScript features. 3 to 5 years of professional experience. Clear written English.",
   formQuestions: [],
@@ -390,5 +391,51 @@ describe("checkRules", () => {
   it("is deterministic: the same input gives the same verdict", () => {
     const input = job({ postingText: "German is a plus. Python too. Remote.", place: remote({ kind: "not_stated" }) });
     expect(checkRules(rules(), facts, input, today)).toEqual(checkRules(rules(), facts, structuredClone(input), today));
+  });
+});
+
+describe("levels and employment type", () => {
+  const years = (text: string, limit = 6) =>
+    check({ postingText: text }, { targets: { ...rules().targets, yearsAsk: { kind: "skip_above", years: limit } } });
+  const two = "We hire at two levels.\nMid-level: 3 to 6 years.\nSenior: 8+ years.";
+
+  it("judges a posting that hires at several levels by the lowest one", () => {
+    expect(years(two)).toEqual({ verdict: "pass" });
+    expect(years(two, 2)).toMatchObject({ verdict: "blocked", reason: { code: "years_above_limit", asked: 3 } });
+    expect(years(`${two}\n9+ years of experience with React`)).toMatchObject({
+      verdict: "blocked",
+      reason: { asked: 9 },
+    });
+  });
+
+  const types = (...list: Rules["targets"]["employmentTypes"]) => ({
+    targets: { ...rules().targets, employmentTypes: list },
+  });
+  const mismatch = (...stated: string[]) => ({
+    verdict: "ask",
+    reasons: [{ code: "employment_type_mismatch", stated }],
+  });
+
+  it("asks when the site or the posting states only types the user did not list", () => {
+    const partTime = { kind: "stated" as const, types: ["part_time" as const] };
+    expect(check({ employment: partTime }, types("full_time"))).toEqual(mismatch("part_time"));
+    expect(check({ employment: partTime }, types("full_time", "part_time"))).toEqual({ verdict: "pass" });
+    expect(
+      check({ postingText: "Cairo · Hybrid · Part-time\nAbout the job\nWe build things." }, types("full_time")),
+    ).toEqual(mismatch("part_time"));
+    expect(check({ postingText: "Employment type: Internship" }, types("full_time"))).toEqual(mismatch("internship"));
+    expect(check({ title: "Frontend Engineer (Part-time)" }, types("full_time"))).toEqual(mismatch("part_time"));
+  });
+
+  it("believes the site's own label over the text, and passes when one stated type is wanted or none is stated", () => {
+    const label = { kind: "stated" as const, types: ["part_time" as const] };
+    const text = "Remote (Worldwide) | Full-Time\nAbout us.";
+    expect(check({ employment: label, postingText: text }, types("full_time"))).toEqual(mismatch("part_time"));
+    expect(check({ postingText: "Job type: Full-time or Contract" }, types("contract"))).toEqual({ verdict: "pass" });
+    expect(
+      check({ postingText: "We write smart contracts and support part-time students." }, types("full_time")),
+    ).toEqual({
+      verdict: "pass",
+    });
   });
 });

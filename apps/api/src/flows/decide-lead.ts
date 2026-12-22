@@ -36,6 +36,7 @@ export function decideLead(
       title: lead.title,
       place: lead.place,
       pay: lead.pay,
+      employment: { kind: "not_stated" },
       residency: { kind: "none_stated" },
       postingText,
       formQuestions: [],

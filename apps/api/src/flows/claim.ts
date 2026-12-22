@@ -21,6 +21,7 @@ import {
   insertClaim,
   keptFirst,
 } from "@/modules/applications/applications.service";
+import { resumeForJob } from "@/modules/cv/cv.service";
 import { claimRoundLeftover, moveLeads } from "@/modules/leads/leads.service";
 import { readProfile, readRules } from "@/modules/profile/profile.service";
 import { findRound, findRoundSite } from "@/modules/rounds/rounds.service";
@@ -193,6 +194,7 @@ export function claimApplication(
           rulesVersion,
           beforeSubmit: current.rules.applyMode === "submit_when_rules_match" ? "submit" : "ask_user",
           tookOverSavedJob: claim.tookOver,
+          resume: resumeForJob(w, folder, job.title),
           siteJobIds: claim.siteJobIds,
         },
       };

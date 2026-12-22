@@ -6,6 +6,8 @@ import {
   type CountryCode,
   type CurrencyCode,
   DEFAULT_APPLY_MODE,
+  EMPLOYMENT_TYPES,
+  type EmploymentType,
   type IsoDate,
   type LanguageCode,
   type PayFloor,
@@ -862,6 +864,55 @@ export function YearsSection({ rules, version }: Props) {
           same(next, yearsAsk) ? [] : [{ change: "set_targets", value: { ...rules.targets, yearsAsk: next } }],
         );
       }}
+    />
+  );
+}
+
+const TYPE_LABELS: Record<EmploymentType, string> = {
+  full_time: "Full-time",
+  part_time: "Part-time",
+  contract: "Contract",
+  freelance: "Freelance",
+  temporary: "Temporary",
+  internship: "Internship",
+};
+
+export function EmploymentSection({ rules, version }: Props) {
+  const editor = useRuleEditor(version);
+  const types = rules.targets.employmentTypes;
+  const [draft, setDraft] = useState<EmploymentType[]>([]);
+  return (
+    <RuleSection
+      title="Job types"
+      hint="Your AI asks you about a posting that is only of other types."
+      editor={editor}
+      onStart={() => setDraft([...types])}
+      view={<Chips values={types.map((type) => TYPE_LABELS[type])} label="Job types" empty="None." />}
+      edit={
+        <fieldset className="grid gap-1">
+          <legend className="mb-1 font-semibold">Types you want</legend>
+          {EMPLOYMENT_TYPES.map((type) => (
+            <Choice
+              key={type}
+              type="checkbox"
+              label={TYPE_LABELS[type]}
+              checked={draft.includes(type)}
+              onChange={(event) =>
+                setDraft(EMPLOYMENT_TYPES.filter((t) => (t === type ? event.target.checked : draft.includes(t))))
+              }
+            />
+          ))}
+        </fieldset>
+      }
+      onSave={() =>
+        draft.length
+          ? editor.commit(
+              same(draft, types)
+                ? []
+                : [{ change: "set_targets", value: { ...rules.targets, employmentTypes: draft } }],
+            )
+          : editor.refuse("Choose at least one job type.")
+      }
     />
   );
 }

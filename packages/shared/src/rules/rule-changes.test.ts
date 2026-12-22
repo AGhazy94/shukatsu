@@ -457,6 +457,7 @@ describe("classifyRuleChange against the gate, generated", () => {
             urls: ["https://jobs.example.com/1" as JobSeen["urls"][number]],
             employer: { kind: "named", name: "Acme" },
             title: "Frontend Engineer",
+            employment: { kind: "not_stated" },
             residency: { kind: "none_stated" },
             postingText: "We build things with React.",
             formQuestions: [],

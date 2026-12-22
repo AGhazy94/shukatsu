@@ -97,6 +97,50 @@ describe("claim_application", () => {
     expect([...detail.urls].sort()).toEqual([LINKEDIN.pane, LINKEDIN.view].sort());
   });
 
+  it("names the résumé linked to the job's title, else the default, with the file to send", async () => {
+    const pdf = (name: string) => join(import.meta.dirname, "../../test/fixtures/cv", name);
+    const keep = async (file: string, label: string, titles: string[], makeDefault: boolean) => {
+      const input = { path: pdf(file) as never, keep: { kind: "as_resume_file" as const, label, makeDefault, titles } };
+      const { stored } = ok(await h.ai.read_cv(input));
+      if (stored.kind !== "kept") throw new Error("not kept");
+      return stored.resumeFile;
+    };
+    const ai = { name: "AI Engineer", wordings: [], searchAlone: true };
+    const targets = { ...rules.targets, titles: [...rules.targets.titles, ai] };
+    const changes = [{ change: "set_targets" as const, value: targets }];
+    ok(await h.ai.save_rules({ base: { kind: "version", version: 1 as never }, changes, userSaid: "AI roles too." }));
+    const roundId = await round(linkedin);
+    const claimed = async (n: number, title: string) => {
+      const url = `https://www.linkedin.com/jobs/view/40000001${n}/`;
+      const r = ok(await claim(roundId, linkedin, [url], { job: job([url], `Company ${n}`, title) }));
+      if (r.kind !== "claimed") throw new Error(JSON.stringify(r));
+      return r.resume;
+    };
+    expect(await claimed(10, "Frontend Engineer")).toBeNull();
+    const main = await keep("one-column.pdf", "Main", [], true);
+    const react = await keep("two-column.pdf", "React", ["Frontend"], false);
+    expect(await claimed(11, "Senior Frontend Engineer")).toEqual({
+      cv: { kind: "resume_file", id: react.id },
+      name: react.originalName,
+      path: react.path,
+      because: { kind: "title", words: "Frontend" },
+    });
+    ok(
+      await h.ai.read_cv({
+        path: react.path,
+        keep: { kind: "as_resume_file", label: "React", makeDefault: false, titles: ["AI"] },
+      }),
+    );
+    expect(await claimed(13, "AI Engineer")).toMatchObject({
+      cv: { kind: "resume_file", id: react.id },
+      because: { kind: "title", words: "AI" },
+    });
+    expect(await claimed(12, "Frontend Engineer")).toMatchObject({
+      cv: { kind: "resume_file", id: main.id },
+      because: { kind: "default" },
+    });
+  });
+
   it("blocks the same job under another URL form: unconfirmed while submitting, applied once settled", async () => {
     const roundId = await round(linkedin);
     const first = ok(await claim(roundId, linkedin, [LINKEDIN.view]));

@@ -289,7 +289,7 @@ async function main() {
 
     // The CVs the user gave in onboarding, one per target title; the first is the default.
     const kept = before.parts.find((x) => x.part === "resumeFiles").resumeFiles;
-    for (const [n, { label, names }] of p.resumes.entries()) {
+    for (const [n, { label, names, links }] of p.resumes.entries()) {
       const cvPath = fileURLToPath(new URL(names[0], import.meta.url));
       const cvHash = createHash("sha256").update(readFileSync(cvPath)).digest("hex");
       if (kept.some((f) => f.sha256 === cvHash && f.isDefault === (n === 0))) {
@@ -298,7 +298,10 @@ async function main() {
       }
       const read = ok(
         "read_cv",
-        await mcp.call("read_cv", { path: cvPath, keep: { kind: "as_resume_file", label, makeDefault: n === 0 } }),
+        await mcp.call("read_cv", {
+          path: cvPath,
+          keep: { kind: "as_resume_file", label, makeDefault: n === 0, titles: links },
+        }),
       );
       done.push(`résumé ${label}: kept ${read.stored.resumeFile.path}`);
     }

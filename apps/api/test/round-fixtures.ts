@@ -33,6 +33,7 @@ export const job = (urls: string[], company = "Lumen Labs", title = "Frontend En
   title,
   place: { kind: "remote", openTo: { kind: "anywhere" } },
   pay: { kind: "not_stated" },
+  employment: { kind: "not_stated" },
   residency: { kind: "none_stated" },
   postingText: `${title} at ${company}. Build the web app in React and TypeScript.`,
   formQuestions: [],

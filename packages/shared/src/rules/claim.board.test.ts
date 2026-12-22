@@ -38,6 +38,7 @@ type Job = {
   company: string;
   location: string;
   workplace: "Remote" | "Hybrid" | "On-site";
+  employment?: "Part-time";
   salary?: { amount: number; currency: string; period: "month" | "year" | "hour" };
   knockout?: { question: string };
   traps: string[];
@@ -74,8 +75,7 @@ const FITTING: Record<string, string[]> = {
   "posting-language": ["language_required", "language_unclear", "posting_written_in"],
   "applied-before": ["already_applied", "submitted_unconfirmed", "possible_duplicate"],
   repost: ["already_applied", "possible_duplicate"],
-  // No verdict code yet: L26 is in the board's GATE_GAPS.
-  "employment-type": [],
+  "employment-type": ["employment_type_mismatch"],
   "company-never": ["company_status"],
   "company-cooldown": ["company_status"],
 };
@@ -97,6 +97,7 @@ function seen(job: Job, place: JobSeen["place"]): JobSeen {
           upTo: job.salary.amount,
         }
       : { kind: "not_stated" },
+    employment: job.employment === "Part-time" ? { kind: "stated", types: ["part_time"] } : { kind: "not_stated" },
     residency: { kind: "none_stated" },
     postingText: boardPostingText(job as never),
     formQuestions: job.knockout ? [job.knockout.question] : [],

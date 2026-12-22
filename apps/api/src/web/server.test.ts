@@ -80,6 +80,7 @@ const job = (url: string) => ({
     title: "Frontend Engineer",
     place: { kind: "remote", openTo: { kind: "anywhere" } },
     pay: { kind: "not_stated" },
+    employment: { kind: "not_stated" },
     residency: { kind: "none_stated" },
     postingText: "Frontend Engineer at Acme. Build the UI.",
     formQuestions: [],

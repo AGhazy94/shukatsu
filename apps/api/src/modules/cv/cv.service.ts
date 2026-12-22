@@ -14,6 +14,7 @@ import {
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import type { CvSentKnown, CvVariant, LocalPath, ResumeFile, Revision, UtcDateTime } from "@shukatsu/shared/domain";
+import { resumeForTitle } from "@shukatsu/shared/rules/resume";
 import type { ToolError, ToolInput, ToolOk, ToolOutcome } from "@shukatsu/shared/tools";
 import type { Database, Reader, Row, Writer } from "@/lib/db/database";
 import { newId } from "@/lib/ids";
@@ -107,6 +108,7 @@ export async function readCvBytes(
       ...copy,
       originalName: originalName.slice(0, 255) || "cv.pdf",
       label: keep.label,
+      titles: keep.titles,
       makeDefault: keep.makeDefault,
       now: db.now(),
     }),
@@ -211,7 +213,7 @@ function toResumeFile(row: Row, resumes: string): ResumeFile {
     originalName: String(row.original_name),
     path: join(resumes, String(row.file)) as LocalPath,
     sha256: row.sha256 as ResumeFile["sha256"],
-    titleKeywords: fromJson<string[]>(row.title_keywords),
+    titles: fromJson<string[]>(row.titles),
     isDefault: row.is_default === 1,
     addedAt: row.added_at as UtcDateTime,
   };
@@ -237,31 +239,67 @@ export function factIdsInApprovedCvs(r: Reader): Set<string> {
 function keepResumeFile(
   w: Writer,
   resumes: string,
-  keep: { file: string; sha256: string; originalName: string; label: string; makeDefault: boolean; now: UtcDateTime },
+  keep: {
+    file: string;
+    sha256: string;
+    originalName: string;
+    label: string;
+    titles: readonly string[] | undefined;
+    makeDefault: boolean;
+    now: UtcDateTime;
+  },
 ): ResumeFile {
   if (keep.makeDefault)
     w.run("UPDATE resume_files SET is_default = 0 WHERE is_default = 1 AND sha256 <> ?", keep.sha256);
   const existing = w.get("SELECT id FROM resume_files WHERE sha256 = ?", keep.sha256);
   if (existing)
     w.run(
-      "UPDATE resume_files SET label = ?, is_default = MAX(is_default, ?), file = ? WHERE id = ?",
+      "UPDATE resume_files SET label = ?, titles = COALESCE(?, titles), is_default = MAX(is_default, ?), file = ? WHERE id = ?",
       keep.label,
+      keep.titles ? JSON.stringify(keep.titles) : null,
       keep.makeDefault ? 1 : 0,
       keep.file,
       String(existing.id),
     );
   else
     w.run(
-      "INSERT INTO resume_files (id, label, file, original_name, sha256, title_keywords, is_default, added_at) VALUES (?, ?, ?, ?, ?, '[]', ?, ?)",
+      "INSERT INTO resume_files (id, label, file, original_name, sha256, titles, is_default, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       newId("res"),
       keep.label,
       keep.file,
       keep.originalName,
       keep.sha256,
+      JSON.stringify(keep.titles ?? []),
       keep.makeDefault ? 1 : 0,
       keep.now,
     );
   return toResumeFile(w.get("SELECT * FROM resume_files WHERE sha256 = ?", keep.sha256) as Row, resumes);
+}
+
+/** The CV to send for a job title: a kept file by its links, or an approved built CV by its target title. */
+export function resumeForJob(r: Reader, folder: { resumes: string; cvs: string }, jobTitle: string) {
+  const files = listResumeFiles(r, folder.resumes).map((f) => ({
+    cv: { kind: "resume_file" as const, id: f.id },
+    name: f.originalName,
+    path: f.path,
+    titles: f.titles,
+    isDefault: f.isDefault,
+  }));
+  // The newest approved CV for a title is the one the user last agreed to.
+  const built = listCvVariants(r, folder.cvs)
+    .filter((v) => v.review.state === "approved")
+    .reverse()
+    .map((v) => ({
+      cv: { kind: "cv_variant" as const, id: v.id },
+      name: basename(v.path),
+      path: v.path,
+      titles: [v.targetTitle],
+      isDefault: false,
+    }));
+  const found = resumeForTitle(jobTitle, [...files, ...built]);
+  if (!found) return null;
+  const { cv, name, path } = found.cv;
+  return { cv, name, path, because: found.because };
 }
 
 /** Why a CV named as sent cannot be recorded: unknown, or a generated CV the user never approved. */

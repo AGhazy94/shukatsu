@@ -8,7 +8,8 @@ The three rules sections L4's gate screens with, each an Edit that writes one ne
 - `years-asked`: "Skip it when it asks for over a number of years" with no number says "Enter a whole number of years from 1 to 40."; 8 saves version 2, "Skip a posting that asks for over 8 years.", history "Jobs asking for over 8 years: skip"; stored `{"kind":"skip_above","years":8}`.
 - `stack`: wanted React, refused PHP saves version 3; history "“React” added to wanted stacks", "“PHP” added to refused stacks".
 - `remote-places`: "Only when open to these countries" with none says "Add at least one country a remote job must be open to."; "From anywhere" with Latin America and Portugal under "Where to look for remote jobs" saves version 4; history "Remote jobs now looked for in Latin America, Portugal".
-- `posting-language`: "Only these languages" with none says "Add at least one language, or choose any language."; "Arabic" (a name) and "en" (a code) save version 5 shown as "Arabic (ar)"; history "Posting languages changed to ar, en".
+- `job-types`: no type ticked says "Choose at least one job type."; Contract and Part-time save version 5.
+- `posting-language`: "Only these languages" with none says "Add at least one language, or choose any language."; "Arabic" (a name) and "en" (a code) save version 6 shown as "Arabic (ar)"; history "Posting languages changed to ar, en".
 
 ## How to get to it (user POV)
 

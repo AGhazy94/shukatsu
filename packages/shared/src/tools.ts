@@ -376,6 +376,8 @@ export const read_cv = tool({
         kind: z.literal("as_resume_file"),
         label: z.string().trim().min(1).max(60),
         makeDefault: z.boolean(),
+        /** The target titles, or words in a job title ("AI", "Full Stack"), this file is for; claim_application then names it for those jobs. Left out: the links the file already has. Read a kept file again by its own path to change them. */
+        titles: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
       }),
     ]),
   }),
@@ -544,6 +546,18 @@ export const claim_application = tool({
       beforeSubmit: z.enum(["submit", "ask_user"]),
       /** True when a job saved earlier was taken over instead of a new row being made. */
       tookOverSavedJob: z.boolean(),
+      /** The CV to send: the one linked to words in the job's title, else the default file. On a site that keeps the user's CVs, pick the one called `name`; elsewhere upload `path`. Null: no CV is kept. */
+      resume: z
+        .object({
+          cv: CvSentKnownSchema,
+          name: z.string(),
+          path: LocalPathSchema,
+          because: z.discriminatedUnion("kind", [
+            z.object({ kind: z.literal("title"), words: z.string() }),
+            z.object({ kind: z.literal("default") }),
+          ]),
+        })
+        .nullable(),
       siteJobIds: z.array(z.object({ siteId: SiteIdSchema, siteJobId: SiteJobIdSchema })),
     }),
     ok("blocked", { screeningId: ScreeningIdSchema, reason: BlockReasonSchema, rulesVersion: RulesVersionSchema }),

@@ -1392,6 +1392,18 @@ const FEATURES = {
       await expect(history.getByText("Remote jobs now looked for in Latin America, Portugal")).toBeVisible();
       check("remote places stored", JSON.stringify(latest().places.remoteSearchIn) === '["Latin America","Portugal"]', JSON.stringify(latest().places));
     });
+    await step("job-types", async () => {
+      await page.getByRole("button", { name: "Edit job types" }).click();
+      const section = page.getByRole("region", { name: "Job types" });
+      await section.getByLabel("Full-time").uncheck();
+      await page.getByRole("button", { name: "Save job types" }).click();
+      await expect(section.getByText("Choose at least one job type.")).toBeVisible();
+      await section.getByLabel("Contract").check();
+      await section.getByLabel("Part-time").check();
+      await page.getByRole("button", { name: "Save job types" }).click();
+      await expect(page.getByText("Saved as rules version 5.")).toBeVisible();
+      check("job types stored", latest().targets.employmentTypes.join() === "part_time,contract", latest().targets.employmentTypes.join());
+    });
     await step("posting-language", async () => {
       await page.getByRole("button", { name: "Edit posting language" }).click();
       await page.getByLabel("Only these languages").check();
@@ -1403,7 +1415,7 @@ const FEATURES = {
       await box.fill("en");
       await box.press("Enter");
       await page.getByRole("button", { name: "Save posting language" }).click();
-      await expect(page.getByText("Saved as rules version 5.")).toBeVisible();
+      await expect(page.getByText("Saved as rules version 6.")).toBeVisible();
       await expect(page.getByRole("region", { name: "Posting language" }).getByText("Arabic (ar)")).toBeVisible();
       await expect(history.getByText("Posting languages changed to ar, en")).toBeVisible();
       check("languages stored", JSON.stringify(latest().languages) === '{"kind":"only","languages":["ar","en"]}', JSON.stringify(latest().languages));

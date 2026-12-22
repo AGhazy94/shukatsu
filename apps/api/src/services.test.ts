@@ -67,6 +67,7 @@ const job = (url: string, company = "Acme", title = "Frontend Engineer"): ToolIn
   title,
   place: { kind: "remote", openTo: { kind: "anywhere" } },
   pay: { kind: "not_stated" },
+  employment: { kind: "not_stated" },
   residency: { kind: "none_stated" },
   postingText: `${title} at ${company}. Build the UI.`,
   formQuestions: [],

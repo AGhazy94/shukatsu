@@ -24,6 +24,7 @@ import type {
   WorkMode,
 } from "../domain.js";
 import { matchAvoidList } from "./avoid.js";
+import { employmentTypesIn } from "./employment.js";
 import { isHiddenEmployer, normaliseCompany, normaliseTitle } from "./identity.js";
 import { matchLanguages } from "./language.js";
 import { remoteScopeFromText, residencyLocks } from "./places.js";
@@ -191,7 +192,10 @@ function screenLanguage({ rules, job }: Context): Screen {
 function screenYears({ rules, job }: Context): Screen {
   const { yearsAsk } = rules.targets;
   if (yearsAsk.kind === "apply_anyway") return asks();
-  const found = yearsAsked([job.title, job.postingText, ...job.formQuestions].join("\n"));
+  const all = yearsAsked([job.title, job.postingText, ...job.formQuestions].join("\n"));
+  // The user can take the lowest of several levels, so only that one's years count beside the asks for everyone.
+  const lowest = Math.min(...all.filter((f) => f.level).map((f) => f.asked));
+  const found = all.filter((f) => !f.level || f.asked === lowest);
   const most = (hedged: boolean) => Math.max(0, ...found.filter((f) => f.hedged === hedged).map((f) => f.asked));
   if (most(false) > yearsAsk.years)
     return block({ code: "years_above_limit", asked: most(false), limit: yearsAsk.years });
@@ -200,7 +204,22 @@ function screenYears({ rules, job }: Context): Screen {
   return asks();
 }
 
-const SCREENS = [screenAvoid, screenTitle, screenPlace, screenPay, screenStack, screenLanguage, screenYears];
+function screenEmployment({ rules, job }: Context): Screen {
+  const stated = job.employment.kind === "stated" ? job.employment.types : employmentTypesIn(job);
+  if (!stated.length || stated.some((type) => rules.targets.employmentTypes.includes(type))) return asks();
+  return asks({ code: "employment_type_mismatch", stated: [...stated] });
+}
+
+const SCREENS = [
+  screenAvoid,
+  screenTitle,
+  screenEmployment,
+  screenPlace,
+  screenPay,
+  screenStack,
+  screenLanguage,
+  screenYears,
+];
 
 /** Key order ignored, so a reason read back from the database equals the one the gate builds. */
 const reasonKey = (value: unknown): string =>
@@ -230,6 +249,7 @@ const ASK_ORDER: Record<AskReason["code"], number> = {
   no_cash_pay: 3,
   years_ask_above_limit: 4,
   title_not_targeted: 5,
+  employment_type_mismatch: 5,
   language_unclear: 6,
   posting_written_in: 6,
   stack_unclear: 7,
@@ -238,7 +258,7 @@ const ASK_ORDER: Record<AskReason["code"], number> = {
 
 /**
  * Screens one job against one rules version, in a fixed order: avoid list and company status,
- * title, place and residency, pay, stack, language, years asked, then apply mode. The first clear
+ * title, employment type, place and residency, pay, stack, language, years asked, then apply mode. The first clear
  * break returns `blocked`; otherwise every unclear point is collected into `ask`, one per rule entry
  * and never cut (`ASK_REASONS_MAX` holds the worst case); otherwise `pass`. Deterministic: the same
  * rules, facts, job and day always give the same verdict, and posting text is only matched, never obeyed.

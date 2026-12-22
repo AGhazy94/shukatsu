@@ -33,6 +33,7 @@ const job = (over: Partial<JobSeen> = {}): JobSeen => ({
   title: "Frontend Engineer",
   place: { kind: "remote", openTo: { kind: "anywhere" } },
   pay: { kind: "not_stated" },
+  employment: { kind: "not_stated" },
   residency: { kind: "none_stated" },
   postingText: "We build things with React.",
   formQuestions: [],

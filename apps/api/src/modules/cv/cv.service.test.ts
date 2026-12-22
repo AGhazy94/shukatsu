@@ -99,7 +99,7 @@ describe("read_cv", () => {
       originalName: "Mona Ali CV.pdf",
       sha256: createHash("sha256").update(bytes).digest("hex"),
       isDefault: true,
-      titleKeywords: [],
+      titles: [],
       addedAt: NOW,
     });
     expect(file.path.startsWith(`${folder.resumes}/`)).toBe(true);

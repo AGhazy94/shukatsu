@@ -15,13 +15,27 @@ const NOT_EXPERIENCE_AFTER = /^\W*(ago|old|of age|مضت)/u;
 const NOT_EXPERIENCE_BEFORE = /(\baged?|\bage of|منذ|عمر|العمر|سن)\s*(between|from|من|بين)?\s*$/u;
 const WINDOW = 40;
 
+const LEVELS = [
+  ["junior", /\b(junior|entry[ -]level|graduate)\b/],
+  ["mid", /\b(mid|middle|intermediate)([ -]?(level|senior))?\b/],
+  ["senior", /\b(senior|sr)\b/],
+  ["lead", /\b(lead|staff|principal)\b/],
+] as const;
+export type Level = (typeof LEVELS)[number][0];
+/** The level a line opens with, as in "Senior Developer: 6+ years": named before the number, with a colon or dash between. */
+const levelOf = (before: string): Level | undefined =>
+  /[:–—-]\s*$/.test(before) ? LEVELS.find(([, pattern]) => pattern.test(before))?.[0] : undefined;
+
+type YearsAsk = { asked: number; hedged: boolean; level?: Level };
+
 /**
  * Every years-of-experience ask in the text, read only when anchored: a "+", a range, "or more",
  * "minimum" / "at least" before it, or an experience word within a few words. A unit other than
- * years ("3 days ago"), "ago", "old" and age wording never count. `hedged`: the sentence softens it.
+ * years ("3 days ago"), "ago", "old" and age wording never count. `hedged`: the sentence softens it. `level`: set when the
+ * posting hires at two or more levels and this ask belongs to one of them.
  */
-export function yearsAsked(text: string): { asked: number; hedged: boolean }[] {
-  const found: { asked: number; hedged: boolean }[] = [];
+export function yearsAsked(text: string): YearsAsk[] {
+  const found: YearsAsk[] = [];
   for (const sentence of sentences(text)) {
     const folded = foldText(sentence);
     for (const m of folded.matchAll(ASK)) {
@@ -36,8 +50,10 @@ export function yearsAsked(text: string): { asked: number; hedged: boolean }[] {
         AFTER_ANCHOR.test(after) ||
         EXPERIENCE.test(before) ||
         EXPERIENCE.test(after);
-      if (anchored) found.push({ asked: Number(m[1]), hedged: isHedged(sentence) });
+      const level = levelOf(folded.slice(0, start));
+      if (anchored) found.push({ asked: Number(m[1]), hedged: isHedged(sentence), ...(level && { level }) });
     }
   }
-  return found;
+  if (new Set(found.flatMap((f) => f.level ?? [])).size > 1) return found;
+  return found.map(({ asked, hedged }) => ({ asked, hedged }));
 }

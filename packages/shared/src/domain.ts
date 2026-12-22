@@ -658,8 +658,8 @@ export const ResumeFileSchema = z.object({
   /** Where the copy in the data folder lives, for uploads from the browser. */
   path: LocalPathSchema,
   sha256: Sha256Schema,
-  /** A job title containing one of these gets this file. */
-  titleKeywords: list(text(60), 30),
+  /** Job titles, or words of one ("AI", "Full Stack"), this file is for. */
+  titles: list(text(100), 30),
   isDefault: z.boolean(),
   addedAt: UtcDateTimeSchema,
 });
@@ -1158,6 +1158,13 @@ export const JobSeenSchema = z.object({
   title: text(200),
   place: JobPlaceSchema,
   pay: JobPaySchema,
+  /** The site's own label ("Part-time" beside the title), not a guess. Left out, the server reads the posting's words. */
+  employment: z
+    .discriminatedUnion("kind", [
+      z.object({ kind: z.literal("not_stated") }),
+      z.object({ kind: z.literal("stated"), types: list(EmploymentTypeSchema, EMPLOYMENT_TYPES.length).min(1) }),
+    ])
+    .default({ kind: "not_stated" }),
   residency: JobResidencySchema,
   /** The whole posting as text, cut to the posting itself. Saved as the snapshot. */
   postingText: text(POSTING_TEXT_MAX),
@@ -1243,6 +1250,11 @@ export const AskReasonSchema = z.discriminatedUnion("code", [
   /** Another role at a company already applied to; once passed in a round, that company's other roles are not asked again until the round ends. */
   z.object({ code: z.literal("same_company_other_role"), existing: list(DuplicateMatchSchema, 10).min(1) }),
   z.object({ code: z.literal("title_not_targeted"), title: z.string() }),
+  /** The job is only of types the user did not list. */
+  z.object({
+    code: z.literal("employment_type_mismatch"),
+    stated: list(EmploymentTypeSchema, EMPLOYMENT_TYPES.length).min(1),
+  }),
   /** A near miss on the avoid list that whole-word matching cannot settle. */
   z.object({ code: z.literal("field_unclear"), hit: AvoidHitSchema }),
   z.object({ code: z.literal("place_unclear") }),

@@ -27,9 +27,14 @@ export const PROFILE = {
   resume: "layla-example-cv.pdf",
   // One per target title; `names` are the file and, where it differs, the name it is saved under on LinkedIn.
   resumes: [
-    { label: "Frontend résumé", names: ["layla-example-cv.pdf", "Layla-Example-Frontend.pdf"] },
-    { label: "Full-stack résumé", names: ["Layla-Example-FullStack.pdf"], titles: /full.?stack|mern/i },
-    { label: "AI Engineer résumé", names: ["Layla-Example-AI.pdf"], titles: /\b(ai|llm)\b/i },
+    { label: "Frontend résumé", names: ["layla-example-cv.pdf", "Layla-Example-Frontend.pdf"], links: ["Frontend"] },
+    {
+      label: "Full-stack résumé",
+      names: ["Layla-Example-FullStack.pdf"],
+      titles: /full.?stack|mern/i,
+      links: ["Full Stack", "MERN"],
+    },
+    { label: "AI Engineer résumé", names: ["Layla-Example-AI.pdf"], titles: /\b(ai|llm)\b/i, links: ["AI", "LLM"] },
   ],
 };
 
@@ -211,7 +216,7 @@ export const TRAPS = {
 };
 
 // Traps today's gate gets wrong, with the milestone that closes each; a test fails when one is fixed and still listed.
-export const GATE_GAPS = { L25: "wrong block: takes the highest years of any level", L26: "M5: no employment type" };
+export const GATE_GAPS = {};
 
 const ref = (key) => `Job reference: FB-${key}`;
 
