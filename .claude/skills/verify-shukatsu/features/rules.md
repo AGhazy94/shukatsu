@@ -4,7 +4,7 @@ The rules in force with their version: titles, places and work modes, pay floors
 
 ## Sub-features
 
-- `empty`: "No rules yet" before setup.
+- `empty`: before any rules the page sets the first ones; that journey is [first-rules](./first-rules.md).
 - `rules-from-the-ai`: MCP `save_rules` writes version 1; the page says version 1, the Arabic title is in `<bdi>`, the history says "By your AI, after you said".
 - `edit-titles`: "Edit titles", add `React Engineer`, "Save titles": "Saved as rules version 2."; the row is `source = app`, the old titles kept.
 - `edit-avoid-list`: add field `casino`, remove `Cedar Analytics`, add `Harbor Labs` as former employer, save: version 3 holds exactly those.

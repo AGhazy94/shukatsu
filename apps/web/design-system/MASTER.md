@@ -104,14 +104,15 @@ Colour over movement. No interaction changes a box's size or position.
 | Component | Variants | Notes |
 | --- | --- | --- |
 | `Button` | primary (filled ink), secondary (ink outline, fills on hover), text (underlined), seal, seal-text, icon · `busy` + `busyLabel` | The busy label shares the label's grid cell, so the width never changes; `buttonClass()` styles router links as buttons |
-| `Field` | label, hint, error | Error wires `aria-invalid` and `aria-describedby`; edge is `rule-strong` |
+| `FileButton` | the `Button` variants | A file picker drawn as a button; the focus ring shows on the label |
+| `Field` | label, hint, error · `labelClassName` | Error wires `aria-invalid` and `aria-describedby`; edge is `rule-strong` |
 | `Alert` | info, success, error · `focusOnMount` | A ruled left margin, not a tinted box. Error uses `role="alert"` and takes focus after a failed submit |
 | `Badge` | neutral and one per stage | Square tag on a 12% tint; withdrawn is struck through, so colour is not the only signal |
 | `SealMark` | none | The 8 px seal square before a status that needs the user |
 | `Link` | none | Router link, ink with an underline, visible focus |
 | `Select`, `Textarea` | label, hint, error | Share `controlClass` with `Field` |
 | `Choice` | radio, checkbox | 44 px row; the box stays put and only the mark draws in; the checked label is set in 600 |
-| `ChipInput` | default, excluded | Square outlined chips; Enter adds, optional suggestions and validation |
+| `ChipInput` | default, excluded | Square outlined chips; Enter adds, optional suggestions and validation. Text left in the field is added when focus leaves, after a pointer press ends, so the click still lands |
 | `Chips` | none | The same square outlined chips, read-only, in a labelled list; a long value wraps inside its chip |
 | `CopyField` | none | Mono value on the sunk ground with Copy; "Copied" for 2 s and a one-beat highlight |
 | `Skeleton`, `LoadingBlock` | none | `LoadingBlock` is a labelled `role="status"` region shaped like label-and-line rows |
@@ -120,6 +121,14 @@ Colour over movement. No interaction changes a box's size or position.
 | `toast`, `Toaster` | none | One short status line at the foot of the page |
 | `Logo` | none | The wordmark from `public/logo.svg`, inline, filled with `currentColor` |
 | `Bdi` | none | User data in a `<bdi>`; Arabic or Hebrew text also gets its `lang` |
+
+Shared forms live one level up, because more than one feature uses them:
+
+| Component | Used by | Notes |
+| --- | --- | --- |
+| `EditSection`, `useSectionEditor` (`components/layouts/edit-section.tsx`) | Rules, Profile | A `Section` with its view, or its form with Save and Cancel; Edit hangs in the margin, under a `mark` for what the section needs. A failed save moves focus to the first invalid field. "Keep" instead of "Save" marks a draft that is not stored yet, with a secondary button |
+| `SitePicker`, `MissingSite` (`components/site-picker.tsx`) | Onboarding, Sites | One checkbox per site, saved together |
+| `AddResume` (`components/add-resume.tsx`) | Onboarding, CVs | One PDF with the job titles it is for |
 
 Icons: Phosphor (`@phosphor-icons/react`), regular weight, only where they do a job (menu, settings, caret, remove, search, spinner, external link). `aria-hidden` when next to visible text.
 

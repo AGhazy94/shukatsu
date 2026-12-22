@@ -5,6 +5,7 @@ Every site a round can search, built-in and added, each a disclosure with its gu
 ## Sub-features
 
 - `built-in-sites`: the six built-in sites say "Guide approved"; LinkedIn opens to its search address and job-id examples.
+- `choose-the-first-sites`: all six start "off for rounds" and "Choose your sites" says rounds have nothing to search; ticking LinkedIn and Bayt and "Save my sites" turns exactly those on, and the question goes.
 - `guide-waiting-for-review`: MCP `save_site_guide` (new site "Gulf Talent Board" on `board.jobs.example`) shows "Ready for your review" with the seal, "1 need you" by the section name, "First guide for this site", the source link (new tab) and every job-id example.
 - `changed-guide-shows-its-changes`: a second `save_site_guide` lists "Parameter “page” added", "Paging notes changed", "Steps left to you: now sign in and CAPTCHA".
 - `approve`: "Approve this guide": the site says "Guide approved", the seal count goes; `site_guides` has version 2 approved and version 1 still `needs_review`.

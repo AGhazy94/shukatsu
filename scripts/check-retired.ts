@@ -12,6 +12,11 @@ const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
     decided: "2026-12-22, a new user found sites they never named in their search",
   },
   {
+    pattern: /six-word (main )?nav|"I have no CV, skip" opens Today|Your AI sets them with you during setup/i,
+    now: "the nav has seven words with Profile, skipping the CV leads to the job sites, and the Rules page sets the first rules itself",
+    decided: "2026-12-22, a new user could not find a way to set up in the app",
+  },
+  {
     pattern: /search page every 20 seconds|20 s between pages/i,
     now: "LinkedIn search pages open 10 s apart, counted from one opening to the next (`BUILTIN_SITES`)",
     decided: "2026-12-22, half of the owner's round went to waiting between search pages",

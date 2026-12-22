@@ -31,7 +31,7 @@ const VERSION = JSON.parse(readFileSync(join(REPO, "apps/api/package.json"), "ut
 const DAY = 24 * 3600 * 1000;
 
 const HELP = `node .claude/skills/verify-shukatsu/verify.mjs [feature...] [flags]
-  features   ${"first-run onboarding today tracker application-detail rules answers cvs settings sites rounds rules-editors viewports"} (default: all)
+  features   ${"first-run onboarding profile first-rules today tracker application-detail rules answers cvs settings sites rounds rules-editors viewports"} (default: all)
   --keep            leave the last feature's server running and print its URL
   --no-build        serve apps/web/dist as it is instead of building the web app into the temp folder
   --headed          show the browser
@@ -313,6 +313,12 @@ async function onboardRules(mcp) {
   if (saved?.result?.version !== 1) throw new Error(`save_rules did not save version 1: ${JSON.stringify(saved)}`);
 }
 
+/** Turns on exactly these sites, as the AI does once the user picked them. */
+async function chooseSites(mcp, ...siteIds) {
+  const saved = await mcp.call("save_sites", { siteIds });
+  if (saved?.result?.kind !== "saved") throw new Error(`save_sites did not save: ${JSON.stringify(saved)}`);
+}
+
 /** A remote job anyone may apply to, so only duplicates and asks decide the gate's verdict. */
 const seen = (company, title, url) => ({
   urls: [url],
@@ -449,8 +455,13 @@ async function launchPage(page, app, to) {
   await expect(page.locator("main h1")).toBeVisible();
 }
 
+/** Leaves onboarding as a person with no CV who picks nothing yet does. */
 async function skipOnboarding(page) {
-  await page.getByRole("link", { name: "I have no CV, skip" }).click();
+  await page.getByRole("button", { name: "I have no CV, skip" }).click();
+  await expect(page.locator("main h1")).toHaveText("Choose your job sites");
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.locator("main h1")).toHaveText("Set up your AI");
+  await page.locator("main").getByRole("link", { name: "Go to Today" }).click();
   await expect(page.locator("main h1")).toHaveText("Today");
 }
 
@@ -601,9 +612,18 @@ const FEATURES = {
   },
 
   async today({ page, app, step, check }) {
-    await step("empty", async () => {
+    await step("setup-still-needed", async () => {
       await launchPage(page, app);
       await skipOnboarding(page);
+      const needs = page.getByRole("region", { name: /Needs you/ });
+      await expect(needs.getByText("No rules yet")).toBeVisible();
+      await expect(needs.getByRole("link", { name: "Set your rules" })).toHaveAttribute("href", "/rules");
+      await expect(needs.getByRole("link", { name: "Choose your sites" })).toHaveAttribute("href", "/sites");
+    });
+    await step("empty", async () => {
+      await onboardRules(app.mcp);
+      await chooseSites(app.mcp, "linkedin");
+      await page.reload();
       await expect(page.getByText("Nothing needs you right now.")).toBeVisible();
       await expect(page.getByText("Run a shukatsu round")).toBeVisible();
     });
@@ -636,7 +656,6 @@ const FEATURES = {
     let sent;
     let notSent;
     await step("submitted-unconfirmed", async () => {
-      await onboardRules(app.mcp);
       sent = await claim(app.mcp, { kind: "elsewhere" }, "Qamar Health", "Senior Frontend Engineer", "https://jobs.example/qamar/1");
       notSent = await claim(app.mcp, { kind: "elsewhere" }, "شركة النخبة", "Frontend Engineer", "https://jobs.example/nokhba/1");
       await goTo(page, "Today");
@@ -967,15 +986,235 @@ const FEATURES = {
       check("languages saved", facts?.skills.languages.length === 2, JSON.stringify(facts?.skills.languages));
       check("skills confirmed", facts?.reviewed.skills.state === "confirmed");
     });
-    await step("set-up-your-ai", async () => {
-      await page.getByRole("button", { name: "Next: set up your AI" }).click();
+    await step("other-cvs", async () => {
+      await page.getByRole("button", { name: "Next: other CVs" }).click();
+      await expect(page.locator("main h1")).toHaveText("Do you have other CVs?");
+      await page.getByRole("button", { name: "Add this CV" }).click();
+      await expect(page.getByText("Choose the PDF first.")).toBeVisible();
+      const buffer = Buffer.concat([readFileSync(fixture("one-column")), Buffer.from("\n% ai\n")]);
+      await picker().setInputFiles({ name: "Mona AI.pdf", mimeType: "application/pdf", buffer });
+      const titles = page.getByRole("textbox", { name: "Job titles this CV is for" });
+      await titles.fill("AI Engineer");
+      await titles.press("Enter");
+      await titles.fill("LLM");
+      await page.getByRole("button", { name: "Add this CV" }).click();
+      await expect(page.getByRole("list", { name: "Added CVs" })).toContainText("Sent for AI Engineer, LLM");
+      const rows = query(app.home, "SELECT original_name, titles, is_default FROM resume_files ORDER BY added_at");
+      check("the second CV has its titles, and the first stays the default", JSON.stringify(rows.map((r) => [r.original_name, r.titles, r.is_default])) === JSON.stringify([["one-column.pdf", "[]", 1], ["Mona AI.pdf", '["AI Engineer","LLM"]', 0]]), JSON.stringify(rows));
+    });
+    await step("choose-sites", async () => {
+      const on = () => query(app.home, "SELECT id FROM sites WHERE enabled = 1 ORDER BY id").map((r) => r.id).join();
+      await page.getByRole("button", { name: "Next: choose your job sites" }).click();
+      await expect(page.locator("main h1")).toHaveText("Choose your job sites");
+      await expect(page.getByRole("checkbox")).toHaveCount(6);
+      await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
+      check("no site is on before the user picks one", on() === "", on());
+      await page.getByRole("button", { name: "Save and go on" }).click();
+      await expect(page.getByText("Tick at least one site")).toBeVisible();
+      await page.getByRole("checkbox", { name: "LinkedIn" }).check();
+      await page.getByRole("checkbox", { name: "Wuzzuf" }).check();
+      await expect(page.getByText("Add this job site to Shukatsu: https://")).toBeVisible();
+      await page.getByRole("button", { name: "Save and go on" }).click();
       await expect(page.locator("main h1")).toHaveText("Set up your AI");
+      check("exactly the picked sites are on", on() === "linkedin,wuzzuf", on());
+    });
+    await step("set-up-your-ai", async () => {
       await expect(page.getByText("claude plugin install shukatsu@shukatsu").first()).toBeVisible();
       await expect(page.getByText(`claude --add-dir ${tilde(app.home)}`, { exact: false })).toBeVisible();
+      const here = page.getByRole("region", { name: "Here or in chat" });
+      for (const [name, href] of [["Profile", "/profile"], ["Rules", "/rules"], ["Sites", "/sites"]])
+        await expect(here.getByRole("link", { name })).toHaveAttribute("href", href);
       await page.locator("main").getByRole("link", { name: "Go to Today" }).click();
       await expect(page.locator("main h1")).toHaveText("Today");
       await page.goto(`${app.origin}/`);
       await expect(page).toHaveURL(`${app.origin}/today`);
+    });
+  },
+
+  async profile({ page, app, step, check }) {
+    const facts = () => JSON.parse(query(app.home, "SELECT facts FROM profile WHERE id = 1")[0]?.facts ?? "null");
+    const section = (name) => page.getByRole("region", { name, exact: true });
+    const edit = (name) => page.getByRole("button", { name: `Edit ${name}` }).click();
+    const save = async (name, title) => {
+      await page.getByRole("button", { name: `Save ${name}` }).click();
+      await expect(section(title).getByText("Saved and confirmed.")).toBeVisible();
+    };
+    await step("empty", async () => {
+      await launchPage(page, app);
+      await skipOnboarding(page);
+      await goTo(page, "Profile");
+      await expect(page.getByText("0 of 7 sections confirmed")).toBeVisible();
+      await expect(section("Contact").getByText("Not confirmed yet")).toBeVisible();
+    });
+    await step("contact-refused", async () => {
+      await edit("contact");
+      const contact = section("Contact");
+      await contact.getByLabel("Full name").fill("Mona Ali");
+      await contact.getByLabel("Email").fill("mona at example");
+      await contact.getByLabel("Phone").fill("0100 000 0001");
+      await page.getByRole("button", { name: "Save contact" }).click();
+      await expect(contact.getByText("Enter an email address like name@example.com.")).toBeVisible();
+      await expect(contact.getByText("Start with + and the country code")).toBeVisible();
+      await expect(contact.getByLabel("Email")).toBeFocused();
+      check("nothing saved", facts() === null, JSON.stringify(facts()));
+    });
+    await step("contact-saved", async () => {
+      const contact = section("Contact");
+      await contact.getByLabel("Email").fill("mona.ali@example.com");
+      await contact.getByLabel("Phone").fill("+20 100 000 0001");
+      await contact.getByLabel("City").fill("القاهرة");
+      await contact.getByLabel("Country", { exact: true }).selectOption({ label: "Egypt" });
+      const nationalities = contact.getByRole("combobox", { name: "Nationalities" });
+      await nationalities.fill("Egypt");
+      await nationalities.press("Enter");
+      await save("contact", "Contact");
+      await expect(contact.locator('bdi[lang="ar"]', { hasText: "القاهرة" })).toBeVisible();
+      const { identity, reviewed } = facts();
+      check("stored as typed", identity.phone.value === "+201000000001" && identity.country.value === "EG" && identity.nationalities.value.join() === "EG", JSON.stringify(identity));
+      check("identity confirmed", reviewed.identity.state === "confirmed", JSON.stringify(reviewed.identity));
+    });
+    await step("personal-details-form", async () => {
+      await edit("personal details");
+      const detail = (name) => section("Personal details").getByRole("group", { name });
+      await expect(page.getByRole("radio", { name: "Ask me when a form needs it", checked: true })).toHaveCount(4);
+      await detail("Date of birth").getByLabel("Give this answer").check();
+      await detail("Date of birth").getByLabel("Date of birth").fill("1994-05-17");
+      await detail("Gender").getByLabel("Never give this").check();
+    });
+    await step("personal-details-saved", async () => {
+      await save("personal details", "Personal details");
+      await expect(section("Personal details").getByText("17 May 1994")).toBeVisible();
+      await expect(section("Personal details").getByText("Never given")).toBeVisible();
+      const { identity } = facts();
+      check("given, refused and left to ask", identity.dateOfBirth.value === "1994-05-17" && identity.gender.state === "declined" && identity.maritalStatus.state === "unanswered", JSON.stringify(identity));
+      check("contact kept", identity.email.value === "mona.ali@example.com" && identity.city.value === "القاهرة", JSON.stringify(identity));
+    });
+    await step("work-rights-and-availability", async () => {
+      await edit("work rights");
+      const countries = section("Work rights").getByRole("combobox", { name: "Countries where you can work without a visa" });
+      await countries.fill("Egypt");
+      await section("Work rights").getByLabel("Yes, if the visa is handled").check();
+      await save("work rights", "Work rights");
+      await edit("availability");
+      await section("Availability").getByLabel("After a notice period").check();
+      await section("Availability").getByLabel("Notice, in days").fill("30");
+      await section("Availability").getByLabel("Current employer").fill("Nilewave Labs");
+      await save("availability", "Availability");
+      await expect(section("Availability").getByText("After 30 days of notice")).toBeVisible();
+      const { workRights, availability } = facts();
+      check("work rights stored", workRights.authorisedIn.join() === "EG" && workRights.relocation === "yes_if_visa_handled", JSON.stringify(workRights));
+      check("notice stored", availability.start.value?.noticeDays === 30, JSON.stringify(availability));
+    });
+    await step("skills-form", async () => {
+      await edit("skills");
+      const skills = section("Skills");
+      await skills.getByLabel("Total years of experience").fill("7");
+      for (const [name, years] of [["React", "6"], ["TypeScript", "5.5"], ["PHP", ""]]) {
+        await skills.getByLabel("Add a skill").fill(name);
+        await skills.getByRole("button", { name: "Add skill" }).click();
+        await skills.getByRole("textbox", { name: `Years of ${name}` }).fill(years);
+      }
+      await skills.getByLabel("How your AI uses PHP").selectOption({ label: "Do not have" });
+      await skills.getByRole("button", { name: "Add a language" }).click();
+      await skills.getByLabel("Language", { exact: true }).fill("Arabic");
+      await skills.getByLabel("Level").selectOption({ label: "Native" });
+    });
+    await step("skills-saved", async () => {
+      await save("skills", "Skills");
+      const { skills } = facts();
+      check("years and standing stored", JSON.stringify(skills.items.map((s) => [s.name, s.standing, s.years.value ?? s.years.state])) === '[["React","core",6],["TypeScript","core",5.5],["PHP","none","unanswered"]]', JSON.stringify(skills.items));
+    });
+    await step("form-habits-and-references", async () => {
+      await edit("form habits");
+      await section("Form habits").getByLabel("Answer No to all of them").check();
+      await save("form habits", "Form habits");
+      await edit("references");
+      const people = section("References");
+      await people.getByRole("button", { name: "Add a reference" }).click();
+      await people.getByLabel("Name", { exact: true }).fill("Omar Saleh");
+      await people.getByRole("textbox", { name: "Email", exact: true }).fill("omar@example.com");
+      await save("references", "References");
+      const { formHabits, references } = facts();
+      check("habit stored", formHabits.complianceQuestions === "all_no", JSON.stringify(formHabits));
+      check("reference stored", references[0]?.contacts[0]?.email === "omar@example.com", JSON.stringify(references));
+      await expect(page.getByText("6 of 7 sections confirmed")).toBeVisible();
+    });
+    await step("stale-page-keeps-both-changes", async () => {
+      await edit("contact");
+      await section("Contact").getByLabel("Headline").fill("Senior Frontend Engineer");
+      const read = await app.mcp.call("get_profile", { parts: ["identity"] });
+      const { revision, parts } = read.result;
+      const ai = await app.mcp.call("save_profile", {
+        baseRevision: revision,
+        sections: [{ section: "identity", value: { ...parts[0].value, summary: { state: "answered", value: "Seven years of product UI." } } }],
+        confirm: [],
+      });
+      check("the AI saved a summary meanwhile", ai?.result?.kind === "saved", JSON.stringify(ai));
+      await page.getByRole("button", { name: "Save contact" }).click();
+      await expect(section("Contact").getByRole("alert")).toContainText("Your profile changed somewhere else");
+      check("nothing written over the AI's", facts().identity.headline.state === "unanswered", JSON.stringify(facts().identity.headline));
+      await expect(section("Contact").getByLabel("Summary")).toHaveValue("Seven years of product UI.");
+      await save("contact", "Contact");
+      const { identity } = facts();
+      check("both changes are in", identity.headline.value === "Senior Frontend Engineer" && identity.summary.value === "Seven years of product UI.", JSON.stringify(identity));
+    });
+    await step("work-history-is-read-only", async () => {
+      const history = section("Work history");
+      await expect(history.getByRole("button", { name: /Edit/ })).toHaveCount(0);
+      await expect(history.getByText("Update my work history in Shukatsu")).toBeVisible();
+    });
+  },
+
+  async "first-rules"({ page, app, step, check }) {
+    const versions = () => query(app.home, "SELECT version, source, change_kind, rules FROM rules_versions ORDER BY version");
+    const section = (name) => page.getByRole("region", { name, exact: true });
+    const save = () => section("Save").getByRole("button", { name: "Save my rules" });
+    const left = () => section("Save").getByRole("list", { name: "Still to answer" }).getByRole("button");
+    const keep = (name) => page.getByRole("button", { name: `Keep ${name}` }).click();
+    await step("nothing-chosen-for-the-user", async () => {
+      await launchPage(page, app);
+      await skipOnboarding(page);
+      await goTo(page, "Rules");
+      await expect(left()).toHaveText(["Titles", "Job types", "Places and work modes", "Pay floors", "Apply mode", "Writing"]);
+      await expect(save()).toBeDisabled();
+      await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+    });
+    await step("an-empty-answer-is-refused", async () => {
+      await keep("titles");
+      await expect(section("Titles").getByRole("alert")).toContainText("Add at least one job title.");
+    });
+    await step("answer-each-section", async () => {
+      await section("Titles").getByRole("textbox", { name: "Job titles you want" }).fill("Frontend Engineer");
+      await keep("titles");
+      await section("Job types").getByLabel("Full-time").check();
+      await keep("job types");
+      const places = section("Places and work modes");
+      await places.getByLabel("From anywhere").check();
+      await places.getByLabel("Skip them").check();
+      await places.getByRole("combobox", { name: "Country", exact: true }).fill("Egypt");
+      await keep("places and work modes");
+      await expect(places.getByText("Egypt (EG): hybrid")).toBeVisible();
+      await section("Pay floors").getByLabel("Currency").fill("USD");
+      await section("Pay floors").getByLabel("Floor", { exact: true }).fill("4000");
+      await page.getByRole("button", { name: "Add floor" }).click();
+      await section("Pay floors").getByLabel("Ask me").check();
+      await section("Pay floors").getByLabel("Leave it blank").check();
+      await keep("pay floors");
+      await page.getByRole("radio", { name: "Submit when every rule matches (recommended)" }).check();
+      await section("Writing").getByRole("group", { name: "Cover letters" }).getByLabel("Always").check();
+      await section("Writing").getByRole("group", { name: "Essay answers" }).getByLabel("Never").check();
+      await expect(section("Save").getByText("Every question is answered.")).toBeVisible();
+      check("nothing stored before the save", versions().length === 0, `${versions().length} versions`);
+    });
+    await step("save-once", async () => {
+      await save().click();
+      await expect(visibleText(page, "version 1")).toBeVisible();
+      const [first, ...more] = versions();
+      check("one version, from the app", more.length === 0 && first.source === "app" && first.change_kind === "first", JSON.stringify(versions().map((v) => [v.version, v.source, v.change_kind])));
+      const rules = JSON.parse(first.rules);
+      check("every answer is in it", rules.targets.titles[0].name === "Frontend Engineer" && rules.places.inPerson[0].country === "EG" && rules.pay.floors[0].floor === 4000 && rules.applyMode === "submit_when_rules_match" && rules.writing.essayAnswers === "never", first.rules);
+      const claimed = await app.mcp.call("claim_application", { origin: { kind: "elsewhere" }, job: seen("Lumen Grid", "Frontend Engineer", "https://jobs.example/lumen/1"), resolvedAsks: [] });
+      check("the gate runs on them", claimed?.result?.kind === "claimed", JSON.stringify(claimed));
     });
   },
 
@@ -994,7 +1233,7 @@ const FEATURES = {
       await launchPage(page, app);
       await skipOnboarding(page);
       await goTo(page, "Rules");
-      await expect(page.getByRole("heading", { name: "No rules yet" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Save my rules" })).toBeDisabled();
     });
     await step("rules-from-the-ai", async () => {
       const saved = await app.mcp.call("save_rules", firstRulesInput(rules));
@@ -1043,8 +1282,8 @@ const FEATURES = {
       check("the check saved nothing", versions().length === 3, `${versions().length} versions`);
     });
     await step("apply-mode", async () => {
-      await expect(page.getByRole("radio", { name: /\(default\)/ })).toHaveCount(1);
-      await page.getByRole("radio", { name: "Submit when every rule matches (default)" }).check();
+      await expect(page.getByRole("radio", { name: /\(recommended\)/ })).toHaveCount(1);
+      await page.getByRole("radio", { name: "Submit when every rule matches (recommended)" }).check();
       await expect(page.getByText("Saved as rules version 4.")).toBeVisible();
       check("apply mode stored", latest().applyMode === "submit_when_rules_match", latest().applyMode);
     });
@@ -1310,6 +1549,17 @@ const FEATURES = {
       await expect(named("LinkedIn").getByText("https://www.linkedin.com/jobs/view/4012345678/").first()).toBeVisible();
       const [{ n }] = query(app.home, "SELECT count(*) AS n FROM sites WHERE origin = 'builtin'");
       check("six built-in sites stored", n === 6, `${n}`);
+      await expect(page.locator("main summary", { hasText: "off for rounds" })).toHaveCount(6);
+    });
+    await step("choose-the-first-sites", async () => {
+      const choose = page.getByRole("region", { name: "Choose your sites" });
+      await expect(choose.getByText("Rounds have nothing to search until you tick a site.")).toBeVisible();
+      await choose.getByRole("checkbox", { name: "LinkedIn" }).check();
+      await choose.getByRole("checkbox", { name: "Bayt" }).check();
+      await choose.getByRole("button", { name: "Save my sites" }).click();
+      await expect(choose).toHaveCount(0);
+      const on = query(app.home, "SELECT id FROM sites WHERE enabled = 1 ORDER BY id").map((r) => r.id).join();
+      check("exactly the picked sites are on", on === "bayt,linkedin", on);
     });
     let siteId;
     await step("guide-waiting-for-review", async () => {
@@ -1381,6 +1631,7 @@ const FEATURES = {
     let started = null;
     await step("round-in-progress", async () => {
       await onboardRules(app.mcp);
+      await chooseSites(app.mcp, "linkedin", "wuzzuf");
       const round = await app.mcp.call("start_round", {
         sites: { kind: "only", siteIds: ["linkedin", "wuzzuf"] },
         lookBack: [{ siteId: "linkedin", days: 7 }, { siteId: "wuzzuf", days: 7 }],
@@ -1586,11 +1837,28 @@ const FEATURES = {
       await page.getByLabel("Choose a PDF").setInputFiles(join(REPO, "apps/api/test/fixtures/cv/one-column.pdf"));
       await expect(page.locator("main h1")).toHaveText("Confirm what we read");
       await shoot("onboarding-confirm");
-      await page.getByRole("button", { name: "Next: set up your AI" }).click();
+      await page.getByRole("button", { name: "Next: other CVs" }).click();
+      await page.getByRole("button", { name: "Add this CV" }).click();
+      await expect(page.getByText("Choose the PDF first.")).toBeVisible();
+      await shoot("onboarding-other-cvs");
+      await page.getByRole("button", { name: "Next: choose your job sites" }).click();
+      await expect(page.getByRole("checkbox")).toHaveCount(6);
+      await shoot("onboarding-sites");
+      await page.getByRole("checkbox", { name: "LinkedIn" }).check();
+      await page.getByRole("checkbox", { name: "Wuzzuf" }).check();
+      await page.getByRole("button", { name: "Save and go on" }).click();
       await expect(page.locator("main h1")).toHaveText("Set up your AI");
       await shoot("onboarding-setup");
       await page.locator("main").getByRole("link", { name: "Go to Today" }).click();
       await expect(page.locator("main h1")).toHaveText("Today");
+    });
+    await step("first-rules", async () => {
+      await expect(page.getByText("No rules yet")).toBeVisible();
+      await shoot("today-setup-needed");
+      await page.getByRole("link", { name: "Set your rules" }).click();
+      await expect(page.getByRole("button", { name: "Save my rules" })).toBeDisabled();
+      await shoot("rules-first");
+      await goTo(page, "Today");
     });
     await step("data-from-the-ai", async () => {
       const { drafted } = await draftCv(app.mcp, {
@@ -1663,6 +1931,22 @@ const FEATURES = {
       await page.getByRole("button", { name: "No", exact: true }).first().click();
       await expect(page.getByLabel("Why was nothing sent?")).toBeVisible();
       await shoot("today-not-sent");
+    });
+    await step("profile", async () => {
+      await goTo(page, "Profile");
+      await expect(page.getByText("of 7 sections confirmed")).toBeVisible();
+      await shoot("profile");
+      for (const name of ["contact", "personal details", "skills", "references"])
+        await page.getByRole("button", { name: `Edit ${name}` }).click();
+      await page.getByRole("button", { name: "Add a link" }).click();
+      await page.getByRole("button", { name: "Add a language" }).click();
+      await page.getByRole("button", { name: "Add a reference" }).click();
+      await page.getByRole("button", { name: "Add another way" }).click();
+      await page.getByLabel("Phone", { exact: true }).fill("0100");
+      await page.getByRole("button", { name: "Save contact" }).click();
+      await expect(page.getByText("Start with + and the country code").first()).toBeVisible();
+      await shoot("profile-edit");
+      await page.reload();
     });
     await step("tracker", async () => {
       await goTo(page, "Tracker");

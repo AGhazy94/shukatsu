@@ -13,7 +13,7 @@ node .claude/skills/verify-shukatsu/verify.mjs tracker settings # some features
 node .claude/skills/verify-shukatsu/verify.mjs --help
 ```
 
-It prints `PASS` or `FAIL` per feature, then the report path, and exits 1 on any failure. Features: `first-run`, `today`, `tracker`, `application-detail`, `settings`, `onboarding`, `rules`, `answers`, `cvs`, `sites`, `rounds`, `rules-editors`, `viewports` (every page at 375, 768, 1024 and 1440 px, light and dark). Each is mapped in [features/](features/README.md). Run from any folder; paths resolve from the script.
+It prints `PASS` or `FAIL` per feature, then the report path, and exits 1 on any failure. Features: `first-run`, `today`, `tracker`, `application-detail`, `settings`, `onboarding`, `profile`, `first-rules`, `rules`, `answers`, `cvs`, `sites`, `rounds`, `rules-editors`, `viewports` (every page at 375, 768, 1024 and 1440 px, light and dark). Each is mapped in [features/](features/README.md). Run from any folder; paths resolve from the script.
 
 Flags: `--keep` (leave the last feature's server up), `--no-build` (serve `apps/web/dist` as it is), `--headed`, `--viewport=375x812` (drives the Menu and the stacked tracker; default `1440x900`), `--theme=dark` (sets the app's theme cookie; default `light`).
 
@@ -38,9 +38,9 @@ It checks, read-only: `run.json` readable; its pid alive and equal to the pid th
 
 ## Drive
 
-Playwright comes from `e2e/node_modules` (no new dependency); its full Chromium, headless (`channel: "chromium"`), because the headless shell draws no PDF in the CV preview. First run opens the `launch-<hex>.html` file `shukatsu open` handed its opener, which forwards to `http://127.0.0.1:<port>/#k=<key>&to=today`; the other features open that link directly. From there only clicks and types by role and label: nav links `Today`, `Tracker`, `Rules`, `Answers`, `CVs`, `Sites` and `Settings` (the `Menu` below 960 px), `I have no CV, skip`, `Search company or title`, `Stage`, `Move to` / `Move`, `Export to a file`, `Import a file` / `Choose a file and replace`, `Delete everything` with the `to confirm` field. The exact recipe per feature is in `features/`.
+Playwright comes from `e2e/node_modules` (no new dependency); its full Chromium, headless (`channel: "chromium"`), because the headless shell draws no PDF in the CV preview. First run opens the `launch-<hex>.html` file `shukatsu open` handed its opener, which forwards to `http://127.0.0.1:<port>/#k=<key>&to=today`; the other features open that link directly. From there only clicks and types by role and label: nav links `Today`, `Tracker`, `Profile`, `Rules`, `Answers`, `CVs`, `Sites` and `Settings` (the `Menu` below 960 px), `I have no CV, skip`, `Skip for now`, `Search company or title`, `Stage`, `Move to` / `Move`, `Export to a file`, `Import a file` / `Choose a file and replace`, `Delete everything` with the `to confirm` field. The exact recipe per feature is in `features/`.
 
-Data the user cannot type into the web app (jobs, AI stage moves, the profile, rules, site guides, rounds and claims) goes through MCP `save_job`, `update_stage`, `get_profile`, `save_profile`, `save_rules`, `read_cv`, `make_cv`, `find_answer`, `save_answer`, `save_site_guide`, `start_round`, `claim_application`, `confirm_application`, `skip_job`, `finish_site`, `finish_round`, never through `/api/tools/*` or any internal endpoint.
+Data the user cannot type into the web app (jobs, AI stage moves, work history, site guides, rounds and claims), and a profile, rules or sites a journey only needs in place, goes through MCP `save_job`, `update_stage`, `get_profile`, `save_profile`, `save_rules`, `save_sites`, `read_cv`, `make_cv`, `find_answer`, `save_answer`, `save_site_guide`, `start_round`, `claim_application`, `confirm_application`, `skip_job`, `finish_site`, `finish_round`, never through `/api/tools/*` or any internal endpoint.
 
 ## Evidence
 
