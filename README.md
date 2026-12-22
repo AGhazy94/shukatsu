@@ -120,6 +120,8 @@ The same first run as an [MP4 (263 KB)](.github/assets/first-run.mp4).
 4. For each job it calls the gate. A `blocked` job is skipped with its reason. An `ask` comes to you in chat.
 5. It fills the form, submits, and records the application only after it sees the site's confirmation. Sign-ins, CAPTCHAs and uploads it cannot reach stay your job, and the round report counts them per site.
 
+6. After the report it asks whether to check your email for replies, such as interview invitations or tests. On a yes it reads your mailbox through a Gmail connector or your browser, lists what waits for you by deadline, and never replies or opens a link. You can also say "Check my email for replies to my applications" at any time.
+
 Run `npx -y shukatsu@0.1.0 open`, or say "Open Shukatsu", to review the round in the app.
 
 <img alt="Shukatsu on a 375 px phone screen: the 'Confirm what we read' step after a CV upload." src=".github/assets/cv-review-phone.png" width="240">

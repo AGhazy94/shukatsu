@@ -5,6 +5,8 @@ description: Onboards a new Shukatsu user, or changes their profile and rules, f
 
 # Setup
 
+If your client loads tools on demand, load these in one step and any other only when a step below names it: `get_profile`, `save_profile`, `save_rules`, `check_titles`, `read_cv`, `save_answer`, `open_app`.
+
 1. `get_profile` with `gaps`, `identity` and `rules`. Show what is filled; ask only about the gaps or what the user wants to change.
 2. CV: for a PDF on this computer, `read_cv` and keep it as a résumé file; otherwise `open_app` on `onboarding` so the user uploads it. Ask which target titles each CV is for and keep it with those `titles`, short words included ("AI", "Full Stack"), so a round sends the right one; for a title with no CV, offer to upload one or build it with `make_cv`. Propose each profile section from the CV text and have the user confirm it. Never save a guess.
 3. `save_profile` after each section, whole, with the confirmed sections in `confirm`.

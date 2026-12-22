@@ -150,7 +150,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       notes: [
         "Request budget: one search page every 10 seconds, counted from opening one to opening the next, and no parallel fetches; the guest endpoints answer 429 after a handful of calls.",
         "The posting is under About the job and may be cut at 'more': expand it before saving it.",
-        'Easy Apply: the first click right after load is often lost; the résumé list order varies; untick Follow company; the salary box takes about 20 characters. External apply opens /safety/go/ in a new tab. The résumé step may have a cover letter upload; its file input exists only after the click, so use the playbook\'s "Uploading a file" steps.',
+        'Easy Apply: the first click right after load is often lost; the résumé list order varies; untick Follow company; the salary box takes about 20 characters; long text typed by key can lose letters, so set it with form_input and read it back; the letter box may hold a letter to an earlier employer. External apply opens /safety/go/ in a new tab. The résumé step may have a cover letter upload; its file input exists only after the click, so use the playbook\'s "Uploading a file" steps.',
       ].join(" "),
       sources: [
         source("https://www.linkedin.com/jobs/search/", "Search and result pages, captured signed in"),

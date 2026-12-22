@@ -51,3 +51,27 @@ test("the round playbook's script turns a file-picker button into an input an up
     await running.close();
   }
 });
+
+test("the script reaches an input a site keeps inside a closed component", async ({ page }) => {
+  await page.setContent(`<file-drop style="display:inline-block"></file-drop><p id="got"></p><script>
+    customElements.define("file-drop", class extends HTMLElement {
+      connectedCallback() {
+        const root = this.attachShadow({ mode: "closed" });
+        root.innerHTML = '<button type="button">Choose a file</button><input type="file" style="display:none">';
+        const input = root.querySelector("input");
+        root.querySelector("button").addEventListener("click", () => input.click());
+        input.addEventListener("change", () => (document.getElementById("got").textContent = input.files[0].name));
+      }
+    });
+  </script>`);
+  await page.evaluate(playbook.match(/```js\n([\s\S]*?)```/)?.[1] as string);
+  // No locator sees into a closed component, so click where it is drawn.
+  await page.locator("file-drop").click();
+  await page.getByLabel("Held file input").setInputFiles({
+    name: "cv.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4"),
+  });
+  await expect(page.locator("#got")).toHaveText("cv.pdf");
+  await expect(page.getByLabel("Held file input")).toHaveCount(0);
+});

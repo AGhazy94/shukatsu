@@ -7,6 +7,8 @@ description: Runs one round of job applications with Shukatsu. Searches the site
 
 ## Start
 
+If your client loads tools on demand, load these in one step and any other only when a step below names it: `get_profile`, `start_round`, `get_site_guide`, `already_applied`, `claim_application`, `skip_job`, `find_answer`, `save_answer`, `read_cv`, `check_text`, `make_letter`, `confirm_application`, `finish_site`, `finish_round`.
+
 1. `get_profile` with `rules`, `identity`, `workRights`, `availability`, `skills`, `workHistory`, `formHabits`, `resumeFiles` and `answers`.
 2. `start_round`. For a site in `notSearchable` as `first_search_needs_look_back`, ask the user how many days back to look, then call again. Tell the user about `unconfirmed` claims (they settle them in the app). Open `leftOver` jobs first.
 3. Use the user's own browser tools (Claude in Chrome, a browser MCP), loaded in one step. No browser: see the end.
@@ -66,7 +68,7 @@ Open only the site's result pages, the job's own page, and its apply form, on th
 Upload the CV and the letter yourself. Never click a control that opens the system file picker before step 2 has run: no tool can use that window.
 
 1. Look for the file input: `find` "file input", or `read_page` with every element. Found: give its reference and the `path` to your upload tool (`file_upload` in Claude in Chrome).
-2. No input, only a button ("Upload cover letter", "Attach"): the site makes the input when the button is clicked. Run this in the page (`javascript_tool`), then click the button. The script stops that one click from opening the picker and puts the input in the page as "Held file input".
+2. No input, only a button or a drop area ("Upload cover letter", "Attach"), or your upload tool cannot reach the input: the site makes it when the button is clicked, or keeps it inside a component. Run this in the page (`javascript_tool`), then click the button. The script stops that one click from opening the picker and puts the input in the page as "Held file input".
 
 ```js
 (() => {
@@ -76,10 +78,20 @@ Upload the CV and the letter yourself. Never click a control that opens the syst
     function (...args) {
       if (this.type !== "file") return original.apply(this, args);
       Object.assign(input, { click, showPicker });
-      if (!this.isConnected) (document.querySelector("dialog[open]") ?? document.body).append(this);
-      this.hidden = false;
-      this.style.setProperty("display", "block", "important");
-      this.setAttribute("aria-label", "Held file input");
+      let held = this;
+      if (this.isConnected && this.getRootNode() !== document) {
+        held = document.createElement("input");
+        held.type = "file";
+        held.addEventListener("change", () => {
+          this.files = held.files;
+          for (const name of ["input", "change"]) this.dispatchEvent(new Event(name, { bubbles: true, composed: true }));
+          held.remove();
+        });
+      }
+      if (!held.isConnected) (document.querySelector("dialog[open]") ?? document.body).append(held);
+      held.hidden = false;
+      held.style.setProperty("display", "block", "important");
+      held.setAttribute("aria-label", "Held file input");
     };
   Object.assign(input, { click: hold(click), showPicker: hold(showPicker) });
 })();
@@ -97,6 +109,8 @@ Create an account, sign in for the user, type a password, solve a CAPTCHA, messa
 `finish_round`. Tell the user what was applied, skipped and blocked with reasons, the unconfirmed claims, the days no search covered, the help share per site, each job you applied to under `titleFits` and why, and one line for each of `answersToCheck` (question, answer and the quote behind it) for the user to check.
 
 Then look once for applications the user sent without you. Open the first page of the applied list on each site you searched, where it has one (LinkedIn: `linkedin.com/jobs-tracker/?stage=applied`), and read back only to the site's `window.from`, or on a `firstSearch` only to the start of this round; never earlier. Drop the ones `already_applied` knows. If any are left, with the ones whose page had the applied mark, name them in one question: track all, choose, or none. `save_job` only those the user picks, with `applied_by_user`, `cvSent` `not_recorded` and the list's own line as `postingText`. When it answers `already_recorded` with a job still `saved`, such as one whose submit showed an error, `update_stage` it to `applied` instead; that needs no CV. None left: ask nothing.
+
+Last, ask one question: "Check your email for replies to your applications, such as interview invitations or tests?" Options: "Yes, <the profile's email>", "Yes, another mailbox" (they name it, or several) and "Not now". On a yes, `get_playbook` with `inbox` and follow it. Never open a mailbox without that yes.
 
 ## Without a browser
 

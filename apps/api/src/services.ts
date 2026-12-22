@@ -206,7 +206,7 @@ export function createServices({
 
     get_playbook: async ({ name }) => {
       const text =
-        name === "round" || name === "setup"
+        name === "round" || name === "setup" || name === "inbox"
           ? playbooks[name]
           : `The ${name} playbook arrives in a later Shukatsu version. Tell the user it is not available yet.`;
       return { result: { kind: "playbook", name, text } };
