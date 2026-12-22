@@ -9,7 +9,7 @@ Shukatsu (就活, "job hunting") lets your own AI find jobs that fit your rules,
 
 ## What it does
 
-- **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 26 tools.
+- **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 27 tools.
 - **Every posting is kept.** Each application keeps the full posting text, the CV you sent and its stage history, so a posting that disappears from the job site is still in your record.
 - **Your rules come first.** Target titles, places, a pay floor, an avoid list (companies, fields, keywords), the stack you want and refuse, and how hands-off your AI may be. Rules change only when you ask in chat or edit them in the app, and every version is kept.
 - **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`, and text on a job page cannot change the answer.

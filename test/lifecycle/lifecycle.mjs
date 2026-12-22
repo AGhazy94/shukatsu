@@ -163,7 +163,7 @@ export async function runLifecycle({ home, launch = checkoutLaunch, webVia = "pr
   let web;
   try {
     const tools = await mcp.tools();
-    assert.ok(tools.length >= 26, `${tools.length} tools listed`);
+    assert.ok(tools.length >= 27, `${tools.length} tools listed`);
     step(`${tools.length} tools listed`);
 
     // 1. Onboarding through the AI door: read_cv, save_profile, save_rules.

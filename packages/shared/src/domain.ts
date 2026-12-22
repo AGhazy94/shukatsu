@@ -386,6 +386,18 @@ export const TargetTitleSchema = z.object({
 });
 export type TargetTitle = z.infer<typeof TargetTitleSchema>;
 
+export const MISSED_TITLES_MAX = 50;
+export const TitleCheckSchema = z.object({
+  pastApplications: z.number().int().min(1),
+  matched: z.number().int().min(0),
+  missed: z.number().int().min(0),
+  /** The job titles no target matches, each once, most frequent first. */
+  missedTitles: z.array(z.object({ title: z.string(), count: z.number().int().min(1) })).max(MISSED_TITLES_MAX),
+  /** Missed job titles beyond the ones listed. */
+  titlesLeftOut: z.number().int().min(0),
+});
+export type TitleCheck = z.infer<typeof TitleCheckSchema>;
+
 export const TargetsSchema = z.object({
   titles: list(TargetTitleSchema, 20),
   employmentTypes: list(EmploymentTypeSchema, 6).min(1),

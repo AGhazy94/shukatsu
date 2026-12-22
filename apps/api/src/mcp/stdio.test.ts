@@ -176,6 +176,10 @@ describe("shukatsu mcp over stdio", () => {
       deadline: { kind: "keep" },
       note: "Sent it myself",
     });
+    const titles = await kind("check_titles", {
+      titles: [{ name: "Backend Engineer", wordings: [], searchAlone: true }],
+    });
+    expect(titles).toMatchObject({ matched: 0, missedTitles: [{ title: "Frontend Engineer", count: 1 }] });
     const detail = await kind("get_application", { applicationId: application.id });
     expect((detail.application as { history: unknown[] }).history).toHaveLength(2);
     await kind("watch_company", { ats: "greenhouse", boardToken: "acme", name: "Acme" });
@@ -273,6 +277,7 @@ describe("shukatsu mcp over stdio", () => {
     expect(results).toMatchObject({
       get_playbook: "playbook",
       check_text: "checked",
+      check_titles: "compared",
       make_cv: "unknown_facts",
       read_cv: "read",
       get_profile: "profile",

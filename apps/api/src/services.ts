@@ -5,6 +5,7 @@ import { typedFactTopic } from "@shukatsu/shared/rules/answers";
 import { classifyDuplicate, savedRowsFor } from "@shukatsu/shared/rules/claim";
 import { personStem } from "@shukatsu/shared/rules/cv";
 import { canMoveStage } from "@shukatsu/shared/rules/profile";
+import { checkTitles } from "@shukatsu/shared/rules/title-check";
 import { checkText } from "@shukatsu/shared/rules/writing";
 import type { ToolHandlers, ToolName, ToolOk, ToolOutcome } from "@shukatsu/shared/tools";
 import { claimApplication } from "@/flows/claim";
@@ -41,6 +42,7 @@ import {
   ref,
   sameJob,
   sentJobs,
+  sentTitles,
   storePagePdf,
 } from "@/modules/applications/applications.service";
 import { clearStoredFiles, countStored, exportData, folderBytes, importData } from "@/modules/backup/backup.service";
@@ -70,6 +72,7 @@ export const SERVED_TOOLS = [
   "get_profile",
   "save_profile",
   "save_rules",
+  "check_titles",
   "read_cv",
   "make_cv",
   "find_answer",
@@ -218,6 +221,13 @@ export function createServices({
     save_profile: (input) => guarded(() => saveProfile(db, input)),
 
     save_rules: (input) => guarded(() => saveRules(db, actor, input)),
+
+    check_titles: ({ titles }) =>
+      guarded(() => {
+        const past = db.read((r) => sentTitles(r));
+        if (!past.length) return { result: { kind: "no_past_applications" } };
+        return { result: { kind: "compared", ...checkTitles(titles, past) } };
+      }),
 
     read_cv: (input) => guarded(() => readCv(db, folder.resumes, input, person())),
 
