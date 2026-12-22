@@ -117,6 +117,17 @@ Shukatsu adds no dependency without the maintainer's approval. Open an issue fir
 
 The npm package ships as one bundle with no dependencies, so every new dependency also lands in `THIRD-PARTY-LICENSES.txt`.
 
+## Release a version
+
+Only the maintainer releases. A published npm version can never be replaced.
+
+1. Set the version in `package.json` and `apps/api/package.json`, and in every `shukatsu@<version>` in the README and SECURITY.md. Run `pnpm plugin:build`, then `node scripts/check-release.ts v<version>`.
+2. Merge to `main`, then push the tag `v<version>` on that commit. `.github/workflows/release.yml` runs the checks, builds the package and the desktop extension, stages the package on npm and drafts the GitHub release.
+3. Approve the package under **Staged Packages** on npmjs.com, with two-factor sign-in. Do it soon: the plugin on `main` already asks for the new version.
+4. When `npx -y shukatsu@<version> doctor` works, publish the draft release.
+
+npm trusts this repository's `release.yml`, so no npm token is stored on GitHub.
+
 ## Commits and pull requests
 
 - Write commit subjects as `type(scope): subject`, for example `fix(claim): block a repost under a new job id`. Types are `feat`, `fix`, `docs`, `test`, `refactor`, `chore` and `build`.
