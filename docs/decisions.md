@@ -66,6 +66,9 @@ Only identical questions used to be filled, and one session sent 47 of 60 real f
 ### Stored text must pass the writing rules
 Tools that store a letter, an answer or a note run `check_text` and refuse a failing one, whoever wrote it. One rule for every writer keeps the stored text uniform.
 
+### A refusal needs the user's words
+A new user gave a birth date in reply to one question about four personal details, and the AI stored the other three as refused. `save_profile` now takes a newly declined fact from the AI only with the user's words for it, and the playbook asks one question per detail. The cost: an AI can still invent the words.
+
 ## CVs, letters and uploads
 
 ### Words in the job title pick the CV
@@ -117,6 +120,9 @@ Clients pay for every tool description. Repeated choices, and patterns the serve
 Codex repeats them under every tool it lists.
 
 ## Searching
+
+### No site is on until the user picks it
+The built-in sites used to start on, so a new user found sites they never named in their search. The guides still ship with Shukatsu, but every site starts off, and no round starts before the user picks one. The AI may record the pick with `save_sites`, because a site it adds still waits for the user to approve its guide in the app.
 
 ### Every title in every place
 `finish_site` refuses `searched` while a title or a place the user named is missing. Checking the oldest posting date instead was turned down, because LinkedIn's results are not in date order.

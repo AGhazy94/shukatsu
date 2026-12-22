@@ -7,6 +7,11 @@ const root = new URL("..", import.meta.url).pathname;
 
 const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   {
+    pattern: /built-in site(s| guides) (are|is|come|start)[^.\n]{0,20}\b(on|enabled|ready)\b/i,
+    now: "every site starts off; the user picks them in setup or on the Sites page, and `save_sites` records it",
+    decided: "2026-12-22, a new user found sites they never named in their search",
+  },
+  {
     pattern: /search page every 20 seconds|20 s between pages/i,
     now: "LinkedIn search pages open 10 s apart, counted from one opening to the next (`BUILTIN_SITES`)",
     decided: "2026-12-22, half of the owner's round went to waiting between search pages",

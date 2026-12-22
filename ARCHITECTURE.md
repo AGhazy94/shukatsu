@@ -34,7 +34,7 @@ Shukatsu has no AI of its own and never touches a job site. The user's AI client
 ## A round, call by call
 
 1. `get_playbook` gives the AI the round's steps. `get_profile` gives it the user's facts and rules.
-2. `start_round` opens the round. For each site it answers the time window, the filter to use, and every title and place to search. `get_site_guide` says how.
+2. `start_round` opens the round, once the user has chosen a site (`no_sites_chosen` until then). For each site it answers the time window, the filter to use, and every title and place to search. `get_site_guide` says how.
 3. The AI searches in the browser. `already_applied` drops known jobs, and `skip_job` records the ones that do not fit.
 4. `claim_application` sends one posting through the gate, before its form is opened.
 5. `find_answer` and `save_answer` settle the form's questions. `check_text` checks a letter, and `make_letter` prints it when the form wants a file.
@@ -137,7 +137,7 @@ apps/api/src/
 - Modules never import each other. A task that needs two modules, such as a claim (rules, screenings, applications), is a file in `flows/`.
 - Imports go one way: `lib` → `modules` → `flows` → `services.ts` → `mcp` and `web` → `cli.ts`. Biome enforces this in `apps/api/biome.json`.
 - The rules in `packages/shared/src/rules/` are pure: no clock, database or network. The web app imports the same rules to preview a verdict.
-- `save_rules` is the only tool that takes rule changes, and the round tools cannot reach it. Rules are append-only versions, and every application records the version it was screened under.
+- `save_rules` is the only tool that takes rule changes, and the round tools cannot reach it. Which sites a round searches is not a rule: `save_sites` or the app sets it. Rules are append-only versions, and every application records the version it was screened under.
 
 ### Where an answer comes from
 

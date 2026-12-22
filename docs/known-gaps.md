@@ -13,6 +13,7 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 
 ## The gate
 
+- **A pay floor covers every employment type.** The user cannot say "this floor is for full-time work, ask me about freelance", nor "ask for the posting's own minimum when it is higher than mine". The AI says so during setup.
 - **Which stack leads.** A posting that names a refused stack and a wanted one in the same sentence passes. Whether the refused one leads is left to the AI.
 - **Untargeted titles.** The AI may claim one with a reason. The user sees the reason only in the report.
 - **Data-collection listings.** The warning reads the posting's own words, so a listing that hides its purpose is missed.
@@ -41,4 +42,4 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 - **CI does not run the browser tests** in `e2e/` or the verification skill. Run them yourself.
 - **Three gate mutations are stale.** `node scripts/mutate-gate.ts --check --out <file.md>` names DC09, DU10 and PL07: their source text changed.
 - **No AI runs in CI.** Playbook changes are checked by paid sessions by hand, usually once or a few times each.
-- **Not tried yet:** setup by a new user in a real browser, and the inbox check on a real mailbox or through the browser.
+- **Not tried yet:** the whole setup done in the app by a new user.
