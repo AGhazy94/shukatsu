@@ -11,6 +11,7 @@ import { claimApplication } from "@/flows/claim";
 import { decideLead } from "@/flows/decide-lead";
 import { findAnswer } from "@/flows/find-answer";
 import { makeCv } from "@/flows/make-cv";
+import { makeLetter } from "@/flows/make-letter";
 import { getProfile, saveProfile } from "@/flows/profile";
 import { finishRound, finishSite, listRounds, skipJob, startRound } from "@/flows/round";
 import { saveAnswer } from "@/flows/save-answer";
@@ -68,6 +69,7 @@ export const SERVED_TOOLS = [
   "check_titles",
   "read_cv",
   "make_cv",
+  "make_letter",
   "find_answer",
   "save_answer",
   "already_applied",
@@ -96,6 +98,7 @@ export type ServedHandlers = Pick<ToolHandlers, ServedToolName>;
 const AI_ONLY = new Set<ServedToolName>([
   "open_app",
   "read_cv",
+  "make_letter",
   "claim_application",
   "confirm_application",
   "save_site_guide",
@@ -114,7 +117,7 @@ export type ServiceDeps = {
   fetch: Fetch;
   /** Starts or finds the web server and opens the browser; the web door lives above the services. */
   openApp: ToolHandlers["open_app"];
-  /** Where Chrome is for make_cv; tests pass one that finds none. */
+  /** Where Chrome is for make_cv and make_letter; tests pass one that finds none. */
   chrome?: () => ChromeLookup;
 };
 
@@ -225,6 +228,8 @@ export function createServices({
     read_cv: (input) => guarded(() => readCv(db, folder.resumes, input, person())),
 
     make_cv: (input) => guarded(() => makeCv(db, folder.cvs, chrome, input)),
+
+    make_letter: (input) => guarded(() => makeLetter(db, folder, chrome, input)),
 
     find_answer: (input) => guarded(() => findAnswer(db, input)),
 

@@ -1,14 +1,12 @@
 import { buildCv, cvFileName, personStem } from "@shukatsu/shared/rules/cv";
 import type { ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
-import { getDocumentProxy } from "unpdf";
+import { printPage } from "@/flows/print";
 import type { Database } from "@/lib/db/database";
 import { refuseFailingTexts } from "@/lib/text-rules";
 import { cvFiles, insertCvVariant, storeCv } from "@/modules/cv/cv.service";
 import { cvHtml } from "@/modules/cv/cv-template";
-import { type ChromeLookup, printPdf } from "@/modules/cv/render-pdf";
+import { type ChromeLookup, pageCount } from "@/modules/cv/render-pdf";
 import { readProfile } from "@/modules/profile/profile.service";
-
-const pageCount = async (bytes: Uint8Array) => (await getDocumentProxy(bytes.slice(), { verbosity: 0 })).numPages;
 
 /** make_cv: a draft PDF in `cvs/` from facts chosen by id, printed with the user's Chrome; only the app approves it. */
 export async function makeCv(
@@ -39,19 +37,8 @@ export async function makeCv(
     };
   const refused = refuseFailingTexts(built.rewordings);
   if (refused) return refused;
-  const found = chrome();
-  if (found.kind === "not_found")
-    return {
-      error: {
-        code: "chrome_not_found",
-        message:
-          "Shukatsu prints CVs with Google Chrome and could not find it. Install Chrome, or set SHUKATSU_CHROME.",
-        looked: found.looked,
-      },
-    };
-  const printed = await printPdf(found.path, cvHtml(built.document));
-  if ("failed" in printed)
-    return { error: { code: "render_failed", message: "Chrome could not print the CV.", detail: printed.failed } };
+  const printed = await printPage(chrome, cvHtml(built.document));
+  if ("error" in printed) return printed;
   const name = cvFileName(personStem(facts.identity), input.targetTitle);
   const cv = db.write((w) => {
     const file = storeCv(cvs, name, printed.bytes, cvFiles(w));

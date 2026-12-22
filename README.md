@@ -9,7 +9,7 @@ Shukatsu (就活, "job hunting") lets your own AI find jobs that fit your rules,
 
 ## What it does
 
-- **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 27 tools.
+- **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 28 tools.
 - **Every posting is kept.** Each application keeps the full posting text, the CV you sent and its stage history, so a posting that disappears from the job site is still in your record.
 - **Your rules come first.** Target titles, places, a pay floor, an avoid list (companies, fields, keywords), the stack you want and refuse, and how hands-off your AI may be. Rules change only when you ask in chat or edit them in the app, and every version is kept.
 - **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`, and text on a job page cannot change the answer.
@@ -106,7 +106,7 @@ The same first run as an [MP4 (263 KB)](.github/assets/first-run.mp4).
 ## Your data folder
 
 - The folder is `~/Shukatsu`, or the path in `SHUKATSU_HOME`. `shukatsu doctor` prints it on its "Data folder" line.
-- It holds `shukatsu.db` (everything you and your AI saved), `resumes/` (your CVs), `cvs/` (CVs Shukatsu rendered) and `postings/` (a page PDF only when your AI hands one over; the posting text itself is in `shukatsu.db`).
+- It holds `shukatsu.db` (everything you and your AI saved), `resumes/` (your CVs), `cvs/` (CVs Shukatsu rendered), `letters/` (cover letters printed for an upload; an export leaves these out, because the text is in `shukatsu.db`) and `postings/` (a page PDF only when your AI hands one over; the posting text itself is in `shukatsu.db`).
 - Shukatsu creates the folder with mode `0700` and its files with mode `0600`, so other accounts on your Mac cannot read them.
 - To back up, use **Settings > Export to a file** in the app. It writes a copy through the live database, so it is safe while your AI is working. **Import a file** restores one.
 - A database written by a newer Shukatsu is refused by an older one, with a message to update.

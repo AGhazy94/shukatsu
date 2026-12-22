@@ -452,6 +452,17 @@ export const make_cv = tool({
   annotations: APPEND,
 });
 
+export const make_letter = tool({
+  name: "make_letter",
+  title: "Print a cover letter for an upload",
+  description:
+    "Turns a cover letter you wrote for a claimed job into a PDF in the data folder and returns its `path`, for a form that takes the letter only as a file. The text must pass check_text with `coverLetter: true`. Upload the file yourself, and send the same text in confirm_application's `textsSent`. Calling it again for the same application replaces the file.",
+  input: z.object({ applicationId: ApplicationIdSchema, text: z.string().trim().min(1).max(5000) }),
+  ok: [ok("printed", { path: LocalPathSchema, name: z.string(), pages: z.number().int().min(1) })],
+  errors: ["not_found", "writing_not_allowed", "text_rules_failed", "chrome_not_found", "render_failed", ...DB],
+  annotations: WRITE,
+});
+
 export const find_answer = tool({
   name: "find_answer",
   title: "Find the answer to a form question",
@@ -990,6 +1001,7 @@ export const tools = {
   check_titles,
   read_cv,
   make_cv,
+  make_letter,
   find_answer,
   save_answer,
   already_applied,

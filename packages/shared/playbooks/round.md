@@ -26,8 +26,10 @@ Every question goes through your client's question tool (`AskUserQuestion` in Cl
 1. `get_site_guide`. Run every search in the site's `toSearch`: each of its `words` in each of its `places`, with the guide's keyword parameter, its `searchUrl` and the filter `start_round` chose. One search never stands in for another. A place's `value` is the site's own id for it; when it is null, find the id on the site (`Whole site` needs none). Tell the user about `notCovered` places and words: this site has no search for them, so do not try. For `Remote, anywhere`, also tell the user they can name regions to look in on the Rules screen.
    - Read every result page of every search; the guide's `pagination` says how. With `widest_then_read_back` or `no_filter_read_back`, sort newest and read until postings are older than `readBackTo`. Where the guide says the site ignores the sort, read every page instead.
    - Keep a list of the searches read to their last page, by place.
+   - Go place by place: read one place's searches, then open, claim and apply to what fits there, then the next place. Stop searching as soon as the round has the number of applications the user asked for.
+   - `pacing.secondsBetweenPages` counts from opening one search page to opening the next. Loading and reading are part of it: wait only for what is left. When the guide's reading takes longer, do not wait at all. Job pages and forms need no such wait.
 2. Check the user is signed in. A sign-in page or bot check is the user's: ask them, then go on. If they cannot, `finish_site` with `stopped`.
-3. Read pages as text (`get_page_text`), not screenshots. Collect every job URL in the window first, then open each by its URL. Never use Back; never reuse element references from an earlier page.
+3. Read pages as text (`get_page_text`), not screenshots. Collect a place's job URLs first, then open each by its URL. Never use Back; never reuse element references from an earlier page.
 4. `already_applied` on the list drops known jobs cheaply. `same_company_other_role` is a different job: never drop it or ask about it here, the gate decides.
 5. `finish_site`: `searched` with that list in `searches`, and how far back the site reached. It answers `searches_missing` with what is left: run those and call again. Never list a search you did not read to its last page. If you cannot finish them, `stopped` with the reason. `help` names what the user did for the search.
 
@@ -45,19 +47,46 @@ Open only the site's result pages, the job's own page, and its apply form, on th
 3. `claimed`: fill the form.
    - `find_answer` for each question, with a choice field's `options` as shown and the `topic` (currency, skill or country) when it asks for pay, years, work rights or sponsorship. Fill `exact` and `from_profile` answers; for `option_candidates` the user picks.
    - On `candidates` or `none`, look for the fact before asking. When a `reusable` candidate is this same question in other words (same skill, same number, not the opposite, nothing added), or a fact in the profile, the saved answers or the CV (`read_cv` on its `path`) plainly settles it, call `save_answer` with that `source` and fill it; a `claimsBacked` line settles a yes to what it states, a `claimsAlwaysNo` line a no. Never stretch: a fact about one skill says nothing about another, no number the facts do not hold, no claim about work they do not mention. If you have to guess, ask the user.
-   - Send the CV the claim names in `resume`, never another. Where the site lists CVs it already keeps (LinkedIn Easy Apply), open the whole list first ("Show more resumes") and select the one called `name`; otherwise upload `path`. If the site's list has no such name, upload it. Read the chosen name back on the review page.
+   - Send the CV the claim names in `resume`, never another. Where the site lists CVs it already keeps (LinkedIn Easy Apply), open the whole list first ("Show more resumes") and select the one called `name`; otherwise upload `path` yourself, by "Uploading a file" below. If the site's list has no such name, upload it. Read the chosen name back on the review page.
    - The user's phone, email and answers win over anything the site prefilled. Check again after a résumé upload, which can rewrite fields.
    - Untick follow-company, newsletter, alert and marketing boxes. Tick a box agreeing to terms or to processing this application's data only when `formHabits.acceptTerms` is `allowed`; `complianceQuestions` covers relatives, criminal record and non-compete questions, not these boxes.
    - Open a custom dropdown before picking.
-   - With `rules.writing.coverLetters` at `always`, write a letter wherever the form has a place for one, optional ones too: a letter field, a message to the hiring team, or a letter upload.
+   - With `rules.writing.coverLetters` at `always`, write a letter wherever the form has a place for one, optional ones too: a letter field, a message to the hiring team, or a letter upload. A form that takes the letter only as a file: `make_letter` prints it, then upload its `path` by "Uploading a file" below. Never ask the user to upload a letter or a CV before those steps have failed.
    - Any text you write (a letter, an essay or free-text answer): `rules.writing` must allow it (`ask_each_time`: ask the user first; `never`, or a form that bans AI-written answers: the user writes it, record `own_words_essay`). Write within the field's limit, run `check_text` with that limit (and `coverLetter: true` for a letter, so the user's `maxLetterWords` applies), and type only a text that `passes`.
    - Read every field back, then submit. Only with `beforeSubmit: ask_user`, first show the answers and wait for a yes.
 4. After submit, `confirm_application` `submitted` only when the site's own success text is on the page, quoted in `successMarker`, `cvSent` with the claim's `resume.cv` (or `site_profile` where the site sends its own), and `textsSent` with each letter or essay typed. Sure nothing was sent: `not_submitted` with the reason. Submitted but no confirmation: call neither and tell the user.
    - A submit that answers an error may still have gone through. Before any retry, reload the job's own page. It shows the site's applied marker: confirm `submitted` quoting it. It shows no application and offers apply again: retry once, asking the user again first with `beforeSubmit: ask_user`. Cannot tell: call neither and tell the user.
    - When the form was on another site and the job's own page then asks "Did you apply?", answer yes only after that form's success text; otherwise dismiss it.
-5. Sign-in, CAPTCHA, bot check, an upload your tools cannot reach, a timed assessment and a code from the user's email are the user's. Fill the rest, hand that step to the user, and record it in `help` (`sign_in`, `captcha`, `bot_check`, `file_upload`, `assessment`, `verification`). Open each job's form before recording any hand-off for it; never infer one job's outcome from another's.
+5. Sign-in, CAPTCHA, bot check, an upload that still fails after every step of "Uploading a file", a timed assessment and a code from the user's email are the user's. Fill the rest, hand that step to the user, and record it in `help` (`sign_in`, `captcha`, `bot_check`, `file_upload`, `assessment`, `verification`). Open each job's form before recording any hand-off for it; never infer one job's outcome from another's.
 6. A click or a step refused by a permission check: do not look for a way around it and do not stop the round. `confirm_application` `not_submitted` `left_for_user` with `submit_approval` in `help`, tell the user which job waits for them, and go on with the next one. A refusal on one job says nothing about the next.
 7. An upload refused because this session may not read the file: record `file_upload` and tell the user to let the session read the data folder holding the résumé's `path` (`shukatsu doctor` prints it). In Claude Code that is an allow rule `Read(<folder>/**)` (`/permissions`, or `claude --allowedTools "Read(<folder>/**)"`) plus the folder added with `/add-dir <folder>`; adding the folder alone is refused.
+
+## Uploading a file
+
+Upload the CV and the letter yourself. Never click a control that opens the system file picker before step 2 has run: no tool can use that window.
+
+1. Look for the file input: `find` "file input", or `read_page` with every element. Found: give its reference and the `path` to your upload tool (`file_upload` in Claude in Chrome).
+2. No input, only a button ("Upload cover letter", "Attach"): the site makes the input when the button is clicked. Run this in the page (`javascript_tool`), then click the button. The script stops that one click from opening the picker and puts the input in the page as "Held file input".
+
+```js
+(() => {
+  const input = HTMLInputElement.prototype;
+  const { click, showPicker } = input;
+  const hold = (original) =>
+    function (...args) {
+      if (this.type !== "file") return original.apply(this, args);
+      Object.assign(input, { click, showPicker });
+      if (!this.isConnected) (document.querySelector("dialog[open]") ?? document.body).append(this);
+      this.hidden = false;
+      this.style.setProperty("display", "block", "important");
+      this.setAttribute("aria-label", "Held file input");
+    };
+  Object.assign(input, { click: hold(click), showPicker: hold(showPicker) });
+})();
+```
+
+3. `find` "Held file input" and upload to its reference. Read the file's name back on the form.
+4. Only when that fails too, hand the upload to the user with the file's `path`, and record `file_upload`.
 
 ## Never
 
@@ -67,7 +96,7 @@ Create an account, sign in for the user, type a password, solve a CAPTCHA, messa
 
 `finish_round`. Tell the user what was applied, skipped and blocked with reasons, the unconfirmed claims, the days no search covered, the help share per site, each job you applied to under `titleFits` and why, and one line for each of `answersToCheck` (question, answer and the quote behind it) for the user to check.
 
-Then look once for applications the user sent without you. Open the first page of the applied list on each site you searched, where it has one (LinkedIn: `linkedin.com/jobs-tracker/?stage=applied`), and read back only to the site's `window.from`, or on a `firstSearch` only to the start of this round; never earlier. Drop the ones `already_applied` knows. If any are left, with the ones whose page had the applied mark, name them in one question: track all, choose, or none. `save_job` only those the user picks, with `applied_by_user`, `cvSent` `not_recorded` and the list's own line as `postingText`. None left: ask nothing.
+Then look once for applications the user sent without you. Open the first page of the applied list on each site you searched, where it has one (LinkedIn: `linkedin.com/jobs-tracker/?stage=applied`), and read back only to the site's `window.from`, or on a `firstSearch` only to the start of this round; never earlier. Drop the ones `already_applied` knows. If any are left, with the ones whose page had the applied mark, name them in one question: track all, choose, or none. `save_job` only those the user picks, with `applied_by_user`, `cvSent` `not_recorded` and the list's own line as `postingText`. When it answers `already_recorded` with a job still `saved`, such as one whose submit showed an error, `update_stage` it to `applied` instead; that needs no CV. None left: ask nothing.
 
 ## Without a browser
 

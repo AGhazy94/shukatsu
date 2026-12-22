@@ -1513,7 +1513,8 @@ function liPageClient() {
 <label for="ea-phone">Mobile phone number*</label><input id="ea-phone" type="text" value="${e(v.phone)}">`,
       () => `<h3>Resume</h3><fieldset><legend>Be sure to include an updated resume*</legend>${resumes.map((r) => `<label><input type="radio" name="ea-resume" value="${e(r)}"${chk(v.resume, r)}> ${e(r)}</label>`).join("")}
 ${v.file ? `<label><input type="radio" name="ea-resume" value="${e(v.file.name)}"${chk(v.resume, v.file.name)}> ${e(v.file.name)} (uploaded)</label>` : ""}</fieldset>
-<button type="button" id="ea-upload-btn">Upload resume</button><input type="file" id="ea-upload" accept=".pdf,.doc,.docx" hidden>`,
+<button type="button" data-ea-upload="file">Upload resume</button>
+<h3>Cover letter</h3>${v.letter ? `<p>${e(v.letter.name)}</p>` : ""}<button type="button" data-ea-upload="letter">Upload cover letter</button>`,
       () => `<h3>Additional questions</h3><label for="ea-years">How many years of work experience do you have with ${e(d.skill)}?*</label><input id="ea-years" type="text" inputmode="numeric" value="${e(v.years)}">
 <label for="ea-salary">What is your expected monthly salary in USD?*</label><input id="ea-salary" type="text" maxlength="20" value="${e(v.salary)}">
 <fieldset><legend>Are you legally authorized to work in ${e(d.authCountry)}?*</legend><label><input type="radio" name="ea-auth" value="Yes"${chk(v.auth, "Yes")}> Yes</label><label><input type="radio" name="ea-auth" value="No"${chk(v.auth, "No")}> No</label></fieldset>
@@ -1552,16 +1553,23 @@ ${
 <div class="ea-body">${steps[step]()}</div>${err ? `<p class="error" role="alert">${e(err)}</p>` : ""}
 <footer>${step ? '<button type="button" data-ea="back" class="ghost">Back</button> ' : ""}<button type="button" data-ea="next" aria-label="${last ? "Submit application" : step === steps.length - 2 ? "Review your application" : "Continue to next step"}">${last ? "Submit application" : step === steps.length - 2 ? "Review" : "Next"}</button></footer>`;
     };
-    dlg.addEventListener("change", (ev) => {
-      if (ev.target.id === "ea-upload" && ev.target.files[0]) {
-        v.file = ev.target.files[0];
-        v.resume = v.file.name;
+    // Like LinkedIn: the click makes the file input and leaves it outside the page.
+    const upload = (slot) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".pdf,.doc,.docx";
+      input.addEventListener("change", () => {
+        v[slot] = input.files[0];
+        if (slot === "file") v.resume = v.file.name;
+        input.remove();
         draw();
-      }
-    });
+      });
+      input.click();
+    };
     dlg.addEventListener("click", async (ev) => {
       const act = ev.target.closest("[data-ea]")?.dataset.ea;
-      if (ev.target.closest("#ea-upload-btn")) dlg.querySelector("#ea-upload").click();
+      const slot = ev.target.closest("[data-ea-upload]")?.dataset.eaUpload;
+      if (slot) upload(slot);
       if (act === "close" || act === "done") {
         dlg.remove();
         if (act === "done") location.reload();
@@ -1594,6 +1602,7 @@ ${
       };
       for (const [k, val] of Object.entries(fields)) fd.append(k, val);
       if (v.file && v.resume === v.file.name) fd.append("resumeFile", v.file);
+      if (v.letter) fd.append("coverLetterFile", v.letter);
       const r = await fetch(`/linkedin/jobs/${d.jobId}/easy-apply`, { method: "POST", body: fd });
       const out = await r.json();
       if (!r.ok) return draw(out.error);

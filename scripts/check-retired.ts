@@ -7,6 +7,16 @@ const root = new URL("..", import.meta.url).pathname;
 
 const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   {
+    pattern: /search page every 20 seconds|20 s between pages/i,
+    now: "LinkedIn search pages open 10 s apart, counted from one opening to the next (`BUILTIN_SITES`)",
+    decided: "2026-12-22, half of the owner's round went to waiting between search pages",
+  },
+  {
+    pattern: /an upload your tools cannot reach/i,
+    now: "the AI uploads the CV and the letter itself by the round playbook's `Uploading a file`; only a failure of every step there is the user's",
+    decided: "2026-12-22, a round asked the owner to upload a letter it had written",
+  },
+  {
     pattern: /"CV variants"|One CV per target title, built only/,
     now: "the CVs page (h1 `CVs`) lists the uploaded résumé files with the titles each is sent for, then the built CVs",
     decided: "2026-12-22, five uploaded résumés showed as `No CVs yet`",

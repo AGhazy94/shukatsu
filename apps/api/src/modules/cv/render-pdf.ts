@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { getDocumentProxy } from "unpdf";
 
 export type ChromeLookup = { kind: "found"; path: string } | { kind: "not_found"; looked: string[] };
 
@@ -50,6 +51,9 @@ export function chromeArgs({ profile, page, pdf }: { profile: string; page: stri
     pathToFileURL(page).href,
   ];
 }
+
+export const pageCount = async (bytes: Uint8Array) =>
+  (await getDocumentProxy(bytes.slice(), { verbosity: 0 })).numPages;
 
 const PRINT_TIMEOUT_MS = 60_000;
 

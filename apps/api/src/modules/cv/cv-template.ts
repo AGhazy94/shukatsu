@@ -3,7 +3,7 @@ import { CV_HEADINGS, type CvDocument, type CvEntry, type CvSectionName } from "
 /** The CV look is a marked default (design item 9): one plain column until the owner picks a style. */
 export const CV_LOOK = "default-plain-one-column";
 
-const html = (text: string) =>
+export const html = (text: string) =>
   text.replace(
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string,

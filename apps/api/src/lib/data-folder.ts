@@ -4,13 +4,14 @@ import { join } from "node:path";
 
 const FOLDER_MODE = 0o700;
 const FILE_MODE = 0o600;
-const SUBFOLDERS = ["resumes", "cvs", "postings"] as const;
+const SUBFOLDERS = ["resumes", "cvs", "letters", "postings"] as const;
 
 export type DataFolder = {
   root: string;
   databaseFile: string;
   resumes: string;
   cvs: string;
+  letters: string;
   postings: string;
   /** Sets 0600 on the database and its WAL files; SQLite creates the WAL files after open. */
   secureFiles(): void;
@@ -40,6 +41,7 @@ export function openDataFolder(root: string): DataFolder {
     databaseFile,
     resumes: join(root, "resumes"),
     cvs: join(root, "cvs"),
+    letters: join(root, "letters"),
     postings: join(root, "postings"),
     secureFiles: () => {
       for (const file of [databaseFile, `${databaseFile}-wal`, `${databaseFile}-shm`])

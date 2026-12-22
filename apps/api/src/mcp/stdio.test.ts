@@ -244,6 +244,9 @@ describe("shukatsu mcp over stdio", () => {
       },
       resolvedAsks: [],
     });
+    const noLetter = errorOf(await call("make_letter", { applicationId: "app_zzzzzzzz", text: "Hello." }));
+    expect(noLetter).toMatchObject({ code: "not_found", what: "application" });
+    results.make_letter = noLetter.code;
     await kind("save_posting", {
       applicationId: claimed.applicationId,
       sourceUrl: "https://lumenlabs.example/careers/frontend",

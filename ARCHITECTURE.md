@@ -24,6 +24,7 @@ The data folder is `$SHUKATSU_HOME`, or `~/Shukatsu`. `cli.ts` sets umask `077` 
 
 - `shukatsu.db`, the one SQLite database.
 - `resumes/`, the user's uploaded CVs, and `cvs/`, the CVs Shukatsu renders.
+- `letters/<application id>/`, cover letters `make_letter` prints for a form that takes one only as a file. An export leaves them out: `confirm_application` stores the text sent.
 - `postings/`, page PDFs an AI client hands over with `confirm_application` or `save_posting`. Claude in Chrome has no tool that prints a page to a file, so it is usually empty; the posting text is in the database.
 - `run.json` and short-lived `launch-*.html` files while a web server runs.
 

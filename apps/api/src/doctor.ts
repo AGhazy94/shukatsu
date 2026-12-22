@@ -23,12 +23,19 @@ export function nodeIsSupported(version: string) {
 
 const mode = (path: string) => (statSync(path).mode & 0o777).toString(8).padStart(3, "0");
 
-const CHROME_FIX = "Install Google Chrome or Chromium, or set SHUKATSU_CHROME to its program. Only make_cv needs it.";
+const CHROME_FIX =
+  "Install Google Chrome or Chromium, or set SHUKATSU_CHROME to its program. Only make_cv and make_letter need it.";
 
-/** The Chrome that prints CVs, started once with --version; without it make_cv fails and nothing else does. */
+/** The Chrome that prints CVs and letters, started once with --version; without it make_cv and make_letter fail and nothing else does. */
 function chromeCheck(found: ChromeLookup): Check {
   if (found.kind === "not_found")
-    return { name: "Chrome", ok: true, optional: true, detail: "not found (needed only for make_cv)", fix: CHROME_FIX };
+    return {
+      name: "Chrome",
+      ok: true,
+      optional: true,
+      detail: "not found (needed only for make_cv and make_letter)",
+      fix: CHROME_FIX,
+    };
   try {
     const version = execFileSync(found.path, ["--version"], { encoding: "utf8", timeout: 10_000 }).trim();
     return { name: "Chrome", ok: true, detail: `${found.path} (${version})`, fix: "" };

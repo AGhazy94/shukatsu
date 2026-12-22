@@ -39,9 +39,9 @@ export function folderBytes(root: string): number {
   return total;
 }
 
-/** Empties resumes/, cvs/ and postings/, keeping the folders themselves. */
+/** Empties resumes/, cvs/, letters/ and postings/, keeping the folders themselves. */
 export function clearStoredFiles(folder: DataFolder) {
-  for (const sub of [folder.resumes, folder.cvs, folder.postings])
+  for (const sub of [folder.resumes, folder.cvs, folder.letters, folder.postings])
     for (const name of readdirSync(sub)) rmSync(join(sub, name), { recursive: true, force: true });
 }
 
