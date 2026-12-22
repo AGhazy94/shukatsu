@@ -41,7 +41,7 @@ You need macOS and Node.js 24.15.0 or later.
    claude plugin install shukatsu@shukatsu
    ```
 
-2. Start a new session and say "Set up my job profile". Your AI asks for your CV, then asks you about your rules.
+2. Start a new session and say "Set up my job profile". Your AI asks whether you want to answer in the chat or fill it in yourself in the app. Then come your CVs, your rules and the job sites to search.
 3. Say "Run a shukatsu round". Your AI searches, checks each job against your rules, and applies in your browser.
 
 You can also say:
@@ -52,15 +52,15 @@ You can also say:
 
 ## What it does
 
-- **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 28 tools.
+- **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 29 tools.
 - **Every posting is kept.** Each application keeps the full posting text, the CV you sent and its stage history, so a posting that disappears from the job site is still in your record.
 - **Your rules come first.** Target titles, places, a pay floor, an avoid list (companies, fields, keywords), the stack you want and refuse, and how hands-off your AI may be. Rules change only when you ask in chat or edit them in the app, and every version is kept.
 - **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`, and text on a job page cannot change the answer. Your AI is told to obey it. The click itself happens in your browser, where Shukatsu cannot stop it.
-- **A local web app.** Review applications, rules, saved answers, CVs and rounds at `http://127.0.0.1` in your browser.
+- **A local web app.** Do the whole setup there if you prefer a form to a chat. Review and change your profile, rules, sites, saved answers and CVs, and see every application and round. It runs on your computer and opens in your browser.
 
 ## How a round works
 
-1. Set up your profile once: your CV, then the facts your CV leaves out, which your AI asks you about.
+1. Set up your profile once, in the chat or in the app: your CVs, the facts they leave out, and the job sites to search.
 2. Set your rules: titles, places, pay floor, avoid list and apply mode.
 3. Say "Run a shukatsu round". Your AI opens each job site you chose in your browser. It searches one place at a time and applies there before it goes on to the next.
 4. For each job it calls the gate. A `blocked` job is skipped with its reason. An `ask` comes to you in chat.
