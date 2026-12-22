@@ -112,10 +112,23 @@ export function normaliseTitle(title: string): NormalisedText {
 const unifyWords = (words: string) =>
   WORD_VARIANTS.reduce((text, [pattern, word]) => text.replace(pattern, word), words) as NormalisedText;
 
-/** A title as `normaliseTitle` reads it, then with its brackets and tails kept: the role can sit there ("Senior Engineer - Frontend"). */
-export function titleReadings(title: string): [core: NormalisedText, whole: NormalisedText] {
-  return [normaliseTitle(title), unifyWords(normaliseForMatch(title))];
-}
+/** A title with its brackets and tails kept, spelled as `normaliseTitle` spells it. */
+export const wholeTitle = (title: string): NormalisedText => unifyWords(normaliseForMatch(title));
+
+/** A title as `normaliseTitle` reads it, then whole: the role can sit in the tail ("Senior Engineer - Frontend"). */
+export const titleReadings = (title: string): NormalisedText[] => [normaliseTitle(title), wholeTitle(title)];
+
+// Words that say a level or a kind of worker and leave the role open.
+const OPEN_ROLE = new Set(
+  "junior mid middle senior lead staff principal head chief level engineer developer programmer specialist consultant expert professional member technical مهندس مطور مبرمج اخصائي".split(
+    " ",
+  ),
+);
+/** True when the title's first part names no role of its own, as in "Senior Engineer - Frontend" but not "Technical Recruiter - Frontend". */
+export const leavesRoleOpen = (title: string): boolean =>
+  normaliseTitle(title)
+    .split(" ")
+    .every((word) => OPEN_ROLE.has(word));
 
 const TRACKING = new Set(["trk", "ref", "refid", "trackingid", "from", "src"]);
 

@@ -1,8 +1,11 @@
-import { normaliseTitle, titleReadings } from "./identity.js";
+import { titleReadings, wholeTitle } from "./identity.js";
 import { phraseAt } from "./text.js";
 
 export type LinkedCv = { titles: readonly string[]; isDefault: boolean };
 export type ResumeReason = { kind: "title"; words: string } | { kind: "default" };
+
+// "Full Stack" is one word once spelled one way, but outranks "AI" beside it and gives way to "Product Engineer".
+const sizeOf = (phrase: string) => phrase.split(" ").reduce((n, word) => n + (word === "fullstack" ? 1.5 : 1), 0);
 
 /** The CV to send for a job title: the longest linked words found in it win, then the ones that come first; else the default. */
 export function resumeForTitle<T extends LinkedCv>(
@@ -15,9 +18,9 @@ export function resumeForTitle<T extends LinkedCv>(
     const [best] = cvs
       .flatMap((cv) =>
         cv.titles.flatMap((link) => {
-          const phrase = normaliseTitle(link);
+          const phrase = wholeTitle(link);
           const [at] = phrase ? phraseAt(words, phrase) : [];
-          return at === undefined ? [] : [{ cv, link, at, size: phrase.split(" ").length }];
+          return at === undefined ? [] : [{ cv, link, at, size: sizeOf(phrase) }];
         }),
       )
       .sort((a, b) => b.size - a.size || a.at - b.at);

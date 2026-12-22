@@ -28,6 +28,20 @@ describe("the résumé for a job title", () => {
     expect(pick("React / AI Engineer")?.[0]).toBe("front");
   });
 
+  it("counts Full Stack as more than a one-word link, however the title spells it", () => {
+    for (const title of ["AI Full Stack Engineer", "AI Full-Stack Developer", "Senior AI/Fullstack Engineer"])
+      expect(pick(title)?.[0], title).toBe("full");
+    const product = cv("product", ["Product Engineer"]);
+    expect(pick("Full Stack Product Engineer", [...all, product])?.[0]).toBe("product");
+  });
+
+  it("matches a link by all its words, a dash or brackets in it included", () => {
+    const odd = [front, cv("ai", ["Software Engineer - AI", "Engineer (LLM)"])];
+    expect(pick("Mechanical Engineer", odd)).toEqual(["front", { kind: "default" }]);
+    expect(pick("Software Engineer", odd)).toEqual(["front", { kind: "default" }]);
+    expect(pick("Software Engineer - AI", odd)?.[0]).toBe("ai");
+  });
+
   it("reads the brackets only when nothing outside them is linked", () => {
     expect(pick("Senior Engineer - Front End")).toEqual(["front", { kind: "title", words: "Frontend" }]);
     expect(pick("Specialist (LLM)")).toEqual(["ai", { kind: "title", words: "LLM" }]);

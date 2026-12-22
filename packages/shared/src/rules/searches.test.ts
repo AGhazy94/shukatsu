@@ -51,6 +51,19 @@ describe("the words to search", () => {
     expect(searchWords(list, "search_each")).toEqual(["Full Stack Engineer", "مطور واجهات"]);
   });
 
+  it("keeps C++ and C# apart", () => {
+    const list = titles(["C++ Developer", ["C# Developer"]]);
+    expect(searchWords(list, "search_each")).toEqual(["C++ Developer", "C# Developer"]);
+    const both = {
+      words: ["C++ Developer", "C# Developer"],
+      places: [{ name: "Whole site", value: null }],
+      notCovered: [],
+    };
+    expect(missingSearches(both, [{ place: "Whole site", words: ["C++ Developer"] }])).toEqual([
+      { place: "Whole site", words: ["C# Developer"] },
+    ]);
+  });
+
   it("covers every wording it drops: some kept words are all in it", () => {
     const pool = [
       "Frontend",
@@ -89,6 +102,28 @@ describe("the places to search", () => {
     expect(names(rules({ remote: open, inPerson: [] }), byPlace)).toEqual(["Kenya", "Nigeria"]);
     expect(names(rules({ inPerson: [] }), byPlace, country("JP"))).toEqual(["Japan"]);
     expect(names(rules({ inPerson: [] }), byPlace)).toEqual(["Remote, anywhere"]);
+  });
+
+  it("says that remote jobs elsewhere are not searched when the rules allow them anywhere and name no region", () => {
+    const r = rules({ inPerson: inPerson("BR"), remoteSearchIn: [] });
+    expect(searchesFor(r, byPlace, null)).toMatchObject({
+      places: [{ name: "Brazil", value: null }],
+      notCovered: ["Remote, anywhere"],
+    });
+    const known = [{ name: "Remote, anywhere", value: "-1" }];
+    expect(searchesFor(r, { ...byPlace, known }, null)).toMatchObject({
+      places: [{ name: "Brazil", value: null }, known[0]],
+      notCovered: [],
+    });
+  });
+
+  it("knows a country by the user's short name, once", () => {
+    const known = [{ name: "United Arab Emirates", value: "25" }];
+    const r = rules({ inPerson: inPerson("AE"), remoteSearchIn: ["UAE", "KSA"] });
+    expect(searchesFor(r, { ...byPlace, known }, null).places).toEqual([
+      known[0],
+      { name: "Saudi Arabia", value: null },
+    ]);
   });
 
   it("leaves remote places out when remote is not wanted", () => {
@@ -137,6 +172,11 @@ describe("the places to search", () => {
     const r = rules({ inPerson: [], remoteSearchIn: ["Europe"] });
     expect(searchesFor(r, site, null)).toMatchObject({ places: known, notCovered: ["Europe"] });
     expect(names({ ...r, places: { ...r.places, remote: { kind: "not_wanted" } } }, site)).toEqual([]);
+    const some = { ...site, known: [...known, { name: "Portugal", value: "pt" }] };
+    expect(names(rules({ inPerson: [], remoteSearchIn: ["Portugal", "Europe"] }), some)).toEqual([
+      "Portugal",
+      "Remote, anywhere",
+    ]);
   });
 });
 

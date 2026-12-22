@@ -101,6 +101,21 @@ describe("matchTargetTitle", () => {
     expect(matchTargetTitle(target, title).kind).toBe("matched");
   });
 
+  it.each([
+    "Technical Recruiter - Frontend Engineer hiring",
+    "Engineering Manager (Frontend Engineer team)",
+    "Java Engineer - Frontend Engineer support",
+  ])("still asks when the first part names another role: %s", (title) => {
+    const target = [{ name: "Frontend Engineer", wordings: [], searchAlone: true }];
+    expect(matchTargetTitle(target, title)).toEqual({ kind: "none" });
+  });
+
+  it("matches a wording by all its words, its own tail included", () => {
+    const target = [{ name: "AI Engineer", wordings: ["Software Engineer - AI"], searchAlone: true }];
+    expect(matchTargetTitle(target, "Java Software Engineer")).toEqual({ kind: "none" });
+    expect(matchTargetTitle(target, "Software Engineer - AI").kind).toBe("matched");
+  });
+
   it("keeps level words: senior is not junior, and a missing word is no match", () => {
     expect(matchTargetTitle(titles, "Senior Backend Engineer")).toEqual({ kind: "none" });
     expect(matchTargetTitle(titles, "Backend Engineer")).toEqual({ kind: "none" });
@@ -277,7 +292,7 @@ describe("checkRules", () => {
       expect(check({ pay: stated(EGP, 2_000_000, "year") })).toEqual(asked("pay_currency_without_floor"));
     });
     it("asks when the posting states no pay and calls the role unpaid or equity-only", () => {
-      expect(check({ postingText: "This is an unpaid internship." })).toEqual({
+      expect(check({ postingText: "This is an unpaid position." })).toEqual({
         verdict: "ask",
         reasons: [{ code: "no_cash_pay", phrase: "unpaid" }],
       });
@@ -419,6 +434,30 @@ describe("levels and employment type", () => {
     });
   });
 
+  it.each([
+    "We hire at two levels: Mid-level (3+ years of experience) and Senior (8+ years of experience).",
+    "Mid-level: at least 3 years of experience\nSenior: at least 8 years of experience",
+    "Mid-level (3+ years)\nSenior (8+ years)",
+    "3+ years for mid-level, 8+ years for senior",
+    "3+ years of experience for Mid-level\n8+ years of experience for Senior",
+    "Mid-level: minimum 3 years, Senior: minimum 8 years",
+    "Mid-level Engineer\n3+ years of experience\nSenior Engineer\n8+ years of experience",
+    "Senior Frontend Engineer: 8+ years\nMid: 3+ years",
+  ])("finds the levels however the posting lays them out: %j", (text) => {
+    expect(years(text)).toEqual({ verdict: "pass" });
+    expect(years(text, 2)).toMatchObject({ verdict: "blocked", reason: { asked: 3 } });
+  });
+
+  it.each([
+    "Senior-level frontend experience: 8+ years\nExperience mentoring junior engineers: 2+ years",
+    "Senior frontend development: 8+ years\nTeam lead experience: 2+ years",
+    "Senior - 8+ years of React\nMentoring junior developers: 1+ years",
+    "Senior: 8+ years\nLead: 2+ years",
+    "Senior Frontend Engineer\n8+ years of experience\nJunior developers report to you.\n2+ years as a mentor",
+  ])("does not take two asks of one job for two levels: %j", (text) => {
+    expect(years(text)).toMatchObject({ verdict: "blocked", reason: { asked: 8 } });
+  });
+
   const types = (...list: Rules["targets"]["employmentTypes"]) => ({
     targets: { ...rules().targets, employmentTypes: list },
   });
@@ -436,6 +475,30 @@ describe("levels and employment type", () => {
     ).toEqual(mismatch("part_time"));
     expect(check({ postingText: "Employment type: Internship" }, types("full_time"))).toEqual(mismatch("internship"));
     expect(check({ title: "Frontend Engineer (Part-time)" }, types("full_time"))).toEqual(mismatch("part_time"));
+  });
+
+  it.each([
+    [{ title: "Part-Time Frontend Engineer" }, "part_time"],
+    [{ title: "Frontend Engineer - Part Time" }, "part_time"],
+    [{ title: "Frontend Engineer | Part-time" }, "part_time"],
+    [{ title: "Frontend Engineer Intern" }, "internship"],
+    [{ title: "Frontend Engineer - Contract" }, "contract"],
+    [{ postingText: "Job Type: Part-time (20 hours per week)" }, "part_time"],
+    [{ postingText: "Type: Part-time" }, "part_time"],
+    [{ postingText: "Employment type: Part-time position" }, "part_time"],
+    [{ postingText: "This is a part-time role, 20 hours a week." }, "part_time"],
+    [{ postingText: "- Part-time, remote" }, "part_time"],
+  ])("finds the type in the ways postings write it: %j", (posting, stated) => {
+    expect(check(posting, types("full_time"))).toEqual(mismatch(stated));
+  });
+
+  it.each([
+    { title: "Smart Contract Frontend Engineer" },
+    { title: "Internal Tools Engineer" },
+    { postingText: "Contract\nFull-time" },
+    { postingText: "You will mentor interns and support part-time staff." },
+  ])("does not take other uses of the words for a type: %j", (posting) => {
+    expect(JSON.stringify(check(posting, types("full_time")))).not.toContain("employment_type_mismatch");
   });
 
   it("believes the site's own label over the text, and passes when one stated type is wanted or none is stated", () => {

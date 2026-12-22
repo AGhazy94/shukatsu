@@ -224,6 +224,13 @@ export function countriesNamed(text: string): CountryCode[] {
   return [...new Set(findPlaces(normalise(text), COUNTRIES).flatMap((f) => f.codes))];
 }
 
+/** The one country a whole short text is a name for, a big city counting as its country; undefined for "Latin America" or two places. */
+export function countryCalled(text: string): CountryCode | undefined {
+  const words = normalise(text);
+  const [found] = findPlaces(words, COUNTRIES);
+  return found?.start === 0 && found.end === words.length && found.codes.length === 1 ? found.codes[0] : undefined;
+}
+
 const phrases = (list: string[]) => list.map(normaliseForMatch);
 // Words right before a country that limit the job to people there.
 const RESIDENT_BEFORE = phrases([

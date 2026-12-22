@@ -278,14 +278,16 @@ function keepResumeFile(
 
 /** The CV to send for a job title: a kept file by its links, or an approved built CV by its target title. */
 export function resumeForJob(r: Reader, folder: { resumes: string; cvs: string }, jobTitle: string) {
-  const files = listResumeFiles(r, folder.resumes).map((f) => ({
-    cv: { kind: "resume_file" as const, id: f.id },
-    name: f.originalName,
-    path: f.path,
-    titles: f.titles,
-    isDefault: f.isDefault,
-  }));
-  // The newest approved CV for a title is the one the user last agreed to.
+  // Newest first in both lists: an updated CV replaces the one it was linked beside.
+  const files = listResumeFiles(r, folder.resumes)
+    .reverse()
+    .map((f) => ({
+      cv: { kind: "resume_file" as const, id: f.id },
+      name: basename(f.path),
+      path: f.path,
+      titles: f.titles,
+      isDefault: f.isDefault,
+    }));
   const built = listCvVariants(r, folder.cvs)
     .filter((v) => v.review.state === "approved")
     .reverse()

@@ -1,5 +1,5 @@
 import { readdirSync, truncateSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { HttpUrl, RoundId, SiteId } from "@shukatsu/shared/domain";
 import { searchedWhole } from "@shukatsu/shared/testing/searches";
 import type { ToolInput } from "@shukatsu/shared/tools";
@@ -121,7 +121,7 @@ describe("claim_application", () => {
     const react = await keep("two-column.pdf", "React", ["Frontend"], false);
     expect(await claimed(11, "Senior Frontend Engineer")).toEqual({
       cv: { kind: "resume_file", id: react.id },
-      name: react.originalName,
+      name: basename(react.path),
       path: react.path,
       because: { kind: "title", words: "Frontend" },
     });
@@ -139,6 +139,26 @@ describe("claim_application", () => {
       cv: { kind: "resume_file", id: main.id },
       because: { kind: "default" },
     });
+  });
+
+  it("sends the newest file when an updated CV is linked to the same words, by the name it is uploaded under", async () => {
+    const pdf = (name: string) => join(import.meta.dirname, "../../test/fixtures/cv", name) as never;
+    const keep = async (file: string, label: string) => {
+      const { stored } = ok(
+        await h.ai.read_cv({
+          path: pdf(file),
+          keep: { kind: "as_resume_file", label, makeDefault: false, titles: ["Frontend"] },
+        }),
+      );
+      if (stored.kind !== "kept") throw new Error("not kept");
+      return stored.resumeFile;
+    };
+    await keep("one-column.pdf", "Old");
+    h.clock.now = "2026-12-20T10:01:00.000Z" as typeof h.clock.now;
+    const updated = await keep("two-column.pdf", "Updated");
+    const claimed = ok(await claim(await round(linkedin), linkedin, [LINKEDIN.view]));
+    if (claimed.kind !== "claimed") throw new Error("not claimed");
+    expect(claimed.resume).toMatchObject({ cv: { id: updated.id }, name: basename(updated.path) });
   });
 
   it("blocks the same job under another URL form: unconfirmed while submitting, applied once settled", async () => {
