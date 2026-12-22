@@ -109,6 +109,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       coverage: {
         kind: "by_place",
         wordings: "covered_by_title",
+        latinWordsOnly: false,
         known: places({
           Egypt: "106155005",
           "Saudi Arabia": "100459316",
@@ -190,6 +191,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       coverage: {
         kind: "by_place",
         wordings: "search_each",
+        latinWordsOnly: false,
         known: places({ Egypt: "eg", "Saudi Arabia": "sa", "United Arab Emirates": "ae", "United States": "www" }),
         elsewhere: "countries_only",
       },
@@ -242,7 +244,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       postedDateShownOn: "job_page",
       pagination:
         "Server-rendered pages of about 15 cards, by start=<page from 0>. Title links are h2 > a[href^='/jobs/p/']. Cards say 'N hours/days ago'; the job page's ld+json datePosted is exact, and the 24-hour filter can hide very fresh posts.",
-      coverage: { kind: "one_place", wordings: "search_each" },
+      coverage: { kind: "one_place", wordings: "search_each", latinWordsOnly: false },
       jobId: {
         hosts: ["wuzzuf.net"],
         extractors: [{ kind: "path_pattern", pattern: "/jobs/p/([a-z0-9]+)(?:-|/|$)" }],
@@ -299,6 +301,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       coverage: {
         kind: "by_place",
         wordings: "search_each",
+        latinWordsOnly: true,
         known: places({ Egypt: "3", Qatar: "13", "Saudi Arabia": "14", "United Arab Emirates": "17" }),
         elsewhere: "not_covered",
       },
@@ -353,6 +356,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       coverage: {
         kind: "by_place",
         wordings: "search_each",
+        latinWordsOnly: false,
         known: places({
           Egypt: "213",
           "Saudi Arabia": "54",
@@ -417,6 +421,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       coverage: {
         kind: "by_place",
         wordings: "search_each",
+        latinWordsOnly: true,
         known: places({
           Egypt: "egypt",
           "United Arab Emirates": "uae",

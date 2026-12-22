@@ -23,7 +23,7 @@ Every question goes through your client's question tool (`AskUserQuestion` in Cl
 
 ## Per site, one at a time
 
-1. `get_site_guide`. Run every search in the site's `toSearch`: each of its `words` in each of its `places`, with the guide's keyword parameter, its `searchUrl` and the filter `start_round` chose. One search never stands in for another. A place's `value` is the site's own id for it; when it is null, find the id on the site (`Whole site` needs none). Tell the user about `notCovered` places.
+1. `get_site_guide`. Run every search in the site's `toSearch`: each of its `words` in each of its `places`, with the guide's keyword parameter, its `searchUrl` and the filter `start_round` chose. One search never stands in for another. A place's `value` is the site's own id for it; when it is null, find the id on the site (`Whole site` needs none). Tell the user about `notCovered` places and words: this site has no search for them, so do not try.
    - Read every result page of every search; the guide's `pagination` says how. With `widest_then_read_back` or `no_filter_read_back`, sort newest and read until postings are older than `readBackTo`. Where the guide says the site ignores the sort, read every page instead.
    - Keep a list of the searches read to their last page, by place.
 2. Check the user is signed in. A sign-in page or bot check is the user's: ask them, then go on. If they cannot, `finish_site` with `stopped`.

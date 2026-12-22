@@ -12,7 +12,13 @@ const rules = (places: Partial<Rules["places"]> = {}, list = titles(["Frontend E
 };
 const inPerson = (...codes: string[]) =>
   codes.map((c) => ({ country: country(c), modes: ["onsite" as const], cities: [] }));
-const byPlace: SearchCoverage = { kind: "by_place", wordings: "covered_by_title", known: [], elsewhere: "look_up" };
+const byPlace: SearchCoverage = {
+  kind: "by_place",
+  wordings: "covered_by_title",
+  known: [],
+  elsewhere: "look_up",
+  latinWordsOnly: false,
+};
 const names = (r: Rules, coverage: SearchCoverage, home: CountryCode | null = null) =>
   searchesFor(r, coverage, home).places.map((p) => p.name);
 
@@ -92,7 +98,7 @@ describe("the places to search", () => {
 
   it("is one place on a site with no place to choose, and one search on a board that lists every job", () => {
     const r = rules({ inPerson: inPerson("BR", "PT") });
-    expect(searchesFor(r, { kind: "one_place", wordings: "search_each" }, null)).toEqual({
+    expect(searchesFor(r, { kind: "one_place", wordings: "search_each", latinWordsOnly: false }, null)).toEqual({
       words: ["Frontend Engineer", "React Developer"],
       places: [{ name: "Whole site", value: null }],
       notCovered: [],
@@ -113,6 +119,16 @@ describe("the places to search", () => {
     };
     expect(at("countries_only")).toEqual([["Brazil", "United Arab Emirates"], ["Europe"]]);
     expect(at("not_covered")).toEqual([["United Arab Emirates"], ["Brazil", "Europe"]]);
+  });
+
+  it("leaves out words a site cannot take in its address, and says so", () => {
+    const list = titles(["Frontend Engineer", ["مطور واجهات"]]);
+    const site: SearchCoverage = { kind: "one_place", wordings: "search_each", latinWordsOnly: true };
+    expect(searchesFor(rules({}, list), site, null)).toMatchObject({
+      words: ["Frontend Engineer"],
+      notCovered: ["مطور واجهات"],
+    });
+    expect(searchesFor(rules({}, list), { ...site, latinWordsOnly: false }, null).words).toHaveLength(2);
   });
 
   it("uses a site's own remote list when it knows none of the user's remote places", () => {

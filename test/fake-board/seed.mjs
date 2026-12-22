@@ -121,7 +121,7 @@ export const SITE_GUIDES = {
     ],
     postedDateShownOn: "result_card",
     pagination: "Cards are li[data-job-id]; page=N for the next page.",
-    coverage: { kind: "one_place", wordings: "search_each" },
+    coverage: { kind: "one_place", wordings: "search_each", latinWordsOnly: true },
     extractors: [
       { kind: "query_param", name: "jb_id" },
       { kind: "path_pattern", pattern: "^/bayt/en/[a-z]+/jobs/[a-z0-9-]*-(\\d{6,})/?$" },
@@ -148,6 +148,7 @@ export const SITE_GUIDES = {
     coverage: {
       kind: "by_place",
       wordings: "search_each",
+      latinWordsOnly: true,
       known: [
         { name: "Egypt", value: "3" },
         { name: "Saudi Arabia", value: "14" },

@@ -7,6 +7,7 @@ type Titles = Rules["targets"]["titles"];
 
 const WHOLE_SITE = { name: "Whole site", value: null };
 const REMOTE_ANYWHERE = "Remote, anywhere";
+const LATIN = /\p{Script=Latin}/u;
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 const countryName = (code: CountryCode) => regionNames.of(code) ?? code;
 
@@ -40,14 +41,15 @@ function remotePlaces({ places }: Rules, home: CountryCode | null): string[] {
 /** What a whole search of one site is made of, from the user's rules and what its guide says about the site. */
 export function searchesFor(rules: Rules, coverage: SearchCoverage, home: CountryCode | null): SiteSearches {
   if (coverage.kind === "lists_every_job") return { words: ["Every job"], places: [WHOLE_SITE], notCovered: [] };
-  const words = searchWords(rules.targets.titles, coverage.wordings);
-  if (coverage.kind === "one_place") return { words, places: [WHOLE_SITE], notCovered: [] };
+  const wanted = searchWords(rules.targets.titles, coverage.wordings);
+  const words = coverage.latinWordsOnly ? wanted.filter((w) => LATIN.test(w)) : wanted;
+  const notCovered = new Set(wanted.filter((w) => !words.includes(w)));
+  if (coverage.kind === "one_place") return { words, places: [WHOLE_SITE], notCovered: [...notCovered] };
   const known = new Map(coverage.known.map((k) => [normaliseForMatch(k.name), k]));
   const remote = remotePlaces(rules, home);
-  const wanted = [...rules.places.inPerson.map((p) => countryName(p.country)), ...remote];
+  const names = [...rules.places.inPerson.map((p) => countryName(p.country)), ...remote];
   const places = new Map<string, SiteSearches["places"][number]>();
-  const notCovered = new Set<string>();
-  for (const name of wanted) {
+  for (const name of names) {
     const key = normaliseForMatch(name);
     const site = known.get(key);
     const canLookUp =

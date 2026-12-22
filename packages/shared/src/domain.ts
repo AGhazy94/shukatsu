@@ -881,16 +881,20 @@ export type DateFilter = z.infer<typeof DateFilterSchema>;
 /** `covered_by_title`: the site searches by meaning, so a title finds its other wordings. `search_each`: it matches words. */
 const WordingsSchema = z.enum(["covered_by_title", "search_each"]);
 
+/** True where the words go in the page address and another script has no page. */
+const LatinWordsOnlySchema = z.boolean().default(false);
+
 /** What a whole search of the site is made of. */
 export const SearchCoverageSchema = z.discriminatedUnion("kind", [
   /** A careers board: its list holds every job, whatever the words. */
   z.object({ kind: z.literal("lists_every_job") }),
   /** One place, or none to choose: each set of words is searched once. */
-  z.object({ kind: z.literal("one_place"), wordings: WordingsSchema }),
+  z.object({ kind: z.literal("one_place"), wordings: WordingsSchema, latinWordsOnly: LatinWordsOnlySchema }),
   /** Each set of words, in each of the user's places; `elsewhere` says what to do with a place not in `known`. */
   z.object({
     kind: z.literal("by_place"),
     wordings: WordingsSchema,
+    latinWordsOnly: LatinWordsOnlySchema,
     known: list(z.object({ name: text(60), value: text(60) }), 100),
     elsewhere: z.enum(["look_up", "countries_only", "not_covered"]),
   }),
@@ -901,8 +905,8 @@ export type SearchCoverage = z.infer<typeof SearchCoverageSchema>;
 export const SiteSearchesSchema = z.object({
   words: list(text(100), 200),
   places: list(z.object({ name: text(80), value: text(60).nullable() }), 100),
-  /** The user's places this site has no search for: tell the user. */
-  notCovered: list(text(80), 100),
+  /** The user's places and words this site has no search for: tell the user. */
+  notCovered: list(text(100), 300),
 });
 export type SiteSearches = z.infer<typeof SiteSearchesSchema>;
 
@@ -923,7 +927,7 @@ export const SiteGuideContentSchema = z.object({
   postedDateShownOn: z.enum(["result_card", "job_page", "nowhere"]),
   pagination: note(1000),
   // A guide stored before this existed searches every wording, in one place.
-  coverage: SearchCoverageSchema.default({ kind: "one_place", wordings: "search_each" }),
+  coverage: SearchCoverageSchema.default({ kind: "one_place", wordings: "search_each", latinWordsOnly: false }),
   jobId: JobIdRuleSchema,
   /** Steps on this site that are always the user's. */
   userSteps: list(HelpKindSchema, HELP_KINDS.length),

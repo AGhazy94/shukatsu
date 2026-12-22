@@ -15,7 +15,7 @@ const base: SiteGuideContent = {
   dateFilters: [{ label: "Past week", coversSeconds: 604800, parameter: "days", value: "7", lastVerified: DAY }],
   postedDateShownOn: "result_card",
   pagination: "20 a page.",
-  coverage: { kind: "one_place", wordings: "search_each" },
+  coverage: { kind: "one_place", wordings: "search_each", latinWordsOnly: false },
   jobId: {
     hosts: ["jobs.example.org"],
     extractors: [{ kind: "query_param", name: "id" }],

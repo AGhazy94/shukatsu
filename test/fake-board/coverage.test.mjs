@@ -60,9 +60,12 @@ for (const site of ["linkedin", "wuzzuf", "bayt", "naukrigulf"])
     assert.ok(words.length && places.length);
     let read = "";
     for (const place of places)
-      for (const w of words.filter((x) => site === "linkedin" || site === "wuzzuf" || slug(x)))
-        for (let n = 0; n < (site === "linkedin" ? 1 : PAGES); n++)
-          read += await (await fetch(board.url + PAGE[site](w, place, n))).text();
+      for (const w of words)
+        for (let n = 0; n < (site === "linkedin" ? 1 : PAGES); n++) {
+          const page = await fetch(board.url + PAGE[site](w, place, n));
+          assert.equal(page.status, 200, `the round asks for "${w}", which this site cannot search`);
+          read += await page.text();
+        }
     const missed = findable(truth).filter(({ job }) => job.site === site && !read.includes(job.siteId));
     assert.deepEqual(
       missed.map(({ job }) => job.key),
