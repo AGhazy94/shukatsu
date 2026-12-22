@@ -5,7 +5,9 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
 import { Field } from "@/components/ui/field";
+import { Link } from "@/components/ui/link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { paths } from "@/config/paths";
 import { useRules } from "@/lib/queries";
 import { useSaveWriting } from "../api/data";
 
@@ -174,7 +176,11 @@ export function WritingSection() {
           {problem && <Alert tone="error">{problem}</Alert>}
           {/* One reserved line: the setup note before rules exist, then where a change was saved. */}
           <div className="min-h-6 text-sm">
-            {!set && <span className="text-muted-foreground">Your AI sets these with you during setup.</span>}
+            {!set && (
+              <span className="text-muted-foreground">
+                Set these first on the <Link to={paths.rules.path}>Rules</Link> page, or in a chat with your AI.
+              </span>
+            )}
             <span role="status">
               {saved !== null && <span className="animate-fade-in">Saved as rules version {saved}.</span>}
             </span>

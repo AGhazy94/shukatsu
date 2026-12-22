@@ -8,7 +8,11 @@ export const queryKeys = {
   status: ["status"] as const,
   applications: ["applications"] as const,
   dataFolder: ["data-folder"] as const,
+  profile: ["profile"] as const,
+  cvs: ["cvs"] as const,
+  answers: ["answers"] as const,
   rules: ["rules"] as const,
+  rulesDraft: ["rules-draft"] as const,
   sites: ["sites"] as const,
   rounds: ["rounds"] as const,
 };

@@ -3,17 +3,14 @@ import type { CvVariant, CvVariantId, Identity, ResumeFile, WorkHistory } from "
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, apiFetch, callTool, UnexpectedResponse } from "@/lib/api-client";
-
-import { ToolFailure } from "@/lib/queries";
-
-const CVS_KEY = ["cvs"] as const;
+import { queryKeys, ToolFailure } from "@/lib/queries";
 
 export type CvsView = { files: ResumeFile[]; cvs: CvVariant[]; history: WorkHistory; identity: Identity };
 
 /** Every résumé file in the order the round picks by, and every built CV, newest first, with the profile its facts point into. */
 export function useCvs() {
   return useQuery({
-    queryKey: CVS_KEY,
+    queryKey: queryKeys.cvs,
     queryFn: async (): Promise<CvsView> => {
       const outcome = await callTool("get_profile", {
         parts: ["resumeFiles", "cvVariants", "workHistory", "identity"],
@@ -45,7 +42,7 @@ export function useApproveCv() {
       if (res.status === 404) return false;
       throw new UnexpectedResponse(res.status);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: CVS_KEY }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.cvs }),
   });
 }
 
@@ -54,7 +51,7 @@ export type CvPdf = { state: "loading" } | { state: "ready"; url: string } | { s
 /** The CV's PDF as a blob URL: the key rides in a header, so a plain link to the route could not load it. */
 export function useCvPdf(id: CvVariantId): CvPdf {
   const file = useQuery({
-    queryKey: [...CVS_KEY, id, "pdf"],
+    queryKey: [...queryKeys.cvs, id, "pdf"],
     queryFn: async () => {
       const res = await apiFetch(apiRoutes.cvPdf.path.replace(":id", encodeURIComponent(id)));
       if (res.status === 404) return null;

@@ -1,134 +1,52 @@
-import type { RuleChange, RulesVersion } from "@shukatsu/shared/domain";
-import { type ReactNode, useState } from "react";
-import { Section } from "@/components/layouts/page";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { useFocusOnSwap } from "@/utils/focus-on-swap";
-import { useSaveRules } from "../api/rules";
+import type { RuleChange } from "@shukatsu/shared/domain";
+import { type ReactNode, useEffect } from "react";
+import { EditSection, useSectionEditor } from "@/components/layouts/edit-section";
+import { SealMark } from "@/components/ui/seal-mark";
+import type { RuleDoor } from "../api/rules";
 
-/** Edit state shared by every rules section: one draft, one save that writes one new version. */
-export function useRuleEditor(version: RulesVersion) {
-  const save = useSaveRules();
-  const [editing, setEditing] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [saved, setSaved] = useState<RulesVersion | null>(null);
+/** A first draft's unanswered section starts as its form, so no value in it passes for the user's choice. */
+export const useRuleEditor = (door: RuleDoor) => useSectionEditor<RuleChange[]>(door.write, isUnanswered(door));
 
-  async function commit(changes: RuleChange[]) {
-    setProblem(null);
-    setSaved(null);
-    if (!changes.length) {
-      setEditing(false);
-      return;
-    }
-    try {
-      const outcome = await save.mutateAsync({ base: version, changes });
-      if (outcome.ok) {
-        setSaved(outcome.version);
-        setEditing(false);
-      } else setProblem(outcome.problem);
-    } catch {
-      setProblem("The change could not be saved. Check that Shukatsu is still running, then try again.");
-    }
-  }
+export const isUnanswered = (door: RuleDoor) => door.draft !== null && !door.draft.answered;
 
-  return {
-    editing,
-    busy: save.isPending,
-    problem,
-    saved,
-    commit,
-    refuse: setProblem,
-    start: () => {
-      setProblem(null);
-      setSaved(null);
-      setEditing(true);
-    },
-    cancel: () => {
-      setProblem(null);
-      setEditing(false);
-    },
-  };
-}
-
-export type RuleEditor = ReturnType<typeof useRuleEditor>;
-
-/** A rules section: the view, or the draft with Save and Cancel; the Edit control hangs in the margin. */
+/** A rules section on the stored rules, or on the first draft, where Save becomes Keep. */
 export function RuleSection({
-  title,
-  hint,
+  door,
   editor,
-  onStart,
-  onSave,
-  view,
   edit,
+  ...section
 }: {
   title: string;
   hint?: ReactNode;
-  editor?: RuleEditor;
+  door: RuleDoor;
+  editor: ReturnType<typeof useRuleEditor>;
   /** Seeds the draft from the rules in force when Edit is pressed. */
   onStart?: () => void;
   onSave?: () => void;
   view: ReactNode;
   edit?: ReactNode;
 }) {
-  const editing = editor?.editing && edit;
-  const box = useFocusOnSwap<HTMLElement>(Boolean(editing));
+  const unanswered = isUnanswered(door);
+  const open = Boolean(editor.editing && edit);
+  const onOpen = door.draft?.onOpen;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `onOpen` is a new function each render; only `open` is news
+  useEffect(() => onOpen?.(open), [open]);
   return (
-    <Section
-      ref={box}
-      title={title}
-      hint={hint}
-      aside={
-        editor &&
-        edit &&
-        !editor.editing && (
-          <Button
-            variant="text"
-            className="-mx-2"
-            aria-label={`Edit ${title.toLowerCase()}`}
-            onClick={() => {
-              onStart?.();
-              editor.start();
-            }}
-          >
-            Edit
-          </Button>
+    <EditSection
+      {...section}
+      id={door.draft?.id}
+      editor={editor}
+      edit={edit}
+      verb={door.draft ? "Keep" : "Save"}
+      onCancel={unanswered ? false : undefined}
+      mark={
+        unanswered && (
+          <span className="text-seal text-sm font-semibold">
+            <SealMark />
+            To answer
+          </span>
         )
       }
-    >
-      {editing ? (
-        <form
-          noValidate
-          className="grid gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSave?.();
-          }}
-        >
-          {edit}
-          {editor.problem && (
-            <Alert tone="error" focusOnMount>
-              {editor.problem}
-            </Alert>
-          )}
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" busy={editor.busy} busyLabel="Saving">
-              Save {title.toLowerCase()}
-            </Button>
-            <Button variant="text" onClick={editor.cancel} disabled={editor.busy}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      ) : (
-        view
-      )}
-      {editor && !editing && (
-        <div className="min-h-6 text-sm" role="status">
-          {editor.problem && <span className="text-destructive">{editor.problem}</span>}
-          {editor.saved !== null && <span className="animate-fade-in">Saved as rules version {editor.saved}.</span>}
-        </div>
-      )}
-    </Section>
+    />
   );
 }

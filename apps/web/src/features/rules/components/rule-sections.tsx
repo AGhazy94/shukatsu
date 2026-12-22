@@ -12,12 +12,12 @@ import {
   type LanguageCode,
   OTHER_ROLE_RULES,
   type OtherRoleRule,
+  type Pay,
   type PayFloor,
   type PayPeriod,
   type Places,
   type PostingLanguages,
   type Rules,
-  type RulesVersion,
   type Stack,
   type Targets,
   WRITING_PERMISSIONS,
@@ -27,35 +27,38 @@ import {
   AVOID_LIST_LABELS,
   avoidEdits,
   companyStatusText,
-  remoteText,
   WRITING_LABELS,
 } from "@shukatsu/shared/rules/rules-history";
-import { type FormEvent, useState } from "react";
-import { Label, List } from "@/components/layouts/page";
+import { useState } from "react";
+import { Label, List, Note } from "@/components/layouts/page";
 import { Bdi } from "@/components/ui/bdi";
 import { Button } from "@/components/ui/button";
 import { ChipInput } from "@/components/ui/chip-input";
 import { Chips } from "@/components/ui/chips";
 import { Choice } from "@/components/ui/choice";
 import { Field } from "@/components/ui/field";
+import { Link } from "@/components/ui/link";
 import { Select } from "@/components/ui/select";
-import { RuleSection, useRuleEditor } from "./rule-section";
+import { paths } from "@/config/paths";
+import { asCountry, COUNTRY_NAMES, COUNTRY_PROBLEM, countryLabel } from "@/lib/countries";
+import type { RuleDoor } from "../api/rules";
+import { isUnanswered, RuleSection, useRuleEditor } from "./rule-section";
 
-type Props = { rules: Rules; version: RulesVersion };
+type Props = { rules: Rules; door: RuleDoor };
 
 const today = () => new Date().toLocaleDateString("en-CA") as IsoDate;
-const asCountry = (value: string) => (/^[a-z]{2}$/i.test(value.trim()) ? value.trim().toUpperCase() : "");
 const asCurrency = (value: string) => (/^[a-z]{3}$/i.test(value.trim()) ? value.trim().toUpperCase() : "");
 const formatNumber = (n: number) => n.toLocaleString("en-US");
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-export function TitlesSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+export function TitlesSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const titles = rules.targets.titles;
   const [names, setNames] = useState<string[]>([]);
   return (
     <RuleSection
       title="Titles"
+      door={door}
       editor={editor}
       onStart={() => setNames(titles.map((t) => t.name))}
       view={<Chips label="Titles" values={titles.map((t) => t.name)} empty="No titles yet." />}
@@ -71,6 +74,7 @@ export function TitlesSection({ rules, version }: Props) {
       }
       onSave={() => {
         const kept = new Map(titles.map((t) => [t.name.toLowerCase(), t]));
+        if (!names.length) return editor.refuse("Add at least one job title.");
         const next = names.map((name) => kept.get(name.toLowerCase()) ?? { name, wordings: [], searchAlone: true });
         editor.commit(same(next, titles) ? [] : [{ change: "set_targets", value: { ...rules.targets, titles: next } }]);
       }}
@@ -79,37 +83,74 @@ export function TitlesSection({ rules, version }: Props) {
 }
 
 const MODE_TEXT = { hybrid: "hybrid", onsite: "on-site" } as const;
+const modesText = (place: Places["inPerson"][number]) =>
+  `${countryLabel(place.country)}: ${place.modes.map((m) => MODE_TEXT[m]).join(" and ")}`;
 
-export function PlacesSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+/** Null where the user has not chosen yet. */
+type PlacesDraft = Omit<Places, "remote" | "residencyLocked"> & {
+  remote: Places["remote"] | null;
+  residencyLocked: Places["residencyLocked"] | null;
+};
+
+const NO_PLACE = { country: "", hybrid: true, onsite: false, error: "" };
+
+export function PlacesSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const places = rules.places;
-  const [draft, setDraft] = useState<Places>(places);
+  const [draft, setDraft] = useState<PlacesDraft>(
+    isUnanswered(door) ? { ...places, remote: null, residencyLocked: null } : places,
+  );
   const [remoteCountries, setRemoteCountries] = useState<string[]>([]);
-  const [adding, setAdding] = useState({ country: "", hybrid: true, onsite: false, error: "" });
+  const [adding, setAdding] = useState(NO_PLACE);
 
-  function addPlace() {
+  /** The places with the one being typed added; null when it cannot be read, and its field says why. */
+  function withTyped(): Places["inPerson"] | null {
     const country = asCountry(adding.country);
     const modes = [...(adding.hybrid ? ["hybrid" as const] : []), ...(adding.onsite ? ["onsite" as const] : [])];
-    if (!country) return setAdding({ ...adding, error: "Enter a two-letter country code, like US or DE." });
-    if (!modes.length) return setAdding({ ...adding, error: "Choose hybrid, on-site or both." });
-    const others = draft.inPerson.filter((p) => p.country !== country);
-    setDraft({ ...draft, inPerson: [...others, { country: country as CountryCode, modes, cities: [] }] });
-    setAdding({ country: "", hybrid: true, onsite: false, error: "" });
+    const error = !country ? COUNTRY_PROBLEM : modes.length ? "" : "Choose hybrid, on-site or both.";
+    if (error || !country) {
+      setAdding({ ...adding, error });
+      return null;
+    }
+    const inPerson = [...draft.inPerson.filter((p) => p.country !== country), { country, modes, cities: [] }];
+    setDraft({ ...draft, inPerson });
+    setAdding(NO_PLACE);
+    return inPerson;
+  }
+
+  function save() {
+    const inPerson = adding.country.trim() ? withTyped() : draft.inPerson;
+    if (!inPerson) return;
+    const { remote, residencyLocked } = draft;
+    if (!remote) return editor.refuse("Choose whether you want remote jobs.");
+    if (remote.kind === "open_to" && !remote.countries.length)
+      return editor.refuse("Add at least one country a remote job must be open to.");
+    if (remote.kind === "not_wanted" && !inPerson.length)
+      return editor.refuse("Add a country for hybrid or on-site work, or choose remote.");
+    if (!residencyLocked) return editor.refuse("Choose what to do with postings for residents or nationals only.");
+    const next: Places = { ...draft, inPerson, remote, residencyLocked };
+    editor.commit(same(next, places) ? [] : [{ change: "set_places", value: next }]);
   }
 
   return (
     <RuleSection
       title="Places and work modes"
+      door={door}
       editor={editor}
       onStart={() => {
         setDraft(places);
+        setAdding(NO_PLACE);
         setRemoteCountries(places.remote.kind === "open_to" ? [...places.remote.countries] : []);
       }}
       view={
         <div className="grid gap-4">
           <div className="grid gap-1">
             <Label>Remote</Label>
-            <p className="first-letter:uppercase">{remoteText(places.remote)}</p>
+            <p>
+              {places.remote.kind === "open_to"
+                ? `Open to ${places.remote.countries.map(countryLabel).join(", ")}`
+                : { anywhere: "Anywhere", not_wanted: "Not wanted" }[places.remote.kind]}
+            </p>
           </div>
           {places.remote.kind !== "not_wanted" && (
             <div className="grid gap-1">
@@ -123,7 +164,7 @@ export function PlacesSection({ rules, version }: Props) {
               <ul className="grid gap-1">
                 {places.inPerson.map((p) => (
                   <li key={p.country}>
-                    <span className="font-mono">{p.country}</span>: {p.modes.map((m) => MODE_TEXT[m]).join(" and ")}
+                    {modesText(p)}
                     {p.cities.length > 0 && <span className="text-muted-foreground"> in {p.cities.join(", ")}</span>}
                   </li>
                 ))}
@@ -145,7 +186,7 @@ export function PlacesSection({ rules, version }: Props) {
               <Choice
                 key={kind}
                 name="remote"
-                checked={draft.remote.kind === kind}
+                checked={draft.remote?.kind === kind}
                 onChange={() =>
                   setDraft({
                     ...draft,
@@ -160,7 +201,7 @@ export function PlacesSection({ rules, version }: Props) {
               />
             ))}
           </fieldset>
-          {draft.remote.kind === "open_to" && (
+          {draft.remote?.kind === "open_to" && (
             <ChipInput
               label="Countries a remote job must be open to"
               values={remoteCountries}
@@ -169,12 +210,14 @@ export function PlacesSection({ rules, version }: Props) {
                 setDraft({ ...draft, remote: { kind: "open_to", countries: values as CountryCode[] } });
               }}
               normalize={asCountry}
-              invalidMessage="Enter a two-letter country code, like US or DE."
-              placeholder="US"
-              maxLength={2}
+              display={countryLabel}
+              suggestions={COUNTRY_NAMES}
+              invalidMessage={COUNTRY_PROBLEM}
+              placeholder="Egypt, then Enter"
+              maxLength={60}
             />
           )}
-          {draft.remote.kind !== "not_wanted" && (
+          {draft.remote && draft.remote.kind !== "not_wanted" && (
             <ChipInput
               label="Where to look for remote jobs"
               values={draft.remoteSearchIn}
@@ -188,12 +231,10 @@ export function PlacesSection({ rules, version }: Props) {
             <List>
               {draft.inPerson.map((p) => (
                 <div key={p.country} className="flex items-center justify-between gap-3 py-2">
-                  <span>
-                    <span className="font-mono">{p.country}</span>: {p.modes.map((m) => MODE_TEXT[m]).join(" and ")}
-                  </span>
+                  <span>{modesText(p)}</span>
                   <Button
                     variant="seal-text"
-                    aria-label={`Remove ${p.country}`}
+                    aria-label={`Remove ${countryLabel(p.country)}`}
                     onClick={() =>
                       setDraft({ ...draft, inPerson: draft.inPerson.filter((x) => x.country !== p.country) })
                     }
@@ -203,13 +244,14 @@ export function PlacesSection({ rules, version }: Props) {
                 </div>
               ))}
             </List>
-            <div className="grid items-end gap-3 sm:grid-cols-[8rem_auto_auto_auto]">
+            <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
               <Field
                 label="Country"
                 name="place-country"
                 value={adding.country}
-                maxLength={2}
-                placeholder="DE"
+                maxLength={60}
+                list="place-countries"
+                placeholder="Germany"
                 error={adding.error || undefined}
                 onChange={(e) => setAdding({ ...adding, country: e.target.value, error: "" })}
               />
@@ -225,10 +267,15 @@ export function PlacesSection({ rules, version }: Props) {
                 checked={adding.onsite}
                 onChange={(e) => setAdding({ ...adding, onsite: e.target.checked })}
               />
-              <Button variant="secondary" onClick={addPlace}>
+              <Button variant="secondary" onClick={withTyped}>
                 Add place
               </Button>
             </div>
+            <datalist id="place-countries">
+              {COUNTRY_NAMES.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
           </div>
           <fieldset className="grid gap-1">
             <legend className="mb-1 font-semibold">Postings for residents or nationals only</legend>
@@ -247,11 +294,7 @@ export function PlacesSection({ rules, version }: Props) {
           </fieldset>
         </>
       }
-      onSave={() =>
-        draft.remote.kind === "open_to" && !draft.remote.countries.length
-          ? editor.refuse("Add at least one country a remote job must be open to.")
-          : editor.commit(same(draft, places) ? [] : [{ change: "set_places", value: draft }])
-      }
+      onSave={save}
     />
   );
 }
@@ -265,31 +308,52 @@ const PERIODS: { value: PayPeriod; label: string }[] = [
 const scopeText = (scope: PayFloor["scope"]) =>
   scope.kind === "any" ? "Any job" : scope.kind === "mode" ? `${scope.mode} jobs` : `${scope.mode} in ${scope.country}`;
 
-export function PaySection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+const NO_FLOOR = { currency: "", period: "month" as PayPeriod, floor: "", error: "" };
+const BELOW_FLOOR = { skip: "Skip it", ask: "Ask me", apply: "Apply anyway" } as const;
+const PAY_FIELDS = { leave_blank: "Leave it blank", fill: "Fill in the figure to ask" } as const;
+
+export function PaySection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const pay = rules.pay;
   const [floors, setFloors] = useState<PayFloor[]>([]);
-  const [belowFloor, setBelowFloor] = useState(pay.belowFloor);
-  const [adding, setAdding] = useState({ currency: "", period: "month" as PayPeriod, floor: "", error: "" });
+  const [belowFloor, setBelowFloor] = useState<Pay["belowFloor"] | null>(null);
+  const [payFields, setPayFields] = useState<Pay["optionalSalaryFields"] | null>(null);
+  const [adding, setAdding] = useState(NO_FLOOR);
 
-  function addFloor() {
+  /** The floors with the one being typed added; null when it cannot be read, and its field says why. */
+  function withTyped(): PayFloor[] | null {
     const currency = asCurrency(adding.currency);
     const floor = Number(adding.floor);
-    if (!currency) return setAdding({ ...adding, error: "Enter a three-letter currency code, like USD or EUR." });
-    if (!Number.isInteger(floor) || floor < 0)
-      return setAdding({ ...adding, error: "Enter the floor as a whole number." });
-    const floorRow: PayFloor = {
-      currency: currency as CurrencyCode,
-      period: adding.period,
-      scope: { kind: "any" },
-      floor,
-      ask: floor,
-    };
-    setFloors([
+    const error = !currency
+      ? "Enter a three-letter currency code, like USD or EUR."
+      : !adding.floor.trim() || !Number.isInteger(floor) || floor < 0
+        ? "Enter the floor as a whole number."
+        : "";
+    if (error) {
+      setAdding({ ...adding, error });
+      return null;
+    }
+    const next: PayFloor[] = [
       ...floors.filter((f) => !(f.currency === currency && f.period === adding.period && f.scope.kind === "any")),
-      floorRow,
-    ]);
-    setAdding({ currency: "", period: "month", floor: "", error: "" });
+      { currency: currency as CurrencyCode, period: adding.period, scope: { kind: "any" }, floor, ask: floor },
+    ];
+    setFloors(next);
+    setAdding(NO_FLOOR);
+    return next;
+  }
+
+  function save() {
+    const kept = adding.currency.trim() || adding.floor.trim() ? withTyped() : floors;
+    if (!kept) return;
+    if (kept.length && !belowFloor) return editor.refuse("Choose what to do with a posting below the floor.");
+    if (kept.length && !payFields) return editor.refuse("Choose what to do with an optional pay field.");
+    const next: Pay = {
+      ...pay,
+      floors: kept,
+      belowFloor: belowFloor ?? pay.belowFloor,
+      optionalSalaryFields: payFields ?? pay.optionalSalaryFields,
+    };
+    editor.commit(same(next, pay) ? [] : [{ change: "set_pay", value: next }]);
   }
 
   const setFigure = (index: number, field: "floor" | "ask", value: string) =>
@@ -299,10 +363,13 @@ export function PaySection({ rules, version }: Props) {
     <RuleSection
       title="Pay floors"
       hint="Before tax. A posting in a currency with no floor is asked about, never converted."
+      door={door}
       editor={editor}
       onStart={() => {
         setFloors(pay.floors);
+        setAdding(NO_FLOOR);
         setBelowFloor(pay.belowFloor);
+        setPayFields(pay.optionalSalaryFields);
       }}
       view={
         <div className="grid gap-4">
@@ -330,10 +397,12 @@ export function PaySection({ rules, version }: Props) {
               </tbody>
             </table>
           ) : (
-            <p className="text-muted-foreground">No pay floors yet.</p>
+            <p className="text-muted-foreground">No pay floors, so pay never stops a job.</p>
           )}
           <p className="text-muted-foreground">
-            A posting below the floor: {{ apply: "apply anyway", skip: "skipped", ask: "asked about" }[pay.belowFloor]}.
+            {pay.floors.length > 0 &&
+              `A posting below the floor: ${{ apply: "apply anyway", skip: "skipped", ask: "asked about" }[pay.belowFloor]}. `}
+            An optional pay field on a form: {pay.optionalSalaryFields === "fill" ? "filled in" : "left blank"}.
           </p>
         </div>
       }
@@ -396,28 +465,43 @@ export function PaySection({ rules, version }: Props) {
               value={adding.floor}
               onChange={(e) => setAdding({ ...adding, floor: e.target.value, error: "" })}
             />
-            <Button variant="secondary" onClick={addFloor}>
+            <Button variant="secondary" onClick={withTyped}>
               Add floor
             </Button>
           </div>
-          <fieldset className="grid gap-1">
-            <legend className="mb-1 font-semibold">A posting below the floor</legend>
-            {(["skip", "ask", "apply"] as const).map((value) => (
-              <Choice
-                key={value}
-                name="below-floor"
-                checked={belowFloor === value}
-                onChange={() => setBelowFloor(value)}
-                label={{ skip: "Skip it", ask: "Ask me", apply: "Apply anyway" }[value]}
-              />
-            ))}
-          </fieldset>
+          {floors.length === 0 ? (
+            <Note>With no floor, pay never stops a job and an optional pay field is left blank.</Note>
+          ) : (
+            <>
+              <fieldset className="grid gap-1">
+                <legend className="mb-1 font-semibold">A posting below the floor</legend>
+                {(["skip", "ask", "apply"] as const).map((value) => (
+                  <Choice
+                    key={value}
+                    name="below-floor"
+                    checked={belowFloor === value}
+                    onChange={() => setBelowFloor(value)}
+                    label={BELOW_FLOOR[value]}
+                  />
+                ))}
+              </fieldset>
+              <fieldset className="grid gap-1">
+                <legend className="mb-1 font-semibold">A pay field the form does not require</legend>
+                {(["leave_blank", "fill"] as const).map((value) => (
+                  <Choice
+                    key={value}
+                    name="pay-fields"
+                    checked={payFields === value}
+                    onChange={() => setPayFields(value)}
+                    label={PAY_FIELDS[value]}
+                  />
+                ))}
+              </fieldset>
+            </>
+          )}
         </>
       }
-      onSave={() => {
-        const next = { ...pay, floors, belowFloor };
-        editor.commit(same(next, pay) ? [] : [{ change: "set_pay", value: next }]);
-      }}
+      onSave={save}
     />
   );
 }
@@ -432,30 +516,41 @@ const entryTexts = (entries: readonly AvoidEntry[]) => entries.map((e) => e.text
 const toEntries = (texts: string[], before: readonly AvoidEntry[]): AvoidEntry[] =>
   texts.map((text) => before.find((e) => e.text === text) ?? { text, note: "", addedOn: today() });
 
-export function AvoidSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+const NO_COMPANY = { name: "", status: "never" as CompanyStatus["kind"], until: "", error: "" };
+
+export function AvoidSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const avoid = rules.avoid;
   const [lists, setLists] = useState({ titles: [] as string[], fields: [] as string[], keywords: [] as string[] });
   const [companies, setCompanies] = useState<AvoidCompany[]>([]);
-  const [adding, setAdding] = useState({ name: "", status: "never" as CompanyStatus["kind"], until: "", error: "" });
+  const [adding, setAdding] = useState(NO_COMPANY);
 
-  function addCompany(event?: FormEvent) {
-    event?.preventDefault();
+  /** The companies with the one being typed added; null when it cannot be read, and its field says why. */
+  function withTyped(): AvoidCompany[] | null {
     const name = adding.name.trim();
-    if (!name) return setAdding({ ...adding, error: "Enter the company's name." });
-    if (adding.status === "cooldown" && !/^\d{4}-\d{2}-\d{2}$/.test(adding.until))
-      return setAdding({ ...adding, error: "Choose the last day of the cooldown." });
+    const error = !name
+      ? "Enter the company's name."
+      : adding.status === "cooldown" && !/^\d{4}-\d{2}-\d{2}$/.test(adding.until)
+        ? "Choose the last day of the cooldown."
+        : "";
+    if (error) {
+      setAdding({ ...adding, error });
+      return null;
+    }
     const status: CompanyStatus =
       adding.status === "cooldown" ? { kind: "cooldown", until: adding.until as IsoDate } : { kind: adding.status };
     const others = companies.filter((c) => c.name.toLowerCase() !== name.toLowerCase());
-    setCompanies([...others, { name, status, note: "", addedOn: today() }]);
-    setAdding({ name: "", status: "never", until: "", error: "" });
+    const next = [...others, { name, status, note: "", addedOn: today() }];
+    setCompanies(next);
+    setAdding(NO_COMPANY);
+    return next;
   }
 
   return (
     <RuleSection
       title="Avoid list"
       hint="Clear matches are blocked before any form opens. Your AI screens the rest and asks you when a posting is unclear."
+      door={door}
       editor={editor}
       onStart={() => {
         setLists({
@@ -464,6 +559,7 @@ export function AvoidSection({ rules, version }: Props) {
           keywords: entryTexts(avoid.keywords),
         });
         setCompanies(avoid.companies);
+        setAdding(NO_COMPANY);
       }}
       view={
         <div className="grid gap-6">
@@ -545,7 +641,7 @@ export function AvoidSection({ rules, version }: Props) {
                 options={STATUS_OPTIONS}
                 onChange={(e) => setAdding({ ...adding, status: e.target.value as CompanyStatus["kind"], error: "" })}
               />
-              <Button variant="secondary" onClick={() => addCompany()}>
+              <Button variant="secondary" onClick={withTyped}>
                 Add company
               </Button>
             </div>
@@ -562,16 +658,18 @@ export function AvoidSection({ rules, version }: Props) {
           </div>
         </>
       }
-      onSave={() =>
+      onSave={() => {
+        const kept = adding.name.trim() ? withTyped() : companies;
+        if (!kept) return;
         editor.commit(
           avoidEdits(avoid, {
             titles: toEntries(lists.titles, avoid.titles),
             fields: toEntries(lists.fields, avoid.fields),
             keywords: toEntries(lists.keywords, avoid.keywords),
-            companies,
+            companies: kept,
           }),
-        )
-      }
+        );
+      }}
     />
   );
 }
@@ -584,17 +682,18 @@ const MODE_HINTS = {
 } as const;
 
 /** One choice is one version, so these save as soon as they are picked. */
-export function ApplyModeSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+export function ApplyModeSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   // The pick shows at once; the rules in force take over when the save settles.
   const [picked, setPicked] = useState<Rules["applyMode"] | null>(null);
-  const shown = editor.busy && picked ? picked : rules.applyMode;
+  const shown = editor.busy || isUnanswered(door) ? picked : rules.applyMode;
   return (
     <RuleSection
       title="Apply mode"
+      door={door}
       editor={editor}
       view={
-        <fieldset className="grid" disabled={editor.busy}>
+        <fieldset className="grid" disabled={editor.busy && !door.draft}>
           <legend className="sr-only">Apply mode</legend>
           <List className="border-t-0">
             {APPLY_MODES.map((mode) => (
@@ -610,7 +709,7 @@ export function ApplyModeSection({ rules, version }: Props) {
                     <>
                       {APPLY_MODE_LABELS[mode]}
                       {mode === DEFAULT_APPLY_MODE && (
-                        <span className="text-muted-foreground font-normal"> (default)</span>
+                        <span className="text-muted-foreground font-normal"> (recommended)</span>
                       )}
                     </>
                   }
@@ -625,14 +724,16 @@ export function ApplyModeSection({ rules, version }: Props) {
   );
 }
 
-export function WritingSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
-  const [picked, setPicked] = useState<Rules["writing"] | null>(null);
-  const writing = editor.busy && picked ? picked : rules.writing;
+export function WritingSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
+  const [picked, setPicked] = useState<Partial<Rules["writing"]>>({});
+  const unanswered = isUnanswered(door);
+  const writing = editor.busy || unanswered ? picked : rules.writing;
   return (
     <RuleSection
       title="Writing"
       hint="Forms that ban AI-written answers are always left to you, whatever you choose here."
+      door={door}
       editor={editor}
       view={
         <div className="grid gap-4">
@@ -642,7 +743,7 @@ export function WritingSection({ rules, version }: Props) {
               ["essayAnswers", "Essay answers"],
             ] as const
           ).map(([field, legend]) => (
-            <fieldset key={field} className="grid gap-1" disabled={editor.busy}>
+            <fieldset key={field} className="grid gap-1" disabled={editor.busy && !door.draft}>
               <legend className="mb-1 font-semibold">{legend}</legend>
               <div className="flex flex-wrap gap-x-7">
                 {WRITING_PERMISSIONS.map((permission) => (
@@ -651,9 +752,13 @@ export function WritingSection({ rules, version }: Props) {
                     name={field}
                     checked={writing[field] === permission}
                     onChange={() => {
-                      const value = { ...rules.writing, [field]: permission };
-                      setPicked(value);
-                      editor.commit([{ change: "set_writing", value }]);
+                      const next = { ...(unanswered ? picked : rules.writing), [field]: permission };
+                      setPicked(next);
+                      const { coverLetters, essayAnswers } = next;
+                      if (coverLetters && essayAnswers)
+                        editor.commit([
+                          { change: "set_writing", value: { ...rules.writing, coverLetters, essayAnswers } },
+                        ]);
                     }}
                     label={WRITING_LABELS[permission]}
                   />
@@ -661,20 +766,25 @@ export function WritingSection({ rules, version }: Props) {
               </div>
             </fieldset>
           ))}
+          <Note>
+            Every cover letter stays under 100 words. You can set a lower limit in{" "}
+            <Link to={paths.settings.path}>Settings</Link>.
+          </Note>
         </div>
       }
     />
   );
 }
 
-export function StackSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+export function StackSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const stack = rules.stack;
   const [draft, setDraft] = useState<Stack>(stack);
   return (
     <RuleSection
       title="Stack"
       hint="A refused stack in the title blocks the job; one only in the posting is asked about, unless a wanted stack is named beside it. A wanted stack beside a refused one in the title turns the block into a question."
+      door={door}
       editor={editor}
       onStart={() => setDraft(stack)}
       view={
@@ -732,8 +842,8 @@ const asLanguage = (value: string) => {
   return /^[a-z]{2}$/.test(text) ? text : (CODE_BY_NAME.get(text) ?? "");
 };
 
-export function LanguagesSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+export function LanguagesSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const languages = rules.languages;
   const [kind, setKind] = useState<PostingLanguages["kind"]>(languages.kind);
   const [codes, setCodes] = useState<string[]>([]);
@@ -742,6 +852,7 @@ export function LanguagesSection({ rules, version }: Props) {
     <RuleSection
       title="Posting language"
       hint="The languages you can work in. A posting that requires another is skipped; one written in or mentioning another is asked about."
+      door={door}
       editor={editor}
       onStart={() => {
         setKind(languages.kind);
@@ -805,8 +916,8 @@ const OTHER_ROLE_TEXT: Record<OtherRoleRule, string> = {
   apply: "Apply without asking",
 };
 
-export function YearsSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+export function YearsSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const yearsAsk = rules.targets.yearsAsk;
   const [kind, setKind] = useState<Targets["yearsAsk"]["kind"]>(yearsAsk.kind);
   const [years, setYears] = useState("");
@@ -815,6 +926,7 @@ export function YearsSection({ rules, version }: Props) {
     <RuleSection
       title="Years asked"
       hint="What to do when a posting asks for more years of experience than you have."
+      door={door}
       editor={editor}
       onStart={() => {
         setKind(yearsAsk.kind);
@@ -876,14 +988,15 @@ export function YearsSection({ rules, version }: Props) {
   );
 }
 
-export function OtherRoleSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+export function OtherRoleSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const rule = rules.targets.otherRoleAtCompany;
   const [draft, setDraft] = useState<OtherRoleRule>(rule);
   return (
     <RuleSection
       title="Repeat companies"
       hint="What to do with another role at a company you already applied to. A job with the same title there still asks you."
+      door={door}
       editor={editor}
       onStart={() => setDraft(rule)}
       view={<p>{OTHER_ROLE_TEXT[rule]}.</p>}
@@ -919,14 +1032,15 @@ const TYPE_LABELS: Record<EmploymentType, string> = {
   internship: "Internship",
 };
 
-export function EmploymentSection({ rules, version }: Props) {
-  const editor = useRuleEditor(version);
+export function EmploymentSection({ rules, door }: Props) {
+  const editor = useRuleEditor(door);
   const types = rules.targets.employmentTypes;
   const [draft, setDraft] = useState<EmploymentType[]>([]);
   return (
     <RuleSection
       title="Job types"
       hint="Your AI asks you about a posting that is only of other types."
+      door={door}
       editor={editor}
       onStart={() => setDraft([...types])}
       view={<Chips values={types.map((type) => TYPE_LABELS[type])} label="Job types" empty="None." />}

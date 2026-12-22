@@ -2,13 +2,11 @@ import { apiRoutes } from "@shukatsu/shared";
 import type { AnswerValue, SavedAnswer } from "@shukatsu/shared/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, callTool, request, UnexpectedResponse } from "@/lib/api-client";
-import { ToolFailure } from "@/lib/queries";
-
-const ANSWERS_KEY = ["answers"] as const;
+import { queryKeys, ToolFailure } from "@/lib/queries";
 
 export function useAnswers() {
   return useQuery({
-    queryKey: ANSWERS_KEY,
+    queryKey: queryKeys.answers,
     queryFn: () => request(apiRoutes.answers),
     select: (data) => data.answers,
   });
@@ -28,7 +26,7 @@ export function useReplaceAnswer() {
       if ("error" in outcome) throw new ToolFailure(outcome.error);
       return outcome.result.answer;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ANSWERS_KEY }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.answers }),
   });
 }
 
@@ -41,7 +39,7 @@ export function useDeleteAnswer() {
       if (res.status !== 204 && res.status !== 404) throw new UnexpectedResponse(res.status);
       return res.status === 204;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ANSWERS_KEY }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.answers }),
   });
 }
 
@@ -65,6 +63,6 @@ export function useRestoreAnswer() {
       const id = await save(answer);
       for (const wording of wordings) await save({ ...wording, source: { kind: "same_question", answerId: id } });
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ANSWERS_KEY }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.answers }),
   });
 }

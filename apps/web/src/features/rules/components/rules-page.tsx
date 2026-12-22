@@ -1,4 +1,4 @@
-import type { IsoDate, Rules, RulesVersionRecord } from "@shukatsu/shared/domain";
+import type { IsoDate, Rules, RulesVersion, RulesVersionRecord } from "@shukatsu/shared/domain";
 import { matchAvoidList } from "@shukatsu/shared/rules/avoid";
 import { AVOID_LIST_LABELS, companyStatusText, describeRulesChange } from "@shukatsu/shared/rules/rules-history";
 import { useState } from "react";
@@ -7,14 +7,14 @@ import { List, PageHead, Section, Sheet } from "@/components/layouts/page";
 import { Alert } from "@/components/ui/alert";
 import { Bdi } from "@/components/ui/bdi";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { LoadingBlock } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { clockTime, longDate } from "@/lib/format";
 import { useRules } from "@/lib/queries";
 import { scrollOnMount } from "@/utils/scroll-on-mount";
-import { useRulesHistory } from "../api/rules";
+import { useRulesHistory, useStoredRulesDoor } from "../api/rules";
+import { FirstRules } from "./first-rules";
 import {
   ApplyModeSection,
   AvoidSection,
@@ -172,10 +172,37 @@ function History({ versions, focused }: { versions: RulesVersionRecord[]; focuse
   );
 }
 
-export function RulesPage() {
-  const rules = useRules();
+function StoredRules({ rules, version }: { rules: Rules; version: RulesVersion }) {
+  const door = useStoredRulesDoor(version);
   const history = useRulesHistory();
   const [params] = useSearchParams();
+  return (
+    <>
+      <TitlesSection rules={rules} door={door} />
+      <EmploymentSection rules={rules} door={door} />
+      <YearsSection rules={rules} door={door} />
+      <OtherRoleSection rules={rules} door={door} />
+      <StackSection rules={rules} door={door} />
+      <LanguagesSection rules={rules} door={door} />
+      <PlacesSection rules={rules} door={door} />
+      <PaySection rules={rules} door={door} />
+      <AvoidSection rules={rules} door={door} />
+      <AvoidPreview rules={rules} />
+      <ApplyModeSection rules={rules} door={door} />
+      <WritingSection rules={rules} door={door} />
+      {history.isError ? (
+        <Alert tone="error">The history of changes could not be loaded. Reload the page to try again.</Alert>
+      ) : history.data ? (
+        <History versions={history.data} focused={params.get("show") === "history"} />
+      ) : (
+        <LoadingBlock label="Loading the history of changes" rows={2} />
+      )}
+    </>
+  );
+}
+
+export function RulesPage() {
+  const rules = useRules();
   const set = rules.data?.state === "set" ? rules.data : null;
   return (
     <>
@@ -188,7 +215,7 @@ export function RulesPage() {
         ) : (
           <p>
             Your AI only applies inside these: the titles you want, places and work modes, pay floors, an avoid list and
-            how it may apply.
+            how it may apply. It cannot start a round until they are saved.
           </p>
         )}
       </PageHead>
@@ -198,34 +225,9 @@ export function RulesPage() {
         ) : rules.isError ? (
           <Alert tone="error">Your rules could not be loaded. Reload the page to try again.</Alert>
         ) : !set ? (
-          <EmptyState title="No rules yet">
-            <p>
-              Your AI sets them with you during setup, and they appear here. Every change is kept as a new version, so
-              each application records the rules it was screened under.
-            </p>
-          </EmptyState>
+          <FirstRules />
         ) : (
-          <>
-            <TitlesSection rules={set.rules} version={set.version} />
-            <EmploymentSection rules={set.rules} version={set.version} />
-            <YearsSection rules={set.rules} version={set.version} />
-            <OtherRoleSection rules={set.rules} version={set.version} />
-            <StackSection rules={set.rules} version={set.version} />
-            <LanguagesSection rules={set.rules} version={set.version} />
-            <PlacesSection rules={set.rules} version={set.version} />
-            <PaySection rules={set.rules} version={set.version} />
-            <AvoidSection rules={set.rules} version={set.version} />
-            <AvoidPreview rules={set.rules} />
-            <ApplyModeSection rules={set.rules} version={set.version} />
-            <WritingSection rules={set.rules} version={set.version} />
-            {history.isError ? (
-              <Alert tone="error">The history of changes could not be loaded. Reload the page to try again.</Alert>
-            ) : history.data ? (
-              <History versions={history.data} focused={params.get("show") === "history"} />
-            ) : (
-              <LoadingBlock label="Loading the history of changes" rows={2} />
-            )}
-          </>
+          <StoredRules rules={set.rules} version={set.version} />
         )}
       </Sheet>
     </>

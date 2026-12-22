@@ -58,6 +58,7 @@ export function Sheet({ children }: { children: ReactNode }) {
 }
 
 export function Section({
+  id: anchor,
   title,
   count,
   aside,
@@ -65,6 +66,8 @@ export function Section({
   ref,
   children,
 }: {
+  /** An id other parts of the page can move to. */
+  id?: string;
   title: string;
   count?: ReactNode;
   aside?: ReactNode;
@@ -76,8 +79,9 @@ export function Section({
   return (
     <section
       ref={ref}
+      id={anchor}
       aria-labelledby={id}
-      className="border-foreground grid grid-cols-1 gap-x-10 gap-y-3 border-t pt-3 lg:grid-cols-[var(--spacing-margin-col)_minmax(0,1fr)] lg:border-t-0 lg:pt-0"
+      className="border-foreground grid scroll-mt-24 grid-cols-1 gap-x-10 gap-y-3 border-t pt-3 lg:grid-cols-[var(--spacing-margin-col)_minmax(0,1fr)] lg:border-t-0 lg:pt-0"
     >
       <div className="min-h-control flex flex-wrap items-center justify-between gap-x-3 lg:flex-col lg:items-end lg:justify-start lg:pt-3 lg:text-right">
         <h2 id={id} className="text-label text-foreground uppercase">

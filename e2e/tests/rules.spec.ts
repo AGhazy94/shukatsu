@@ -103,6 +103,25 @@ test("the user sets years asked, stacks and posting languages, each a new versio
   await expect(history.getByText("Posting languages changed to ar")).toBeVisible();
 });
 
+test("a company typed and not added is saved with the section, and Cancel drops it", async ({ page, app }) => {
+  await launch(page, app);
+  await skipOnboarding(page);
+  await callTool(page, "save_rules", firstRulesInput(rules));
+  await goTo(page, "Rules");
+  const avoid = page.getByRole("region", { name: "Avoid list" });
+  const company = avoid.getByLabel("Company", { exact: true });
+  await page.getByRole("button", { name: "Edit avoid list" }).click();
+  await company.fill("Cedar Analytics");
+  await avoid.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Edit avoid list" }).click();
+  await expect(company).toHaveValue("");
+  await company.fill("Harbor Labs");
+  await page.getByRole("button", { name: "Save avoid list" }).click();
+  await expect(page.getByText("Saved as rules version 2.")).toBeVisible();
+  await expect(avoid.getByRole("cell", { name: "Harbor Labs" })).toBeVisible();
+  await expect(avoid.getByText("Cedar Analytics")).toHaveCount(0);
+});
+
 test("the controls that add a place never cover each other", async ({ page, app }) => {
   await launch(page, app);
   await skipOnboarding(page);
@@ -111,7 +130,7 @@ test("the controls that add a place never cover each other", async ({ page, app 
   await page.getByRole("button", { name: "Edit places and work modes" }).click();
   const places = page.getByRole("region", { name: "Places and work modes" });
   const controls = {
-    country: places.getByRole("textbox", { name: "Country", exact: true }),
+    country: places.getByRole("combobox", { name: "Country", exact: true }),
     hybrid: places.locator("label").filter({ has: page.getByRole("checkbox", { name: "Hybrid" }) }),
     onSite: places.locator("label").filter({ has: page.getByRole("checkbox", { name: "On-site" }) }),
     add: places.getByRole("button", { name: "Add place" }),
@@ -130,4 +149,111 @@ test("the controls that add a place never cover each other", async ({ page, app 
       .map((b) => `${a.name} and ${b.name}`),
   );
   expect(covered).toEqual([]);
+});
+
+test("the user sets the first rules in the app: every real choice is theirs, and one save stores them all", async ({
+  page,
+  app,
+}) => {
+  await launch(page, app);
+  await skipOnboarding(page);
+  await goTo(page, "Rules");
+  const region = (name: string) => page.getByRole("region", { name, exact: true });
+  const save = region("Save").getByRole("button", { name: "Save my rules" });
+  const left = region("Save").getByRole("list", { name: "Still to answer" }).getByRole("button");
+  await expect(left).toHaveText([
+    "Titles",
+    "Job types",
+    "Places and work modes",
+    "Pay floors",
+    "Apply mode",
+    "Writing",
+  ]);
+  await expect(save).toBeDisabled();
+  // Nothing with a real choice is picked for the user.
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Submit when every rule matches (recommended)" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Keep titles" }).click();
+  await expect(region("Titles").getByRole("alert")).toContainText("Add at least one job title.");
+  const titles = region("Titles").getByRole("textbox", { name: "Job titles you want" });
+  await titles.fill("Frontend Engineer");
+  await titles.press("Enter");
+  await page.getByRole("button", { name: "Keep titles" }).click();
+  await expect(region("Titles").getByRole("list", { name: "Titles" })).toContainText("Frontend Engineer");
+  await expect(left).toHaveCount(5);
+
+  await region("Job types").getByLabel("Full-time").check();
+  await page.getByRole("button", { name: "Keep job types" }).click();
+
+  const places = region("Places and work modes");
+  await page.getByRole("button", { name: "Keep places and work modes" }).click();
+  await expect(places.getByRole("alert")).toContainText("Choose whether you want remote jobs.");
+  await places.getByLabel("Not wanted").check();
+  await places.getByLabel("Skip them").check();
+  await page.getByRole("button", { name: "Keep places and work modes" }).click();
+  await expect(places.getByRole("alert")).toContainText("Add a country for hybrid or on-site work, or choose remote.");
+  // A country typed by name and not added counts too.
+  await places.getByRole("combobox", { name: "Country", exact: true }).fill("Egypt");
+  await page.getByRole("button", { name: "Keep places and work modes" }).click();
+  await expect(places.getByText("Egypt (EG): hybrid")).toBeVisible();
+
+  const pay = region("Pay floors");
+  await pay.getByLabel("Currency").fill("egp");
+  await pay.getByLabel("Floor", { exact: true }).fill("60000");
+  await page.getByRole("button", { name: "Add floor" }).click();
+  await page.getByRole("button", { name: "Keep pay floors" }).click();
+  await expect(pay.getByRole("alert")).toContainText("Choose what to do with a posting below the floor.");
+  await pay.getByLabel("Ask me").check();
+  await pay.getByLabel("Leave it blank").check();
+  await page.getByRole("button", { name: "Keep pay floors" }).click();
+
+  // The draft is the page's own: another screen and back keeps it, and nothing is stored.
+  await goTo(page, "Sites");
+  await goTo(page, "Rules");
+  await expect(left).toHaveText(["Apply mode", "Writing"]);
+  expect((await callTool(page, "get_profile", { parts: ["rules"] })).result.parts[0].rules.state).toBe("not_set");
+
+  await page.getByRole("radio", { name: "Submit when every rule matches (recommended)" }).check();
+  await region("Writing").getByRole("group", { name: "Cover letters" }).getByLabel("Always").check();
+  await expect(left).toHaveText(["Writing"]);
+  await region("Writing").getByRole("group", { name: "Essay answers" }).getByLabel("Never").check();
+  await expect(save).toBeEnabled();
+
+  // An open section would be lost without a word, so it holds the save.
+  await page.getByRole("button", { name: "Edit avoid list" }).click();
+  await expect(save).toBeDisabled();
+  const fields = page.getByRole("textbox", { name: "Avoided fields and industries" });
+  await fields.fill("casino");
+  await page.getByRole("button", { name: "Keep avoid list" }).click();
+
+  await save.click();
+  await expect(page.locator("main").getByText("version 1", { exact: true })).toBeVisible();
+  await expect(page.locator("main h1")).toBeFocused();
+  const stored = (await callTool(page, "get_profile", { parts: ["rules"] })).result.parts[0].rules.rules;
+  expect(stored).toMatchObject({
+    targets: { titles: [{ name: "Frontend Engineer" }], employmentTypes: ["full_time"], otherRoleAtCompany: "ask" },
+    places: {
+      remote: { kind: "not_wanted" },
+      inPerson: [{ country: "EG", modes: ["hybrid"] }],
+      residencyLocked: "block",
+    },
+    pay: { floors: [{ currency: "EGP", floor: 60000 }], belowFloor: "ask", optionalSalaryFields: "leave_blank" },
+    avoid: { fields: [{ text: "casino" }] },
+    writing: { coverLetters: "always", essayAnswers: "never" },
+    applyMode: "submit_when_rules_match",
+  });
+  await expect(page.getByRole("region", { name: /History of changes/ }).getByText("First rules saved")).toBeVisible();
+});
+
+test("rules the AI saved first are not written over by the app's draft", async ({ page, app }) => {
+  await launch(page, app);
+  await skipOnboarding(page);
+  await goTo(page, "Rules");
+  await expect(page.getByRole("button", { name: "Keep titles" })).toBeVisible();
+  await callTool(page, "save_rules", firstRulesInput(rules));
+  // Coming back to the window reads the rules again.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByText("version 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save my rules" })).toHaveCount(0);
 });
