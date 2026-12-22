@@ -190,7 +190,7 @@ export function moveSearchedThrough(w: Writer, siteId: SiteId, to: UtcDateTime):
   return (findSite(w, siteId) as Site).searchedThrough;
 }
 
-/** Adds the built-in sites a database lacks, and a new approved version when a built-in guide changed in code. */
+/** Adds the built-in sites a database lacks, a new approved version when a built-in guide changed in code, and the pace the code gives. */
 export function ensureBuiltinSites(w: Writer, now: UtcDateTime) {
   for (const site of BUILTIN_SITES) {
     w.run(
@@ -202,6 +202,12 @@ export function ensureBuiltinSites(w: Writer, now: UtcDateTime) {
       site.pacing.secondsBetweenPages,
       site.pacing.dailyApplyCap,
       now,
+    );
+    w.run(
+      "UPDATE sites SET seconds_between_pages = ?, daily_apply_cap = ? WHERE id = ? AND origin = 'builtin'",
+      site.pacing.secondsBetweenPages,
+      site.pacing.dailyApplyCap,
+      site.id,
     );
     const latest = w.get(
       "SELECT origin, content FROM site_guides WHERE site_id = ? ORDER BY version DESC LIMIT 1",

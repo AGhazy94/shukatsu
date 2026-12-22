@@ -1,7 +1,9 @@
-import { SiteGuideContentSchema } from "@shukatsu/shared/domain";
+import { SiteGuideContentSchema, type SiteId } from "@shukatsu/shared/domain";
 import { checkJobIdRules, extractSiteJobId } from "@shukatsu/shared/rules/identity";
 import { describe, expect, it } from "vitest";
+import { openHarness, T0 } from "../../../test/round-fixtures";
 import { BUILTIN_SITES } from "./builtin-guides";
+import { ensureBuiltinSites, findSite } from "./sites.service";
 
 describe("built-in site guides", () => {
   it("covers the six sites in the design", () => {
@@ -37,11 +39,24 @@ describe("built-in site guides", () => {
       });
     });
 
-  it("is strictest on LinkedIn", () => {
+  it("caps applications lowest on LinkedIn", () => {
     const linkedin = BUILTIN_SITES.find((s) => s.id === "linkedin");
-    for (const other of BUILTIN_SITES.filter((s) => s.id !== "linkedin")) {
+    for (const other of BUILTIN_SITES.filter((s) => s.id !== "linkedin"))
       expect(linkedin?.pacing.dailyApplyCap).toBeLessThanOrEqual(other.pacing.dailyApplyCap);
-      expect(linkedin?.pacing.secondsBetweenPages).toBeGreaterThanOrEqual(other.pacing.secondsBetweenPages);
+  });
+
+  it("spaces LinkedIn's pages by the pace measured safe, in a database an older version made too", () => {
+    const h = openHarness("pacing");
+    try {
+      const seconds = () => h.db.read((r) => findSite(r, "linkedin" as SiteId))?.pacing.secondsBetweenPages;
+      expect(seconds()).toBe(10);
+      h.db.write((w) => {
+        w.run("UPDATE sites SET seconds_between_pages = 20 WHERE id = 'linkedin'");
+        ensureBuiltinSites(w, T0);
+      });
+      expect(seconds()).toBe(10);
+    } finally {
+      h.close();
     }
   });
 });

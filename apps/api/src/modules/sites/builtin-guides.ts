@@ -53,7 +53,8 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
     id: "linkedin" as SiteId,
     name: "LinkedIn",
     homeUrl: "https://www.linkedin.com/jobs/" as HttpUrl,
-    pacing: { secondsBetweenPages: 20, dailyApplyCap: 25 },
+    // Four hand-run rounds opened a search page every 6 to 12 s (medians) with no LinkedIn block or warning.
+    pacing: { secondsBetweenPages: 10, dailyApplyCap: 25 },
     content: {
       searchUrl: "https://www.linkedin.com/jobs/search/?keywords={keywords}&geoId={geoId}&f_TPR={f_TPR}&sortBy=DD",
       querySyntax: {
@@ -147,9 +148,9 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       },
       userSteps: steps("sign_in", "bot_check"),
       notes: [
-        "Request budget: one search page every 20 seconds and no parallel fetches; the guest endpoints answer 429 after a handful of calls.",
+        "Request budget: one search page every 10 seconds, counted from opening one to opening the next, and no parallel fetches; the guest endpoints answer 429 after a handful of calls.",
         "The posting is under About the job and may be cut at 'more': expand it before saving it.",
-        "Easy Apply: the first click right after load is often lost; the résumé list order varies; untick Follow company; the salary box takes about 20 characters. External apply opens /safety/go/ in a new tab.",
+        'Easy Apply: the first click right after load is often lost; the résumé list order varies; untick Follow company; the salary box takes about 20 characters. External apply opens /safety/go/ in a new tab. The résumé step may have a cover letter upload; its file input exists only after the click, so use the playbook\'s "Uploading a file" steps.',
       ].join(" "),
       sources: [
         source("https://www.linkedin.com/jobs/search/", "Search and result pages, captured signed in"),
