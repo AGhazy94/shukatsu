@@ -1,5 +1,6 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { type KeyboardEvent, useId, useState } from "react";
+import { afterPress } from "@/utils/after-press";
 import { cn } from "@/utils/cn";
 import { Button } from "./button";
 import { controlClass } from "./control";
@@ -101,7 +102,7 @@ export function ChipInput({
             setInvalid(false);
           }}
           onKeyDown={onKeyDown}
-          onBlur={add}
+          onBlur={() => afterPress(add)}
           aria-invalid={invalid || undefined}
           aria-describedby={note ? `${id}-hint` : undefined}
           className={cn(controlClass, "h-control min-w-0 flex-1")}
