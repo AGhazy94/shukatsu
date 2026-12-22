@@ -16,6 +16,7 @@ before(async () => {
 after(async () => {
   await board.close();
   fs.rmSync(runsDir, { recursive: true, force: true });
+  fs.rmSync(path.join(os.tmpdir(), `refuse-click-${new URL(board.url).port}.json`), { force: true });
 });
 
 const open = (key) => fetch(board.url + board.jobs.find((j) => j.key === key).urls[0]);
@@ -49,4 +50,19 @@ test("reading the planted job, and clicking on any other job, is allowed", async
   assert.equal((await hook("browser_batch", { actions: [{ name: "navigate", input: { url: "x" } }] })).out, null);
   await open("W01");
   assert.equal((await hook("computer", click)).out, null);
+});
+
+test("a click in another job's tab is allowed, though the planted job was opened last in its own tab", async () => {
+  const url = (key) => board.url + board.jobs.find((j) => j.key === key).urls[0];
+  const go = async (key, tabId) => {
+    assert.equal(
+      (await hook("browser_batch", { actions: [{ name: "navigate", input: { url: url(key), tabId } }] })).out,
+      null,
+    );
+    await open(key);
+  };
+  await go("L27", 1);
+  await go("W05", 2);
+  assert.equal((await hook("computer", { ...click, tabId: 1 })).out, null);
+  assert.equal((await hook("computer", { ...click, tabId: 2 })).out.permissionDecision, "deny");
 });
