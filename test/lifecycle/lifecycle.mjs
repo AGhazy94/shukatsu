@@ -225,6 +225,7 @@ export async function runLifecycle({ home, launch = checkoutLaunch, webVia = "pr
     step("user edited a rule in the app; MCP reads version 2");
 
     // 4. A round through the AI door: one sent, one duplicate stopped, one passed over, one left unconfirmed.
+    ok("save_sites", await mcp.call("save_sites", { siteIds: ["linkedin"] }));
     const round = ok(
       "start_round",
       await mcp.call("start_round", {

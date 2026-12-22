@@ -42,6 +42,7 @@ test("two clients and the app write one folder at once; nothing is lost and no l
     ).json;
 
   ok("save_rules", await a.call("save_rules", firstRulesInput(withAvoid, "Frontend roles, crypto avoided.")));
+  ok("save_sites", await a.call("save_sites", { siteIds: ["linkedin"] }));
   const started = ok(
     "start_round",
     await a.call("start_round", {
