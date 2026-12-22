@@ -1,6 +1,7 @@
 import { readdirSync, truncateSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HttpUrl, RoundId, SiteId } from "@shukatsu/shared/domain";
+import { searchedWhole } from "@shukatsu/shared/testing/searches";
 import type { ToolInput } from "@shukatsu/shared/tools";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claimApplication } from "@/flows/claim";
@@ -345,8 +346,9 @@ describe("claim_application", () => {
 
   it("refuses a claim on a site the round already finished or stopped", async () => {
     const roundId = await round(linkedin, bayt);
-    const searched = { kind: "searched", reachedBackTo: { kind: "whole_window" } } as const;
-    ok(await h.ai.finish_site({ roundId, siteId: linkedin, outcome: searched, help: [] }));
+    const started = ok(await h.ai.start_round({ sites: { kind: "only", siteIds: [linkedin] }, lookBack: [] }));
+    const outcome = searchedWhole(started, linkedin);
+    ok(await h.ai.finish_site({ roundId, siteId: linkedin, outcome, help: [] }));
     ok(
       await h.ai.finish_site({
         roundId,

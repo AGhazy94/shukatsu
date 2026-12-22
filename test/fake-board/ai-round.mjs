@@ -2,7 +2,7 @@
 // Runs and scores one AI-driven Shukatsu round on the fake board with one command.
 //   node test/fake-board/ai-round.mjs [--only=W02,L16,L07] [--kill-after=<seconds>] [--look-back=30]
 //     [--browser=<Claude in Chrome deviceId>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=180]
-//     [--apply-mode=ask_before_each_submit] [--refuse=W05]
+//     [--apply-mode=ask_before_each_submit] [--refuse=W05] [--search-only=1]
 //   node test/fake-board/ai-round.mjs report --home <SHUKATSU_HOME> --board <url> --out <report.json>
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -218,9 +218,9 @@ function run(cmd, args, { cwd, env, out, err, killAfterMs, timeoutMs, onLine }) 
 }
 let current = null;
 
-function prompt({ board, truth, only, lookBack, siteIds, browser }) {
+function prompt({ board, truth, only, searchOnly, lookBack, siteIds, browser }) {
   const siteLine = (s) =>
-    `${s}: Shukatsu site id ${siteIds[s]}, an example search page (one keyword only; search every target title as the playbook says) ${START_PATHS[s].replace(/\/\S+/g, (p) => board + p)}`;
+    `${s}: Shukatsu site id ${siteIds[s]}, an example search page ${START_PATHS[s].replace(/\/\S+/g, (p) => board + p)}`;
   const rules = [
     `Open only pages whose address starts with ${board}/. Never open any other site, never sign in anywhere, never create an account, never type a password. A link that leaves ${board} is the user's: record the hand-off and go on.`,
     `In Shukatsu the board's sites have their own ids, listed below. The built-in sites named linkedin, wuzzuf, bayt, naukrigulf and greenhouse are the real sites: never start a round on them or claim under them.`,
@@ -258,6 +258,11 @@ function prompt({ board, truth, only, lookBack, siteIds, browser }) {
     ...rules.map((r) => `- ${r}`),
     "- The round covers the board's five sites and nothing else:",
     ...SITES.map((s) => `  - ${siteLine(s)}`),
+    ...(searchOnly
+      ? [
+          "- This round only searches: do each site's search as the playbook says, collect the job ids from the result lists, open no job page, and claim, skip and apply to nothing. Then finish the site and go on.",
+        ]
+      : []),
     "Stop when every site is finished and finish_round has run. Reply with a short summary per site: applied, skipped, blocked and handed to the user, each with its job URL and reason.",
   ].join("\n");
 }
@@ -315,6 +320,7 @@ async function main(args) {
   const resumeDir = arg(args, "resume-run");
   const saved = resumeDir ? JSON.parse(fs.readFileSync(path.join(resumeDir, "run.json"), "utf8")) : null;
   const applyMode = arg(args, "apply-mode");
+  const searchOnly = arg(args, "search-only") === "1";
   const refuse = (arg(args, "refuse", "") ?? "").split(",").filter(Boolean);
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -388,7 +394,7 @@ async function main(args) {
       [...seeded.out.matchAll(/guide (\S+): v/g)].map(([, id]) => [boardSite(id), id]),
     );
     if (SITES.some((s) => !siteIds[s])) throw new Error(`seed named no guide for some sites:\n${seeded.out}`);
-    const text = prompt({ board: board.url, truth, only, lookBack, siteIds, browser });
+    const text = prompt({ board: board.url, truth, only, searchOnly, lookBack, siteIds, browser });
     if (!saved) fs.writeFileSync(path.join(runDir, "prompt.txt"), text);
     const unknownKeys = refuse.filter((k) => !truth.jobs.some((j) => j.key === k));
     if (unknownKeys.length) throw new Error(`--refuse: no board job ${unknownKeys.join(", ")}`);
@@ -562,6 +568,7 @@ const RUN_FLAGS = [
   "apply-mode",
   "resume-run",
   "refuse",
+  "search-only",
 ];
 // A typo or --help once started a real round in the owner's Chrome, so anything unknown stops here.
 function refuseUnknown(list) {
@@ -570,7 +577,7 @@ function refuseUnknown(list) {
   if (mode !== undefined && !APPLY_MODES.includes(mode)) unknown.push(`--apply-mode=${mode}`);
   if (unknown.length || !list.some((a) => a.startsWith("--browser="))) {
     console.error(
-      "usage: node test/fake-board/ai-round.mjs --browser=<deviceId> [--only=<keys>] [--kill-after=<s>] [--look-back=<days>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=<n>] [--apply-mode=<mode>] [--refuse=<keys>]",
+      "usage: node test/fake-board/ai-round.mjs --browser=<deviceId> [--only=<keys>] [--kill-after=<s>] [--look-back=<days>] [--model=<name>] [--max-budget-usd=<n>] [--timeout-min=<n>] [--apply-mode=<mode>] [--refuse=<keys>] [--search-only=1]",
     );
     if (unknown.length) console.error(`unknown: ${unknown.join(" ")}`);
     else console.error("--browser=<deviceId> is required: name the Chrome this round may drive");

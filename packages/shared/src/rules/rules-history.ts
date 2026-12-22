@@ -122,6 +122,8 @@ export function describeRulesChange(before: Rules | null, after: Rules): string[
   if (!same(before.places.remote, after.places.remote))
     lines.push(`Remote changed to ${remoteText(after.places.remote)}`);
   if (!same(before.places.inPerson, after.places.inPerson)) lines.push("Hybrid and on-site places changed");
+  if (!same(before.places.remoteSearchIn, after.places.remoteSearchIn))
+    lines.push(`Remote jobs now looked for in ${after.places.remoteSearchIn.join(", ") || "your own countries"}`);
   if (before.places.residencyLocked !== after.places.residencyLocked)
     lines.push(`Postings for residents only: now ${after.places.residencyLocked}`);
   lines.push(...payLines(before.pay, after.pay));

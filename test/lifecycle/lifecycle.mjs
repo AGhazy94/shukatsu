@@ -7,6 +7,7 @@ import { join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { firstRulesInput, sampleRules } from "../../packages/shared/src/testing/rules.ts";
+import { searchedWhole } from "../../packages/shared/src/testing/searches.ts";
 import { connectShukatsu, ok } from "../fake-board/mcp-client.mjs";
 
 const CV = fileURLToPath(new URL("../fake-board/layla-example-cv.pdf", import.meta.url));
@@ -260,7 +261,7 @@ export async function runLifecycle({ home, launch = checkoutLaunch, webVia = "pr
       await mcp.call("finish_site", {
         roundId: round.roundId,
         siteId: "linkedin",
-        outcome: { kind: "searched", reachedBackTo: { kind: "whole_window" } },
+        outcome: searchedWhole(round, "linkedin"),
         help: [],
       }),
     );

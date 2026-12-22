@@ -431,6 +431,7 @@ describe("classifyRuleChange against the gate, generated", () => {
       places: {
         remote: { kind: "anywhere" },
         inPerson: COUNTRIES.map((country) => ({ country, modes: ["hybrid", "onsite"], cities: [] })),
+        remoteSearchIn: [],
         residencyLocked: "ask",
       },
     });

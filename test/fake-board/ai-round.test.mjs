@@ -93,6 +93,24 @@ test("--apply-mode=ask_before_each_submit seeds that mode, and claude can ask th
   }
 });
 
+test("--search-only asks for every search and no application", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
+  const log = path.join(dir, "args");
+  fs.writeFileSync(path.join(dir, "claude"), `#!/bin/sh\nprintf '%s\\0' "$@" > '${log}'\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${dir}:${process.env.PATH}` };
+  const run = await execNode([HARNESS, "--browser=fake-device", "--search-only=1"], { env });
+  const runDir = run.stdout.match(/^run (.+)$/m)?.[1];
+  try {
+    const prompt = fs.readFileSync(log, "utf8").split("\0").at(-2);
+    assert.match(prompt, /This round only searches/);
+    assert.match(prompt, /The round covers the board's five sites/);
+    assert.doesNotMatch(prompt, /search every target title/, "the prompt must not teach what the playbook should");
+  } finally {
+    if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("--refuse gives claude a hook that refuses clicks on the named job", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-claude-"));
   const log = path.join(dir, "args");

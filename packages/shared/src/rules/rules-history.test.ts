@@ -17,7 +17,7 @@ const base: Rules = {
     companies: [{ name: "Cedar Analytics", status: { kind: "never" }, note: "", addedOn: DAY }],
     keywords: [],
   },
-  places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
+  places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
   pay: {
     floors: [{ currency: "AED" as never, period: "month", scope: { kind: "any" }, floor: 15000, ask: 18000 }],
     belowFloor: "skip",

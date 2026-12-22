@@ -46,6 +46,7 @@ export function boardRules(truth, today) {
       remote: { kind: "open_to", countries: ["EG"] },
       inPerson: [{ country: "EG", modes: ["hybrid", "onsite"], cities: [] }],
       residencyLocked: "block",
+      remoteSearchIn: ["EMEA"],
     },
     pay: {
       floors: Object.entries(truth.salaryFloorMonthly).map(([currency, floor]) => ({

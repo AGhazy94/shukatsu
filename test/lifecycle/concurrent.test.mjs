@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { firstRulesInput, sampleRules } from "../../packages/shared/src/testing/rules.ts";
+import { searchedWhole } from "../../packages/shared/src/testing/searches.ts";
 import { connectShukatsu, ok } from "../fake-board/mcp-client.mjs";
 import { checkoutLaunch, job, rules, startWeb, stop, submitted, tables } from "./lifecycle.mjs";
 
@@ -62,7 +63,7 @@ test("two clients and the app write one folder at once; nothing is lost and no l
     await a.call("finish_site", {
       roundId: started.roundId,
       siteId: "linkedin",
-      outcome: { kind: "searched", reachedBackTo: { kind: "whole_window" } },
+      outcome: searchedWhole(started, "linkedin"),
       help: [],
     }),
   );
@@ -132,7 +133,7 @@ test("two clients and the app write one folder at once; nothing is lost and no l
     await a.call("finish_site", {
       roundId: round.roundId,
       siteId: "linkedin",
-      outcome: { kind: "searched", reachedBackTo: { kind: "whole_window" } },
+      outcome: searchedWhole(round, "linkedin"),
       help: [],
     }),
   );

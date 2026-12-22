@@ -28,6 +28,7 @@ export function sampleRules(overrides: Partial<Rules> = {}): Rules {
       remote: { kind: "anywhere" },
       inPerson: [{ country: "EG" as never, modes: ["hybrid", "onsite"], cities: [] }],
       residencyLocked: "ask",
+      remoteSearchIn: [],
     },
     pay: { floors: [], belowFloor: "ask", optionalSalaryFields: "leave_blank", currentSalary: { state: "unanswered" } },
     stack: { wanted: [], refused: [] },

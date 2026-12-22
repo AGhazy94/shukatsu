@@ -71,7 +71,7 @@ export const FIRST_RULES = firstRulesInput(
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "apply_anyway" },
     },
-    places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
+    places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
   }),
   "Frontend roles, remote anywhere.",
 );

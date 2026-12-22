@@ -7,7 +7,7 @@ const rules = sampleRules({
     employmentTypes: ["full_time"],
     yearsAsk: { kind: "apply_anyway" },
   },
-  places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
+  places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
 });
 
 test("the user edits the avoid list, checks a posting against it, and sees the change in the history", async ({

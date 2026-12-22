@@ -1,7 +1,9 @@
 // A test seam: one Shukatsu process against a shared data folder, driven by claim.process.test.ts and killed by it.
+
 import { writeFileSync } from "node:fs";
 import type { AppSettlement } from "@shukatsu/shared/api";
 import type { ApplicationId, RoundId, SiteId, UtcDateTime } from "@shukatsu/shared/domain";
+import { searchedWhole } from "@shukatsu/shared/testing/searches";
 import type { ToolInput } from "@shukatsu/shared/tools";
 import { openDataFolder } from "@/lib/data-folder";
 import { type Database, migrations, openDatabase, type Writer } from "@/lib/db/database";
@@ -129,16 +131,12 @@ async function run() {
         body: JSON.stringify({ applicationId: outcome.result.applicationId }),
       });
     report(outcome, called);
-  } else
-    report(
-      await ai.finish_site({
-        roundId: job.roundId,
-        siteId: job.siteId,
-        outcome: { kind: "searched", reachedBackTo: { kind: "whole_window" } },
-        help: [],
-      }),
-      called,
-    );
+  } else {
+    const round = await ai.start_round({ sites: { kind: "only", siteIds: [job.siteId] }, lookBack: [] });
+    if (!("result" in round) || round.result.kind !== "round") throw new Error(JSON.stringify(round));
+    const outcome = searchedWhole(round.result, job.siteId);
+    report(await ai.finish_site({ roundId: job.roundId, siteId: job.siteId, outcome, help: [] }), called);
+  }
 }
 
 process.on("message", (message) => {

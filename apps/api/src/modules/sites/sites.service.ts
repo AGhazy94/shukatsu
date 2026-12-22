@@ -1,13 +1,14 @@
-import type {
-  GuideReview,
-  HttpUrl,
-  JobIdRule,
-  SearchedThrough,
-  Site,
-  SiteGuide,
-  SiteGuideContent,
-  SiteId,
-  UtcDateTime,
+import {
+  type GuideReview,
+  type HttpUrl,
+  type JobIdRule,
+  type SearchedThrough,
+  type Site,
+  type SiteGuide,
+  type SiteGuideContent,
+  SiteGuideContentSchema,
+  type SiteId,
+  type UtcDateTime,
 } from "@shukatsu/shared/domain";
 import { checkJobIdRules, homeHostEntry, hostsCover } from "@shukatsu/shared/rules/identity";
 import type { ToolInput, ToolOk, ToolOutcome } from "@shukatsu/shared/tools";
@@ -45,7 +46,7 @@ function toGuide(row: Row): SiteGuide {
     version: Number(row.version),
     origin: row.origin as SiteGuide["origin"],
     review: toReview(row),
-    content: fromJson<SiteGuideContent>(row.content),
+    content: SiteGuideContentSchema.parse(fromJson<unknown>(row.content)),
     createdAt: row.created_at as UtcDateTime,
   };
 }

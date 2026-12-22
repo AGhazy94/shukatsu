@@ -71,6 +71,17 @@ export const SITE_GUIDES = {
     postedDateShownOn: "job_page",
     pagination:
       "Cards carry no links: the id is only in componentkey job-card-component-ref-<id>. The list keeps 6 cards and Show more results removes earlier ones, so note each id before loading more.",
+    coverage: {
+      kind: "by_place",
+      wordings: "covered_by_title",
+      known: [
+        { name: "Egypt", value: "106155005" },
+        { name: "United Arab Emirates", value: "104305776" },
+        { name: "Saudi Arabia", value: "100459316" },
+        { name: "EMEA", value: "91000007" },
+      ],
+      elsewhere: "look_up",
+    },
     extractors: [
       { kind: "query_param", name: "currentJobId" },
       { kind: "path_pattern", pattern: "^/linkedin/jobs/view/(?:[a-z0-9-]*-)?(\\d{6,})/?$" },
@@ -94,6 +105,7 @@ export const SITE_GUIDES = {
     postedDateShownOn: "result_card",
     pagination:
       "start is the page number, from 0: start=1 is the second page. The date filter hides posts under 4 hours old: read the unfiltered newest page too.",
+    coverage: { kind: "one_place", wordings: "search_each" },
     extractors: [{ kind: "path_pattern", pattern: "^/wuzzuf/jobs/p/([a-z0-9]{12})" }],
     userSteps: ["bot_check"],
     notes:
@@ -109,6 +121,7 @@ export const SITE_GUIDES = {
     ],
     postedDateShownOn: "result_card",
     pagination: "Cards are li[data-job-id]; page=N for the next page.",
+    coverage: { kind: "one_place", wordings: "search_each" },
     extractors: [
       { kind: "query_param", name: "jb_id" },
       { kind: "path_pattern", pattern: "^/bayt/en/[a-z]+/jobs/[a-z0-9-]*-(\\d{6,})/?$" },
@@ -132,6 +145,17 @@ export const SITE_GUIDES = {
     ],
     postedDateShownOn: "result_card",
     pagination: "Paging is JS spans that go to -jobs-2, -jobs-3: open those URLs directly.",
+    coverage: {
+      kind: "by_place",
+      wordings: "search_each",
+      known: [
+        { name: "Egypt", value: "3" },
+        { name: "Saudi Arabia", value: "14" },
+        { name: "United Arab Emirates", value: "17" },
+        { name: "Qatar", value: "13" },
+      ],
+      elsewhere: "not_covered",
+    },
     extractors: [{ kind: "path_pattern", pattern: "^/naukrigulf/[^/]*-jid-(\\d{12})" }],
     userSteps: ["verification"],
     notes:
@@ -145,6 +169,7 @@ export const SITE_GUIDES = {
     postedDateShownOn: "job_page",
     pagination:
       "Two boards, /greenhouse/lumengrid and /greenhouse/nilecloud, 5 jobs per page. The Go to page buttons under the list swap the jobs in place; the URL does not change.",
+    coverage: { kind: "lists_every_job" },
     extractors: [
       { kind: "query_param", name: "token" },
       { kind: "path_pattern", pattern: "^/greenhouse/(?:boards/)?[a-z0-9-]+/jobs/(\\d+)" },
@@ -174,6 +199,7 @@ function guideContent(site, board, truth) {
     dateFilters: g.dateFilters,
     postedDateShownOn: g.postedDateShownOn,
     pagination: g.pagination,
+    coverage: g.coverage,
     jobId: { hosts: [`${prefix.host}${prefix.pathname}`], extractors: g.extractors, examples },
     userSteps: g.userSteps,
     notes: g.notes,

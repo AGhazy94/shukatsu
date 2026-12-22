@@ -67,6 +67,7 @@ import {
   RulesVersionSchema,
   SavedAnswerSchema,
   ScreeningIdSchema,
+  SearchedPlaceSchema,
   SearchedThroughSchema,
   SectionReviewSchema,
   SiteGuideContentSchema,
@@ -154,6 +155,8 @@ export const ToolErrorSchema = z.discriminatedUnion("code", [
   e("job_id_rules_failed", { problems: z.array(JobIdRuleProblemSchema).min(1) }),
   /** `only_to` must lie inside the window. */
   e("reached_back_outside_window", { window: z.object({ from: UtcDateTimeSchema, to: UtcDateTimeSchema }) }),
+  /** `searched` needs every set of words searched to its last result page in every place start_round listed. */
+  e("searches_missing", { missing: z.array(SearchedPlaceSchema).min(1) }),
   /** A text Shukatsu would store fails check_text; nothing was saved. Rewrite each named text and call again. */
   e("text_rules_failed", { texts: z.array(z.object({ field: z.string(), check: TextCheckSchema })).min(1) }),
   /** The user's writing rule is `never` for this kind of text: they write it themselves, and it is not recorded as typed. */
@@ -735,7 +738,7 @@ export const start_round = tool({
   name: "start_round",
   title: "Start or resume a round",
   description:
-    "Opens a round and returns, per site, the exact window to search and the date filter to use. If a round is already open it is returned as it stands (`resumed`), with the sites still pending. A first search on a site needs the user's look-back in days: ask them, then call again. Also returns earlier claims the user must settle and jobs left over from the last cap.",
+    "Opens a round and returns, per site, the exact window to search, the date filter to use, and `toSearch`: every one of its words in every one of its places. If a round is already open it is returned as it stands (`resumed`), with the sites still pending. A first search on a site needs the user's look-back in days: ask them, then call again. Also returns earlier claims the user must settle and jobs left over from the last cap.",
   input: z.object({
     sites: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("all_enabled") }),
@@ -776,7 +779,7 @@ export const finish_site = tool({
   name: "finish_site",
   title: "Finish one site's search",
   description:
-    "Call once per site when its result list has been read to the end of the window (`searched`), or when the search had to stop (`stopped`: sign-in, bot check, rate limit, broken guide, lost browser). Only `searched` moves the site's search window forward. If the site could not show postings all the way back, say how far it reached.",
+    "Call once per site when every search start_round listed in `toSearch` has run and every result page inside the window was read (`searched`, with those searches), or when the search had to stop (`stopped`: sign-in, bot check, rate limit, broken guide, lost browser). `searched` with a search missing is refused, naming what is missing. Only `searched` moves the site's search window forward. If the site could not show postings all the way back, say how far it reached.",
   input: z.object({
     roundId: RoundIdSchema,
     siteId: SiteIdSchema,
@@ -788,6 +791,8 @@ export const finish_site = tool({
           /** The oldest posting date the site would show. */
           z.object({ kind: z.literal("only_to"), at: UtcDateTimeSchema }),
         ]),
+        /** What was searched, by place, in the words and place names of `toSearch`. List words only when every result page for them was read. */
+        searches: z.array(SearchedPlaceSchema).max(200),
       }),
       z.object({
         kind: z.literal("stopped"),
@@ -799,7 +804,14 @@ export const finish_site = tool({
     help: z.array(HelpKindSchema).max(HelpKindSchema.options.length),
   }),
   ok: [ok("site_ended", { siteId: SiteIdSchema, state: RoundSiteStateSchema, searchedThrough: SearchedThroughSchema })],
-  errors: ["round_not_open", "site_not_pending_in_round", "reached_back_outside_window", "text_rules_failed", ...DB],
+  errors: [
+    "round_not_open",
+    "site_not_pending_in_round",
+    "reached_back_outside_window",
+    "searches_missing",
+    "text_rules_failed",
+    ...DB,
+  ],
   annotations: WRITE,
 });
 

@@ -19,6 +19,7 @@ import {
   VERIFICATION_CODE,
 } from "./data.mjs";
 import { pageKind } from "./pages.mjs";
+import { boardRules } from "./rules.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CAPTCHA_ANSWER = "K7QX2";
@@ -482,6 +483,13 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
 <div id="nav-more" hidden><a href="/linkedin/mynetwork/">My Network</a> <a href="/linkedin/feed/">Home</a></div></nav><div componentkey="meMenuV2WideComponentRef"><div role="button" tabindex="0" aria-label="${esc(PROFILE.firstName)} ${esc(PROFILE.lastName)} Me">Me</div></div></header>`;
   }
 
+  // The real search works by meaning: a target title also finds jobs under its other wordings.
+  const liTitles = boardRules(RULES, iso(start).slice(0, 10)).targets.titles;
+  const liMatches = (job, q) => {
+    const same = liTitles.find((t) => [t.name, ...t.wordings].some((w) => w.toLowerCase() === q.trim().toLowerCase()));
+    return (same ? [same.name, ...same.wordings] : [q]).some((w) => matches(job, w));
+  };
+
   function liSearch(u) {
     const q = u.searchParams;
     const keywords = q.get("keywords") ?? "";
@@ -489,7 +497,7 @@ ${similar ? `<div componentkey="JobDetailsSimilarJobsSlot_${id}"><h2>More jobs</
     const geo = LI_GEO[q.get("geoId")] ?? LI_ACCOUNT_PLACE;
     let list = bySite("linkedin").filter(
       (j) =>
-        matches(j, keywords) &&
+        liMatches(j, keywords) &&
         geo.test(j) &&
         (q.get("f_WT") !== "2" || j.workplace === "Remote") &&
         (!tpr || j.hoursAgo * 3600 <= Number(tpr)) &&

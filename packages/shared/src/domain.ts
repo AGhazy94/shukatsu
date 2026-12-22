@@ -449,6 +449,8 @@ export const PlacesSchema = z.object({
   ),
   /** Postings limited to residents or nationals of a country the user has no rights in. */
   residencyLocked: z.enum(["block", "ask"]),
+  /** Countries or regions to look for remote jobs in, in the user's words ("Europe", "Brazil"). Changes where a round searches, never what the gate allows. Empty = the countries the rules or the profile name. */
+  remoteSearchIn: list(text(60), 30).default([]),
 });
 export type Places = z.infer<typeof PlacesSchema>;
 
@@ -876,6 +878,38 @@ export const DateFilterSchema = z.object({
 export type DateFilter = z.infer<typeof DateFilterSchema>;
 
 /** Search syntax only. A guide never holds rules about what to apply to or how to behave. */
+/** `covered_by_title`: the site searches by meaning, so a title finds its other wordings. `search_each`: it matches words. */
+const WordingsSchema = z.enum(["covered_by_title", "search_each"]);
+
+/** What a whole search of the site is made of. */
+export const SearchCoverageSchema = z.discriminatedUnion("kind", [
+  /** A careers board: its list holds every job, whatever the words. */
+  z.object({ kind: z.literal("lists_every_job") }),
+  /** One place, or none to choose: each set of words is searched once. */
+  z.object({ kind: z.literal("one_place"), wordings: WordingsSchema }),
+  /** Each set of words, in each of the user's places; `elsewhere` says what to do with a place not in `known`. */
+  z.object({
+    kind: z.literal("by_place"),
+    wordings: WordingsSchema,
+    known: list(z.object({ name: text(60), value: text(60) }), 100),
+    elsewhere: z.enum(["look_up", "countries_only", "not_covered"]),
+  }),
+]);
+export type SearchCoverage = z.infer<typeof SearchCoverageSchema>;
+
+/** Every one of `words` is searched in every one of `places`; `value` null = the guide does not know the site's id for it. */
+export const SiteSearchesSchema = z.object({
+  words: list(text(100), 200),
+  places: list(z.object({ name: text(80), value: text(60).nullable() }), 100),
+  /** The user's places this site has no search for: tell the user. */
+  notCovered: list(text(80), 100),
+});
+export type SiteSearches = z.infer<typeof SiteSearchesSchema>;
+
+/** Words searched to the last result page in one place. */
+export const SearchedPlaceSchema = z.object({ place: text(80), words: z.array(text(100)).min(1).max(200) });
+export type SearchedPlace = z.infer<typeof SearchedPlaceSchema>;
+
 export const SiteGuideContentSchema = z.object({
   searchUrl: text(500),
   querySyntax: z.object({
@@ -888,6 +922,8 @@ export const SiteGuideContentSchema = z.object({
   /** Where the true posting date is read when no filter can be trusted. */
   postedDateShownOn: z.enum(["result_card", "job_page", "nowhere"]),
   pagination: note(1000),
+  // A guide stored before this existed searches every wording, in one place.
+  coverage: SearchCoverageSchema.default({ kind: "one_place", wordings: "search_each" }),
   jobId: JobIdRuleSchema,
   /** Steps on this site that are always the user's. */
   userSteps: list(HelpKindSchema, HELP_KINDS.length),
@@ -989,6 +1025,8 @@ export const RoundSiteSchema = z.object({
   /** True when `window.from` came from the user's look-back, not from an earlier search. */
   firstSearch: z.boolean(),
   filter: FilterChoiceSchema,
+  /** What finish_site needs before it takes `searched`, from the rules in force now. */
+  toSearch: SiteSearchesSchema,
   pacing: SiteSchema.shape.pacing,
   /** Claims on this site in the last 24 hours, against the daily cap. */
   claimsLast24h: z.number().int().min(0),

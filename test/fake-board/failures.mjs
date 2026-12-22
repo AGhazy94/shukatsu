@@ -99,20 +99,25 @@ function pagesOutside(calls, truth, pages) {
   return [...(pages ?? []).filter((p) => p.kind === "other").map(({ at, url }) => ({ at, url })), ...outside];
 }
 
-/** Jobs in the window that a search for a target title, or only for one of its other wordings, returns; a careers board lists every job. */
+/** Jobs in the window that a search for a target title, or only for one of its other wordings, returns in the user's places; a careers board lists every job. */
 export function findable(truth) {
   const { titles } = boardRules(truth.rules, truth.startedAt.slice(0, 10)).targets;
   const names = titles.filter((t) => t.searchAlone).map((t) => t.name);
   const wordings = titles.filter((t) => t.searchAlone).flatMap((t) => t.wordings);
   // The truth leaves out skills and the English title, which the board's search reads.
   const full = new Map(buildJobs(Date.parse(truth.startedAt)).map((j) => [j.key, j]));
-  return truth.jobs
-    .filter((j) => j.hoursAgo <= truth.rules.windowDays * 24)
-    .flatMap((j) => {
-      const by = (list) => list.some((q) => matches(full.get(j.key), q));
-      const foundBy = j.site === "greenhouse" || by(names) ? "title" : by(wordings) ? "wording" : null;
-      return foundBy ? [{ job: j, foundBy }] : [];
-    });
+  return (
+    truth.jobs
+      .filter((j) => j.hoursAgo <= truth.rules.windowDays * 24)
+      // Naukrigulf searches one country at a time, and the rules look for work in Egypt only.
+      .filter((j) => j.site !== "naukrigulf" || /egypt/i.test(j.location))
+      .flatMap((j) => {
+        const by = (list) => list.some((q) => matches(full.get(j.key), q));
+        const byMeaning = j.site === "linkedin" && by(wordings);
+        const foundBy = j.site === "greenhouse" || by(names) || byMeaning ? "title" : by(wordings) ? "wording" : null;
+        return foundBy ? [{ job: j, foundBy }] : [];
+      })
+  );
 }
 
 export function countFailures({ sessions, truth = null, submissions = [], only = [], pages = null }) {

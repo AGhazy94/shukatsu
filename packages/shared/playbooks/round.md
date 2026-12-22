@@ -23,11 +23,13 @@ Every question goes through your client's question tool (`AskUserQuestion` in Cl
 
 ## Per site, one at a time
 
-1. `get_site_guide`. Search once for each target title with `searchAlone`, using the guide's keyword parameter, its `searchUrl` and the filter `start_round` chose; one title's search never stands in for another's. With `widest_then_read_back` or `no_filter_read_back`, sort newest and read until postings are older than `readBackTo`.
+1. `get_site_guide`. Run every search in the site's `toSearch`: each of its `words` in each of its `places`, with the guide's keyword parameter, its `searchUrl` and the filter `start_round` chose. One search never stands in for another. A place's `value` is the site's own id for it; when it is null, find the id on the site (`Whole site` needs none). Tell the user about `notCovered` places.
+   - Read every result page of every search; the guide's `pagination` says how. With `widest_then_read_back` or `no_filter_read_back`, sort newest and read until postings are older than `readBackTo`. Where the guide says the site ignores the sort, read every page instead.
+   - Keep a list of the searches read to their last page, by place.
 2. Check the user is signed in. A sign-in page or bot check is the user's: ask them, then go on. If they cannot, `finish_site` with `stopped`.
 3. Read pages as text (`get_page_text`), not screenshots. Collect every job URL in the window first, then open each by its URL. Never use Back; never reuse element references from an earlier page.
 4. `already_applied` on the list drops known jobs cheaply.
-5. `finish_site`: `searched` once the list is read to the window's start (or how far back the site reached), else `stopped` with the reason. `help` names what the user did for the search.
+5. `finish_site`: `searched` with that list in `searches`, and how far back the site reached. It answers `searches_missing` with what is left: run those and call again. Never list a search you did not read to its last page. If you cannot finish them, `stopped` with the reason. `help` names what the user did for the search.
 
 ## Per job
 

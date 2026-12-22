@@ -21,7 +21,7 @@ export const rules: Rules = sampleRules({
     employmentTypes: ["full_time", "contract"],
     yearsAsk: { kind: "apply_anyway" },
   },
-  places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
+  places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
 });
 
 export const firstRules: ToolInput<"save_rules"> = firstRulesInput(rules, "Frontend roles, remote anywhere.");

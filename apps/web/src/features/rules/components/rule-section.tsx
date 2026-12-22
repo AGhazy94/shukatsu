@@ -38,6 +38,7 @@ export function useRuleEditor(version: RulesVersion) {
     problem,
     saved,
     commit,
+    refuse: setProblem,
     start: () => {
       setProblem(null);
       setSaved(null);

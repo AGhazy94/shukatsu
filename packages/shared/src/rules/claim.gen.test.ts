@@ -97,7 +97,7 @@ const open = (over: Partial<Rules> = {}): Rules =>
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "apply_anyway" },
     },
-    places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "block" },
+    places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "block", remoteSearchIn: [] },
     ...over,
   });
 

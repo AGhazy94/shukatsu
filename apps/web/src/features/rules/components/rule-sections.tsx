@@ -85,7 +85,7 @@ export function PlacesSection({ rules, version }: Props) {
   function addPlace() {
     const country = asCountry(adding.country);
     const modes = [...(adding.hybrid ? ["hybrid" as const] : []), ...(adding.onsite ? ["onsite" as const] : [])];
-    if (!country) return setAdding({ ...adding, error: "Enter a two-letter country code, like EG or AE." });
+    if (!country) return setAdding({ ...adding, error: "Enter a two-letter country code, like US or DE." });
     if (!modes.length) return setAdding({ ...adding, error: "Choose hybrid, on-site or both." });
     const others = draft.inPerson.filter((p) => p.country !== country);
     setDraft({ ...draft, inPerson: [...others, { country: country as CountryCode, modes, cities: [] }] });
@@ -106,6 +106,12 @@ export function PlacesSection({ rules, version }: Props) {
             <Label>Remote</Label>
             <p className="first-letter:uppercase">{remoteText(places.remote)}</p>
           </div>
+          {places.remote.kind !== "not_wanted" && (
+            <div className="grid gap-1">
+              <Label>Where to look for remote jobs</Label>
+              <Chips values={places.remoteSearchIn} label="Where to look for remote jobs" empty="Your own countries." />
+            </div>
+          )}
           <div className="grid gap-1">
             <Label>Hybrid and on-site</Label>
             {places.inPerson.length ? (
@@ -138,10 +144,7 @@ export function PlacesSection({ rules, version }: Props) {
                 onChange={() =>
                   setDraft({
                     ...draft,
-                    remote:
-                      kind === "open_to"
-                        ? { kind, countries: (remoteCountries.length ? remoteCountries : ["EG"]) as CountryCode[] }
-                        : { kind },
+                    remote: kind === "open_to" ? { kind, countries: remoteCountries as CountryCode[] } : { kind },
                   })
                 }
                 label={
@@ -158,13 +161,21 @@ export function PlacesSection({ rules, version }: Props) {
               values={remoteCountries}
               onChange={(values) => {
                 setRemoteCountries(values);
-                if (values.length)
-                  setDraft({ ...draft, remote: { kind: "open_to", countries: values as CountryCode[] } });
+                setDraft({ ...draft, remote: { kind: "open_to", countries: values as CountryCode[] } });
               }}
               normalize={asCountry}
-              invalidMessage="Enter a two-letter country code, like EG or AE."
-              placeholder="EG"
+              invalidMessage="Enter a two-letter country code, like US or DE."
+              placeholder="US"
               maxLength={2}
+            />
+          )}
+          {draft.remote.kind !== "not_wanted" && (
+            <ChipInput
+              label="Where to look for remote jobs"
+              values={draft.remoteSearchIn}
+              onChange={(remoteSearchIn) => setDraft({ ...draft, remoteSearchIn })}
+              placeholder="Europe, Brazil, United States"
+              maxLength={60}
             />
           )}
           <div className="grid gap-3">
@@ -193,7 +204,7 @@ export function PlacesSection({ rules, version }: Props) {
                 name="place-country"
                 value={adding.country}
                 maxLength={2}
-                placeholder="AE"
+                placeholder="DE"
                 error={adding.error || undefined}
                 onChange={(e) => setAdding({ ...adding, country: e.target.value, error: "" })}
               />
@@ -231,7 +242,11 @@ export function PlacesSection({ rules, version }: Props) {
           </fieldset>
         </>
       }
-      onSave={() => editor.commit(same(draft, places) ? [] : [{ change: "set_places", value: draft }])}
+      onSave={() =>
+        draft.remote.kind === "open_to" && !draft.remote.countries.length
+          ? editor.refuse("Add at least one country a remote job must be open to.")
+          : editor.commit(same(draft, places) ? [] : [{ change: "set_places", value: draft }])
+      }
     />
   );
 }
@@ -255,7 +270,7 @@ export function PaySection({ rules, version }: Props) {
   function addFloor() {
     const currency = asCurrency(adding.currency);
     const floor = Number(adding.floor);
-    if (!currency) return setAdding({ ...adding, error: "Enter a three-letter currency code, like EGP or AED." });
+    if (!currency) return setAdding({ ...adding, error: "Enter a three-letter currency code, like USD or EUR." });
     if (!Number.isInteger(floor) || floor < 0)
       return setAdding({ ...adding, error: "Enter the floor as a whole number." });
     const floorRow: PayFloor = {
@@ -359,7 +374,7 @@ export function PaySection({ rules, version }: Props) {
               name="pay-currency"
               value={adding.currency}
               maxLength={3}
-              placeholder="AED"
+              placeholder="USD"
               error={adding.error || undefined}
               onChange={(e) => setAdding({ ...adding, currency: e.target.value, error: "" })}
             />

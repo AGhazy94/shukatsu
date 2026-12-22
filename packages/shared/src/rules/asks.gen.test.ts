@@ -58,7 +58,7 @@ const noisyRules = (fields: string[], over: Partial<Rules> = {}): Rules =>
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "skip_above", years: 3 },
     },
-    places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
+    places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
     avoid: { titles: [], fields: fields.map(entry), companies: [], keywords: [] },
     ...over,
   });
@@ -142,7 +142,12 @@ describe("asks never dropped", () => {
     const refused = Array.from({ length: 60 }, (_, i) => `Stk${token(i + 300, 3)}`);
     const rules: Rules = sampleRules({
       targets: { titles: [], employmentTypes: ["full_time"], yearsAsk: { kind: "skip_above", years: 3 } },
-      places: { remote: { kind: "open_to", countries: ["EG" as CountryCode] }, inPerson: [], residencyLocked: "ask" },
+      places: {
+        remote: { kind: "open_to", countries: ["EG" as CountryCode] },
+        inPerson: [],
+        residencyLocked: "ask",
+        remoteSearchIn: [],
+      },
       avoid: {
         titles: titleEntries.map(entry),
         fields: fields.map(entry),

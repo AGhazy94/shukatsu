@@ -21,6 +21,7 @@ import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { firstRulesInput, sampleRules } from "../../../packages/shared/src/testing/rules.ts";
+import { searchedWhole } from "../../../packages/shared/src/testing/searches.ts";
 
 const SKILL = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(SKILL, "../../..");
@@ -1265,6 +1266,7 @@ const FEATURES = {
       await expect(page.getByRole("heading", { name: "No rounds yet" })).toBeVisible();
     });
     let roundId;
+    let started = null;
     await step("round-in-progress", async () => {
       await onboardRules(app.mcp);
       const round = await app.mcp.call("start_round", {
@@ -1272,6 +1274,7 @@ const FEATURES = {
         lookBack: [{ siteId: "linkedin", days: 7 }, { siteId: "wuzzuf", days: 7 }],
       });
       roundId = round.result.roundId;
+      started = round.result;
       check("both sites in the round", round.result.sites.length === 2, JSON.stringify(round.result.notSearchable));
       await page.reload();
       const rounds = page.getByRole("region", { name: "Rounds" });
@@ -1289,7 +1292,7 @@ const FEATURES = {
       await claim(app.mcp, origin, "Nile Cloud", "Frontend Engineer", LINKEDIN_JOB("4100000002"));
       const twice = await app.mcp.call("claim_application", { origin, job: seen("Lumen Grid", "Frontend Engineer", LINKEDIN_JOB("4100000001")), resolvedAsks: [] });
       check("the gate blocks the same job again", twice?.result?.kind === "blocked", JSON.stringify(twice));
-      await app.mcp.call("finish_site", { roundId, siteId: "linkedin", outcome: { kind: "searched", reachedBackTo: { kind: "whole_window" } }, help: [] });
+      await app.mcp.call("finish_site", { roundId, siteId: "linkedin", outcome: searchedWhole(started, "linkedin"), help: [] });
       const skipped = await app.mcp.call("skip_job", {
         roundId,
         siteId: "wuzzuf",
@@ -1372,6 +1375,23 @@ const FEATURES = {
       await expect(history.getByText("“PHP” added to refused stacks")).toBeVisible();
       check("stack stored", JSON.stringify(latest().stack) === '{"wanted":["React"],"refused":["PHP"]}', JSON.stringify(latest().stack));
     });
+    await step("remote-places", async () => {
+      await page.getByRole("button", { name: "Edit places and work modes" }).click();
+      const places = page.getByRole("region", { name: "Places and work modes" });
+      await places.getByLabel("Only when open to these countries").check();
+      await page.getByRole("button", { name: "Save places and work modes" }).click();
+      await expect(places.getByText("Add at least one country a remote job must be open to.")).toBeVisible();
+      await places.getByLabel("From anywhere").check();
+      const box = places.getByRole("textbox", { name: "Where to look for remote jobs" });
+      for (const place of ["Latin America", "Portugal"]) {
+        await box.fill(place);
+        await box.press("Enter");
+      }
+      await page.getByRole("button", { name: "Save places and work modes" }).click();
+      await expect(page.getByText("Saved as rules version 4.")).toBeVisible();
+      await expect(history.getByText("Remote jobs now looked for in Latin America, Portugal")).toBeVisible();
+      check("remote places stored", JSON.stringify(latest().places.remoteSearchIn) === '["Latin America","Portugal"]', JSON.stringify(latest().places));
+    });
     await step("posting-language", async () => {
       await page.getByRole("button", { name: "Edit posting language" }).click();
       await page.getByLabel("Only these languages").check();
@@ -1383,7 +1403,7 @@ const FEATURES = {
       await box.fill("en");
       await box.press("Enter");
       await page.getByRole("button", { name: "Save posting language" }).click();
-      await expect(page.getByText("Saved as rules version 4.")).toBeVisible();
+      await expect(page.getByText("Saved as rules version 5.")).toBeVisible();
       await expect(page.getByRole("region", { name: "Posting language" }).getByText("Arabic (ar)")).toBeVisible();
       await expect(history.getByText("Posting languages changed to ar, en")).toBeVisible();
       check("languages stored", JSON.stringify(latest().languages) === '{"kind":"only","languages":["ar","en"]}', JSON.stringify(latest().languages));
@@ -1457,7 +1477,7 @@ const FEATURES = {
         outcome: { kind: "submitted", successMarker: "Your application was sent", cvSent: { kind: "site_profile" }, pagePdf: { kind: "none" }, formQuestions: [], help: ["captcha"] },
       });
       await claim(app.mcp, origin, "Marsa Digital", "Frontend Engineer", LINKEDIN_JOB("4100000002"));
-      await app.mcp.call("finish_site", { roundId, siteId: "linkedin", outcome: { kind: "searched", reachedBackTo: { kind: "whole_window" } }, help: [] });
+      await app.mcp.call("finish_site", { roundId, siteId: "linkedin", outcome: searchedWhole(first.result, "linkedin"), help: [] });
       await app.mcp.call("skip_job", {
         roundId,
         siteId: "wuzzuf",

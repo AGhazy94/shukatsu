@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { firstRulesInput, sampleRules } from "@shukatsu/shared/testing/rules";
+import { searchedWhole } from "@shukatsu/shared/testing/searches";
 import { ErrorEnvelopeSchema } from "@shukatsu/shared/tools";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openDataFolder } from "@/lib/data-folder";
@@ -129,7 +130,7 @@ describe("shukatsu mcp over stdio", () => {
       "save_rules",
       firstRulesInput(
         sampleRules({
-          places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
+          places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
           writing: { coverLetters: "never", essayAnswers: "ask_each_time", maxLetterWords: 150 },
         }),
         "Frontend roles, remote anywhere.",
@@ -233,7 +234,7 @@ describe("shukatsu mcp over stdio", () => {
     await kind("finish_site", {
       roundId,
       siteId: "linkedin",
-      outcome: { kind: "searched", reachedBackTo: { kind: "whole_window" } },
+      outcome: searchedWhole(round as never, "linkedin"),
       help: [],
     });
     const finished = await kind("finish_round", { roundId });

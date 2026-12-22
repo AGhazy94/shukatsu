@@ -30,7 +30,7 @@ const onboard = async (over: Partial<Rules>) =>
             employmentTypes: ["full_time"],
             yearsAsk: { kind: "apply_anyway" },
           },
-          places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
+          places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
           ...over,
         }),
       ),

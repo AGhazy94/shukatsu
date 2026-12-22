@@ -1,4 +1,6 @@
-import type { HttpUrl, SiteGuideContent, SiteId } from "@shukatsu/shared/domain";
+import type { CountryCode, HttpUrl, SiteGuideContent, SiteId } from "@shukatsu/shared/domain";
+import { firstRulesInput } from "@shukatsu/shared/testing/rules";
+import { searchedWhole } from "@shukatsu/shared/testing/searches";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BUILTIN_SITES } from "@/modules/sites/builtin-guides";
 import {
@@ -11,6 +13,7 @@ import {
   later,
   ok,
   openHarness,
+  rules,
   T0,
 } from "../../test/round-fixtures";
 
@@ -25,13 +28,10 @@ const linkedin = "linkedin" as SiteId;
 const wuzzuf = "wuzzuf" as SiteId;
 const start = (siteIds: SiteId[], lookBack: { siteId: SiteId; days: number }[] = []) =>
   h.ai.start_round({ sites: { kind: "only", siteIds }, lookBack });
-const searched = (roundId: never, siteId: SiteId) =>
-  h.ai.finish_site({
-    roundId,
-    siteId,
-    outcome: { kind: "searched", reachedBackTo: { kind: "whole_window" } },
-    help: [],
-  });
+const searched = async (roundId: never, siteId: SiteId) => {
+  const round = ok(await start([siteId], [{ siteId, days: 7 }]));
+  return h.ai.finish_site({ roundId, siteId, outcome: searchedWhole(round, siteId), help: [] });
+};
 const searchedThrough = (siteId: SiteId) =>
   h.db.read((r) => r.get("SELECT searched_through FROM sites WHERE id = ?", siteId)?.searched_through ?? null);
 
@@ -279,7 +279,7 @@ describe("search windows", () => {
       await h.ai.finish_site({
         roundId,
         siteId: linkedin,
-        outcome: { kind: "searched", reachedBackTo: { kind: "only_to", at: later(T0, HOUR) } },
+        outcome: { ...searchedWhole(round, linkedin), reachedBackTo: { kind: "only_to", at: later(T0, HOUR) } },
         help: [],
       }),
     );
@@ -288,7 +288,7 @@ describe("search windows", () => {
       await h.ai.finish_site({
         roundId,
         siteId: linkedin,
-        outcome: { kind: "searched", reachedBackTo: { kind: "only_to", at: later(T0, -7 * DAY) } },
+        outcome: { ...searchedWhole(round, linkedin), reachedBackTo: { kind: "only_to", at: later(T0, -7 * DAY) } },
         help: ["sign_in"],
       }),
     );
@@ -393,4 +393,80 @@ it("never lets a tool approve a guide: approval is a web route", () => {
   const writes = Object.keys(h.ai).filter((name) => /approve/.test(name));
   expect(writes).toEqual([]);
   expect(typeof h.services.web.approveSiteGuide).toBe("function");
+});
+
+describe("a search counts only when every title was searched in every place", () => {
+  const places = {
+    remote: { kind: "anywhere" as const },
+    inPerson: [{ country: "BR" as CountryCode, modes: ["hybrid" as const], cities: [] }],
+    residencyLocked: "ask" as const,
+    remoteSearchIn: ["Europe"],
+  };
+  const open = async () => {
+    ok(await h.ai.save_rules(firstRulesInput({ ...rules, places }, "Brazil and remote in Europe.")));
+    return ok(
+      await start(
+        [linkedin, wuzzuf],
+        [
+          { siteId: linkedin, days: 7 },
+          { siteId: wuzzuf, days: 7 },
+        ],
+      ),
+    );
+  };
+
+  it("lists, per site, the words and the user's own places", async () => {
+    const { sites } = await open();
+    const of = (id: SiteId) => sites.find((s) => s.siteId === id)?.toSearch;
+    expect(of(linkedin)).toEqual({
+      words: ["Frontend Engineer"],
+      places: [
+        { name: "Brazil", value: null },
+        { name: "Europe", value: "100506914" },
+      ],
+      notCovered: [],
+    });
+    expect(of(wuzzuf)).toEqual({
+      words: ["Frontend Engineer", "Frontend Developer"],
+      places: [{ name: "Whole site", value: null }],
+      notCovered: [],
+    });
+  });
+
+  it("refuses searched while one is missing, names it, and moves nothing", async () => {
+    const round = await open();
+    const outcome = searchedWhole(round, linkedin);
+    const partial = { ...outcome, searches: outcome.searches.slice(0, 1) };
+    const finish = (o: typeof outcome) =>
+      h.ai.finish_site({ roundId: round.roundId, siteId: linkedin, outcome: o, help: [] });
+    expect(err(await finish(partial))).toMatchObject({
+      code: "searches_missing",
+      missing: [{ place: "Europe", words: ["Frontend Engineer"] }],
+    });
+    expect(searchedThrough(linkedin)).toBeNull();
+    expect(ok(await finish(outcome))).toMatchObject({ state: { state: "finished" } });
+    expect(searchedThrough(linkedin)).toBe(round.startedAt);
+  });
+
+  it("still lets a search that had to stop end without the list", async () => {
+    const { roundId } = await open();
+    const outcome = { kind: "stopped", reason: "rate_limited", note: "Read Brazil only." } as const;
+    expect(ok(await h.ai.finish_site({ roundId, siteId: linkedin, outcome, help: [] }))).toMatchObject({
+      state: { state: "stopped" },
+      searchedThrough: { kind: "never" },
+    });
+  });
+
+  it("reads a guide stored before coverage existed as one place, every wording", async () => {
+    ok(await h.ai.save_rules(firstRulesInput({ ...rules, places }, "Brazil.")));
+    h.db.write((w) =>
+      w.run(
+        "INSERT INTO site_guides SELECT site_id, version + 1, 'user', 'approved', reviewed_at, broken_note, json_remove(content, '$.coverage'), created_at FROM site_guides WHERE site_id = 'linkedin' ORDER BY version DESC LIMIT 1",
+      ),
+    );
+    const round = ok(await start([linkedin], [{ siteId: linkedin, days: 7 }]));
+    expect(round.sites.find((s) => s.siteId === linkedin)?.toSearch.places).toEqual([
+      { name: "Whole site", value: null },
+    ]);
+  });
 });

@@ -41,6 +41,9 @@ const filter = (label: string, days: number, parameter: string, value: string) =
 const examples = (id: string, urls: string[]) =>
   urls.map((url) => ({ url: url as HttpUrl, siteJobId: id as SiteJobId }));
 
+/** The site's own id, code or path word for each place it is known by. */
+const places = (known: Record<string, string>) => Object.entries(known).map(([name, value]) => ({ name, value }));
+
 const source = (url: string, title: string) => ({ url: url as HttpUrl, title, readOn: VERIFIED });
 
 const steps = (...kinds: HelpKind[]) => kinds;
@@ -57,13 +60,13 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
         booleanOr: "unreliable",
         quotedPhrases: "unreliable",
         notes:
-          "The search box is a typeahead that rewrites the words into prose. OR between keywords works only sometimes: also run one search per keyword. Quoted phrases were not checked.",
+          "The search works by meaning: one title finds its other wordings (checked 2026-12-22 in two countries). Run one search per title; a combined OR query missed an exact title.",
       },
       parameters: [
         param("keywords", "Search words.", "keywords=frontend%20engineer"),
         param(
           "geoId",
-          "Country or region id. One id per country; EMEA has one; there is no worldwide id.",
+          "Country or region id; `toSearch` gives the known ones. For another place, pick it in the location box once and read the id from the address. Without it the search uses the account's own place. The Worldwide id 92000000 is unreliable: it has returned one country's jobs, EMEA's, or none.",
           "geoId=<country id>",
         ),
         param(
@@ -73,7 +76,12 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
           "ignored_by_site",
         ),
         param("f_TPR", "Posted within r<seconds>.", "f_TPR=r604800"),
-        param("sortBy", "DD newest first, R most relevant.", "sortBy=DD"),
+        param(
+          "sortBy",
+          "DD newest first, R most relevant. The new layout keeps relevance order.",
+          "sortBy=DD",
+          "ignored_by_site",
+        ),
         param(
           "currentJobId",
           "The selected card's job id; the only place the result list shows it.",
@@ -97,7 +105,30 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       ],
       postedDateShownOn: "result_card",
       pagination:
-        "25 cards per page in a lazy-rendered column; pages are buttons with no links (Page N). Cards hold no link: read the id from componentkey job-card-component-ref-<id>, or from currentJobId after a click. Collect ids first, then open each as /jobs/view/<id>/; never use Back.",
+        "25 cards per page in a lazy-rendered column; start=25 in the address opens page 2, and the count above the list says how many there are. Cards are not in date order, so only the date filter bounds the window: read every page. Cards hold no link: read the id from componentkey job-card-component-ref-<id>, or from currentJobId after a click. Collect ids first, then open each as /jobs/view/<id>/; never use Back.",
+      coverage: {
+        kind: "by_place",
+        wordings: "covered_by_title",
+        known: places({
+          Egypt: "106155005",
+          "Saudi Arabia": "100459316",
+          "United Arab Emirates": "104305776",
+          Qatar: "104170880",
+          Kuwait: "103239229",
+          Bahrain: "100425729",
+          Oman: "103619019",
+          "United States": "103644278",
+          "United Kingdom": "101165590",
+          Canada: "101174742",
+          Australia: "101452733",
+          Germany: "101282230",
+          Netherlands: "102890719",
+          Singapore: "102454443",
+          EMEA: "91000007",
+          Europe: "100506914",
+        }),
+        elsewhere: "look_up",
+      },
       jobId: {
         hosts: ["linkedin.com"],
         extractors: [
@@ -156,6 +187,12 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       postedDateShownOn: "result_card",
       pagination:
         "Result pages by start=<offset> in steps of 10; cards are .job_seen_beacon with the job key in data-jk.",
+      coverage: {
+        kind: "by_place",
+        wordings: "search_each",
+        known: places({ Egypt: "eg", "Saudi Arabia": "sa", "United Arab Emirates": "ae", "United States": "www" }),
+        elsewhere: "countries_only",
+      },
       jobId: {
         hosts: ["indeed.com"],
         extractors: [
@@ -205,6 +242,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       postedDateShownOn: "job_page",
       pagination:
         "Server-rendered pages of about 15 cards, by start=<page from 0>. Title links are h2 > a[href^='/jobs/p/']. Cards say 'N hours/days ago'; the job page's ld+json datePosted is exact, and the 24-hour filter can hide very fresh posts.",
+      coverage: { kind: "one_place", wordings: "search_each" },
       jobId: {
         hosts: ["wuzzuf.net"],
         extractors: [{ kind: "path_pattern", pattern: "/jobs/p/([a-z0-9]+)(?:-|/|$)" }],
@@ -258,6 +296,12 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       postedDateShownOn: "result_card",
       pagination:
         "30 cards per page, client-rendered (a plain fetch sees none). Pages are JS click spans with no links; later pages are also /<slug>-jobs-<n>. The job id after jid- starts with the post date as DDMMYY.",
+      coverage: {
+        kind: "by_place",
+        wordings: "search_each",
+        known: places({ Egypt: "3", Qatar: "13", "Saudi Arabia": "14", "United Arab Emirates": "17" }),
+        elsewhere: "not_covered",
+      },
       jobId: {
         hosts: ["naukrigulf.com"],
         extractors: [{ kind: "path_pattern", pattern: "-jid-(\\d+)" }],
@@ -306,6 +350,21 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       postedDateShownOn: "nowhere",
       pagination:
         "Cards are .search-job-card with the title link .search-job-title-link; wait about 2 seconds after loading. Older ids still appear inside a period: a job id above the last round's highest is new.",
+      coverage: {
+        kind: "by_place",
+        wordings: "search_each",
+        known: places({
+          Egypt: "213",
+          "Saudi Arabia": "54",
+          Qatar: "183",
+          Kuwait: "48",
+          Bahrain: "26",
+          Oman: "165",
+          "United Arab Emirates": "25",
+          "Remote, anywhere": "-1",
+        }),
+        elsewhere: "not_covered",
+      },
       jobId: {
         hosts: ["tanqeeb.com"],
         extractors: [{ kind: "path_pattern", pattern: "/jobs/(?:view/)?[^/]*?(\\d{5,})" }],
@@ -355,6 +414,21 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       postedDateShownOn: "result_card",
       pagination:
         "30 cards per page, plain links by page=N. Cards are li[data-job-id]; the card's date span carries data-automation-jobactivedate as unix seconds. Job ids grow over time.",
+      coverage: {
+        kind: "by_place",
+        wordings: "search_each",
+        known: places({
+          Egypt: "egypt",
+          "United Arab Emirates": "uae",
+          "Saudi Arabia": "saudi-arabia",
+          Qatar: "qatar",
+          Kuwait: "kuwait",
+          Bahrain: "bahrain",
+          Oman: "oman",
+          "Remote, anywhere": "international",
+        }),
+        elsewhere: "not_covered",
+      },
       jobId: {
         hosts: ["bayt.com"],
         extractors: [

@@ -9,16 +9,18 @@ import {
   RULES_SECTIONS,
   type SiteId,
   type SiteNotSearchable,
+  type SiteSearches,
   type UtcDateTime,
 } from "@shukatsu/shared/domain";
 import { keysForUrls, normaliseUrl } from "@shukatsu/shared/rules/identity";
+import { missingSearches, searchesFor } from "@shukatsu/shared/rules/searches";
 import { chooseSearchFilter, planSearchWindow, windowCoverage } from "@shukatsu/shared/rules/windows";
 import type { ToolError, ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
 import type { Database, Reader, Writer } from "@/lib/db/database";
 import { refuseFailingTexts } from "@/lib/text-rules";
 import { claimsSince, roundApplications, unconfirmed } from "@/modules/applications/applications.service";
 import { roundLeftovers, saveRoundLeftover } from "@/modules/leads/leads.service";
-import { readRules } from "@/modules/profile/profile.service";
+import { readProfile, readRules } from "@/modules/profile/profile.service";
 import {
   addRoundSite,
   closeRound,
@@ -34,6 +36,7 @@ import {
 import { recordScreening, roundScreenings } from "@/modules/screenings/screenings.service";
 import {
   findSite,
+  guideVersion,
   jobIdRules,
   latestGuide,
   listSites,
@@ -52,10 +55,20 @@ const notOnboarded = (): { error: Extract<ToolError<"start_round">, { code: "not
   },
 });
 
+/** What the rules in force now want searched on this site, as the guide the round started with describes it. */
+function toSearch(r: Reader, site: Pick<StoredRoundSite, "siteId" | "guideVersion">): SiteSearches {
+  const rules = readRules(r);
+  const guide = guideVersion(r, site.siteId, site.guideVersion);
+  if (rules.state !== "set" || !guide) return { words: [], places: [], notCovered: [] };
+  const { country } = readProfile(r).facts.identity;
+  return searchesFor(rules.rules, guide.content.coverage, country.state === "answered" ? country.value : null);
+}
+
 function toRoundSite(r: Reader, site: StoredRoundSite, now: UtcDateTime): RoundSite {
   const stored = findSite(r, site.siteId);
   return {
     ...site,
+    toSearch: toSearch(r, site),
     pacing: stored?.pacing ?? { secondsBetweenPages: 0, dailyApplyCap: 1 },
     claimsLast24h: claimsSince(r, site.siteId, dayBefore(now)).count,
   };
@@ -191,6 +204,16 @@ export function finishSite(db: Database, input: ToolInput<"finish_site">): ToolO
         const coverage = windowCoverage(site.window, reached.at);
         uncovered = coverage.kind === "partial" ? coverage.uncovered : null;
       }
+      const missing = missingSearches(toSearch(w, site), outcome.searches);
+      if (missing.length)
+        return {
+          error: {
+            code: "searches_missing",
+            message:
+              "These searches have not run to their last result page. Run them and call again, or end the site as stopped.",
+            missing,
+          },
+        };
       endRoundSite(w, input.roundId, input.siteId, { kind: "finished", uncovered }, input.help, now);
       moveSearchedThrough(w, input.siteId, site.window.to);
     }

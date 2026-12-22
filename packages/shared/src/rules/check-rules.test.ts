@@ -28,6 +28,7 @@ const rules = (over: Partial<Rules> = {}): Rules =>
       remote: { kind: "open_to", countries: [EG] },
       inPerson: [{ country: EG, modes: ["hybrid", "onsite"], cities: [] }],
       residencyLocked: "block",
+      remoteSearchIn: [],
     },
     pay: {
       floors: [
