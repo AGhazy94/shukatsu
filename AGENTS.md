@@ -9,9 +9,10 @@ This file is the one instruction file for every coding agent. `CLAUDE.md` only i
 1. This file.
 2. [ARCHITECTURE.md](ARCHITECTURE.md): the processes, the data folder, the database rules, the two doors, the submit gate, modules and flows, and packaging.
 3. [CONTRIBUTING.md](CONTRIBUTING.md): setup, the checks, commit and PR style.
-4. `packages/shared/src/tools.ts` and `packages/shared/src/domain.ts` before you change a tool or a stored shape.
-5. [apps/web/design-system/MASTER.md](apps/web/design-system/MASTER.md) before you change a screen.
-6. [test/fake-board/README.md](test/fake-board/README.md) before you change anything a round touches.
+4. [docs/decisions.md](docs/decisions.md) before you replace a design choice, and [docs/threat-model.md](docs/threat-model.md) before you change the web server, the gate, a tool that writes rules, or how page text is handled.
+5. `packages/shared/src/tools.ts` and `packages/shared/src/domain.ts` before you change a tool or a stored shape.
+6. [apps/web/design-system/MASTER.md](apps/web/design-system/MASTER.md) before you change a screen.
+7. [test/fake-board/README.md](test/fake-board/README.md) before you change anything a round touches.
 
 ## Run
 

@@ -1,6 +1,6 @@
 # Contributing to Shukatsu
 
-This guide sets up a checkout, runs the checks, and explains what a change needs before it can merge. Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit. Coding agents follow [AGENTS.md](AGENTS.md), which holds the same rules in more detail.
+This guide sets up a checkout, runs the checks, and explains what a change needs before it can merge. Read [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit, [docs/decisions.md](docs/decisions.md) for why, and [docs/known-gaps.md](docs/known-gaps.md) for where help is useful. Coding agents follow [AGENTS.md](AGENTS.md), which holds the same rules in more detail.
 
 ## Set up
 
@@ -83,7 +83,7 @@ The npm package ships as one bundle with no dependencies, so every new dependenc
 ## Commits and pull requests
 
 - Write commit subjects as `type(scope): subject`, for example `fix(claim): block a repost under a new job id`. Types are `feat`, `fix`, `docs`, `test`, `refactor`, `chore` and `build`.
-- The commit body says why the change is needed and what it changes. Record a design decision and its reason there, not in a separate log.
+- The commit body says why the change is needed and what it changes. Record the reason for a change there. Add an entry to [docs/decisions.md](docs/decisions.md) only for a choice someone else would otherwise propose again.
 - Keep one change per pull request. Fill in the pull request template, including how you verified the change.
 - Comments in code are one short line that says why. `pnpm check` fails on section banners and on new multi-line comments.
 - Never commit a real person's data. Tests and fixtures use invented people and companies.

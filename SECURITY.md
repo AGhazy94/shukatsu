@@ -6,6 +6,8 @@ Report a vulnerability privately through GitHub: open the repository's **Securit
 
 Only the latest release gets security fixes.
 
+For the reasoning behind each protection, and what was measured, read the [threat model](docs/threat-model.md).
+
 ## What Shukatsu stores
 
 Everything lives in one data folder on your computer, `~/Shukatsu` or the path in `SHUKATSU_HOME`:

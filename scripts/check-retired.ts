@@ -83,7 +83,7 @@ const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
 ];
 
 // Records of what changed and why, where the old behaviour is named on purpose.
-const HISTORY = new Set(["scripts/check-retired.ts"]);
+const HISTORY = new Set(["scripts/check-retired.ts", "docs/decisions.md"]);
 const TEXT = /\.(ts|tsx|js|mjs|cjs|md|html|css|json)$/;
 const SKIP = [/^test\/fake-board\/runs\//, /(^|\/)node_modules\//, /^pnpm-lock\.yaml$/];
 
