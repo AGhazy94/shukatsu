@@ -28,7 +28,7 @@ describe("canMoveStage", () => {
 
 describe("profileGaps", () => {
   it("lists unanswered facts and unconfirmed sections in interview order, and every rules section when none are set", () => {
-    const gaps = profileGaps(emptyProfileFacts(), { state: "not_set" });
+    const gaps = profileGaps(emptyProfileFacts(), { state: "not_set" }, false);
     expect(gaps[0]).toEqual({ section: "identity", field: "fullName" });
     expect(gaps).toContainEqual({ section: "identity", field: "review" });
     expect(gaps.filter((g) => g.field === "review").map((g) => g.section)).toEqual([
@@ -47,6 +47,7 @@ describe("profileGaps", () => {
       "languages",
       "writing",
       "applyMode",
+      "sites",
     ]);
   });
 
@@ -54,11 +55,11 @@ describe("profileGaps", () => {
     const facts = emptyProfileFacts();
     facts.identity.dateOfBirth = { state: "declined" };
     facts.reviewed.identity = { state: "confirmed", at: "2026-12-20T00:00:00.000Z" as UtcDateTime };
-    const gaps = profileGaps(facts, { state: "set", rules: sampleRules() });
+    const gaps = profileGaps(facts, { state: "set", rules: sampleRules() }, true);
     expect(gaps).not.toContainEqual({ section: "identity", field: "dateOfBirth" });
     expect(gaps).not.toContainEqual({ section: "identity", field: "review" });
     expect(gaps).toContainEqual({ section: "identity", field: "fullName" });
     expect(gaps).toContainEqual({ section: "pay", field: "currentSalary" });
-    expect(gaps.some((g) => g.section === "targets")).toBe(false);
+    expect(gaps.some((g) => g.section === "targets" || g.section === "sites")).toBe(false);
   });
 });

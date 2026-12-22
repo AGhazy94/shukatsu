@@ -56,6 +56,7 @@ import {
   latestGuide,
   listSites,
   saveSiteGuide,
+  saveSites,
   setSiteEnabled,
 } from "@/modules/sites/sites.service";
 
@@ -80,6 +81,7 @@ export const SERVED_TOOLS = [
   "save_posting",
   "get_application",
   "get_site_guide",
+  "save_sites",
   "save_site_guide",
   "start_round",
   "finish_site",
@@ -214,7 +216,7 @@ export function createServices({
 
     get_profile: (input) => guarded(() => getProfile(db, folder, input)),
 
-    save_profile: (input) => guarded(() => saveProfile(db, input)),
+    save_profile: (input) => guarded(() => saveProfile(db, actor, input)),
 
     save_rules: (input) => guarded(() => saveRules(db, actor, input)),
 
@@ -385,6 +387,8 @@ export function createServices({
       }),
 
     get_site_guide: (input) => guarded(() => db.read((r) => ({ result: getSiteGuide(r, input) }))),
+
+    save_sites: (input) => guarded(() => db.write((w) => saveSites(w, input))),
 
     save_site_guide: (input) => guarded(() => db.write((w) => saveSiteGuide(w, input, db.now()))),
 

@@ -13,7 +13,7 @@ import { type CvRead, useConfirmSection, useOnboardingProfile } from "../api/cv"
 
 const TEXT_SECTIONS = ["experience", "projects", "education", "achievements", "other"] as const;
 
-const GAP_LABELS: Record<ProfileSection | RulesSection, string> = {
+const GAP_LABELS: Record<ProfileSection | RulesSection | "sites", string> = {
   identity: "Your contact details",
   workHistory: "Each job, project and degree, with its dates",
   skills: "Years of experience per skill",
@@ -29,6 +29,7 @@ const GAP_LABELS: Record<ProfileSection | RulesSection, string> = {
   languages: "Languages you can work in",
   writing: "Whether your AI may write cover letters",
   applyMode: "Whether your AI submits when every rule matches, or asks first",
+  sites: "The job sites to search",
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

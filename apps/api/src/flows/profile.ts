@@ -1,12 +1,13 @@
-import type { ProfileFacts, ProfileSection } from "@shukatsu/shared/domain";
+import type { Actor, ProfileFacts, ProfileSection } from "@shukatsu/shared/domain";
 import { PROFILE_SECTIONS } from "@shukatsu/shared/domain";
-import { profileGaps } from "@shukatsu/shared/rules/profile";
+import { newlyDeclined, profileGaps } from "@shukatsu/shared/rules/profile";
 import type { ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
 import type { DataFolder } from "@/lib/data-folder";
 import type { Database } from "@/lib/db/database";
 import { listAnswers } from "@/modules/answers/answers.service";
 import { factIdsInApprovedCvs, listCvVariants, listResumeFiles } from "@/modules/cv/cv.service";
 import { readProfile, readRules, writeProfile } from "@/modules/profile/profile.service";
+import { latestGuide, listSites } from "@/modules/sites/sites.service";
 import { dropDeadAnswers } from "./answer-facts";
 
 /** Every fact id in the work history, in order, duplicates included. */
@@ -35,15 +36,30 @@ export function getProfile(
       if (part === "cvVariants") return { part, cvVariants: listCvVariants(r, folder.cvs) };
       if (part === "answers") return { part, answers: listAnswers(r) };
       if (part === "gaps")
-        return { part, gaps: profileGaps(facts, rules.state === "set" ? rules : { state: "not_set" }) };
+        return {
+          part,
+          gaps: profileGaps(
+            facts,
+            rules.state === "set" ? rules : { state: "not_set" },
+            listSites(r).some((s) => s.enabled),
+          ),
+        };
+      if (part === "sites")
+        return {
+          part,
+          sites: listSites(r).map(({ id, name, homeUrl, origin, enabled }) => {
+            const guide = latestGuide(r, id)?.review.state ?? "none";
+            return { id, name, homeUrl, origin, enabled, guide };
+          }),
+        };
       return { part, value: facts[part], review: facts.reviewed[part] };
     });
     return { result: { kind: "profile", revision, parts: out as never } };
   });
 }
 
-/** Writes the sections sent; refuses a stale base, duplicate fact ids, and removing a fact an approved CV prints. */
-export function saveProfile(db: Database, input: ToolInput<"save_profile">): ToolOutcome<"save_profile"> {
+/** Writes the sections sent; refuses a stale base, an AI's unquoted refusal, duplicate fact ids, and removing a fact an approved CV prints. */
+export function saveProfile(db: Database, actor: Actor, input: ToolInput<"save_profile">): ToolOutcome<"save_profile"> {
   return db.write((w) => {
     const current = readProfile(w);
     if (current.revision !== input.baseRevision)
@@ -56,6 +72,17 @@ export function saveProfile(db: Database, input: ToolInput<"save_profile">): Too
       };
     const facts: ProfileFacts = structuredClone(current.facts);
     for (const write of input.sections) Object.assign(facts, { [write.section]: write.value });
+    const quoted = new Set(input.declined?.map((d) => d.field));
+    const unquoted = actor === "ai" ? newlyDeclined(current.facts, facts).filter((field) => !quoted.has(field)) : [];
+    if (unquoted.length)
+      return {
+        error: {
+          code: "decline_not_quoted",
+          message:
+            "Nothing was saved. Mark a fact as declined only when the user refused that one, with their words in `declined`. If they did not mention it, ask, or leave it unanswered.",
+          fields: unquoted as [string, ...string[]],
+        },
+      };
     for (const section of input.confirm) facts.reviewed[section] = { state: "confirmed", at: db.now() };
     const ids = factIds(facts);
     const duplicates = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];

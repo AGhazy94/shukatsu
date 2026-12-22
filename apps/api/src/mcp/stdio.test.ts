@@ -225,6 +225,7 @@ describe("shukatsu mcp over stdio", () => {
       },
     });
     expect(added).toMatchObject({ siteId: "jobs-example-org", review: "needs_review" });
+    results.save_sites = (await kind("save_sites", { siteIds: ["linkedin"] })).kind as string;
     const round = await kind("start_round", {
       sites: { kind: "only", siteIds: ["linkedin"] },
       lookBack: [{ siteId: "linkedin", days: 2 }],
@@ -321,6 +322,7 @@ describe("shukatsu mcp over stdio", () => {
       watch_company: "watching",
       open_app: "opened",
       get_site_guide: "guide",
+      save_sites: "saved",
       save_site_guide: "saved",
       start_round: "round",
       claim_application: "claimed",

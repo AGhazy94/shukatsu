@@ -34,7 +34,7 @@ const PROBLEMS: Record<FileProblem, string> = {
   not_a_pdf: "This file is not a PDF. Save the CV as a PDF and try again.",
   too_large: "This file is over 20 MB, which is too big for a CV.",
   not_named_by_user:
-    "Shukatsu reads a CV only when the user names the file. Ask them which file it is, then call again with their words, the file's name included, in userSaid.",
+    "Shukatsu reads a CV only when the user names the file. Ask them which file it is, then call again with their words, the file's name included, in userSaid. If they named a folder, list its PDFs and have them pick.",
 };
 
 const fileProblem = (path: string, problem: keyof typeof PROBLEMS): { error: ToolError<"read_cv"> } => ({

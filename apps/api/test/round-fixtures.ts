@@ -7,6 +7,8 @@ import { firstRulesInput, sampleRules } from "@shukatsu/shared/testing/rules";
 import type { ToolInput } from "@shukatsu/shared/tools";
 import { type DataFolder, openDataFolder } from "@/lib/data-folder";
 import { type Database, migrations, openDatabase } from "@/lib/db/database";
+import { BUILTIN_SITES } from "@/modules/sites/builtin-guides";
+import { setSiteEnabled } from "@/modules/sites/sites.service";
 import { createServices, type Services } from "@/services";
 
 export const T0 = "2026-12-20T10:00:00.000Z" as UtcDateTime;
@@ -57,7 +59,8 @@ export type Harness = {
   close(): void;
 };
 
-export function openHarness(prefix: string, root = mkdtempSync(join(tmpdir(), `shukatsu-${prefix}-`))): Harness {
+/** A data folder as a new user finds it: no rules and no site chosen. */
+export function openNewUser(prefix: string, root = mkdtempSync(join(tmpdir(), `shukatsu-${prefix}-`))): Harness {
   const clock = { now: T0 };
   const folder = openDataFolder(root);
   const db = openDatabase(folder.databaseFile, { now: () => clock.now, migrations });
@@ -77,6 +80,15 @@ export function openHarness(prefix: string, root = mkdtempSync(join(tmpdir(), `s
       rmSync(root, { recursive: true, force: true });
     },
   };
+}
+
+/** The same folder once the user has chosen every built-in site. */
+export function openHarness(prefix: string, root?: string): Harness {
+  const h = openNewUser(prefix, root);
+  h.db.write((w) => {
+    for (const { id } of BUILTIN_SITES) setSiteEnabled(w, id, true);
+  });
+  return h;
 }
 
 export function ok<T extends { result: unknown } | { error: unknown }>(outcome: T) {

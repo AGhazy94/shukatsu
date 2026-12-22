@@ -77,6 +77,16 @@ export function setSiteEnabled(w: Writer, siteId: SiteId, enabled: boolean): boo
   return w.run("UPDATE sites SET enabled = ? WHERE id = ?", enabled ? 1 : 0, siteId).changes > 0;
 }
 
+/** Turns on exactly these sites and every other one off; an unknown id changes nothing. */
+export function saveSites(w: Writer, { siteIds }: ToolInput<"save_sites">): ToolOutcome<"save_sites"> {
+  const chosen = new Set(siteIds);
+  const sites = listSites(w);
+  const unknown = siteIds.find((id) => !sites.some((site) => site.id === id));
+  if (unknown) return { error: { code: "not_found", message: "No site has this id.", what: "site", id: unknown } };
+  for (const { id } of sites) setSiteEnabled(w, id, chosen.has(id));
+  return { result: { kind: "saved", siteIds: [...chosen] } };
+}
+
 /** Each site's job-id rule from its latest guide version. */
 export function jobIdRules(r: Reader): { siteId: SiteId; rule: JobIdRule }[] {
   return r
@@ -190,12 +200,12 @@ export function moveSearchedThrough(w: Writer, siteId: SiteId, to: UtcDateTime):
   return (findSite(w, siteId) as Site).searchedThrough;
 }
 
-/** Adds the built-in sites a database lacks, a new approved version when a built-in guide changed in code, and the pace the code gives. */
+/** Adds the built-in sites a database lacks, off until the user picks them, a new approved version when a built-in guide changed in code, and the pace the code gives. */
 export function ensureBuiltinSites(w: Writer, now: UtcDateTime) {
   for (const site of BUILTIN_SITES) {
     w.run(
       `INSERT OR IGNORE INTO sites (id, name, home_url, origin, enabled, seconds_between_pages, daily_apply_cap, created_at)
-       VALUES (?, ?, ?, 'builtin', 1, ?, ?, ?)`,
+       VALUES (?, ?, ?, 'builtin', 0, ?, ?, ?)`,
       site.id,
       site.name,
       site.homeUrl,

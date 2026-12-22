@@ -9,7 +9,7 @@ import {
   type Stage,
 } from "../domain.js";
 
-type Gap = { section: ProfileSection | RulesSection; field: string };
+type Gap = { section: ProfileSection | RulesSection | "sites"; field: string };
 
 const isKnown = (value: unknown): value is Known<unknown> =>
   typeof value === "object" &&
@@ -17,25 +17,40 @@ const isKnown = (value: unknown): value is Known<unknown> =>
   "state" in value &&
   ["unanswered", "declined", "answered"].includes((value as { state: string }).state);
 
-/** The `known` facts held directly on a section, by field name. */
-function unansweredFields(section: unknown): string[] {
+/** The `known` facts held directly on a section that are in this state, by field name. */
+function fieldsIn(section: unknown, state: Known<unknown>["state"]): string[] {
   if (typeof section !== "object" || section === null || Array.isArray(section)) return [];
   return Object.entries(section)
-    .filter(([, value]) => isKnown(value) && value.state === "unanswered")
+    .filter(([, value]) => isKnown(value) && value.state === state)
     .map(([field]) => field);
 }
 
-/** Every `unanswered` fact and every section not yet confirmed, in interview order; `declined` facts are not gaps. */
-export function profileGaps(facts: ProfileFacts, rules: { state: "not_set" } | { state: "set"; rules: Rules }): Gap[] {
+/** The facts `after` marks declined that `before` did not, as `section.field`. */
+export function newlyDeclined(before: ProfileFacts, after: ProfileFacts): string[] {
+  return PROFILE_SECTIONS.flatMap((section) => {
+    const already = new Set(fieldsIn(before[section], "declined"));
+    return fieldsIn(after[section], "declined")
+      .filter((field) => !already.has(field))
+      .map((field) => `${section}.${field}`);
+  });
+}
+
+/** Every `unanswered` fact, every section not yet confirmed and an empty choice of sites, in interview order; `declined` facts are not gaps. */
+export function profileGaps(
+  facts: ProfileFacts,
+  rules: { state: "not_set" } | { state: "set"; rules: Rules },
+  sitesChosen: boolean,
+): Gap[] {
   const gaps: Gap[] = [];
   for (const section of PROFILE_SECTIONS) {
-    for (const field of unansweredFields(facts[section])) gaps.push({ section, field });
+    for (const field of fieldsIn(facts[section], "unanswered")) gaps.push({ section, field });
     if (facts.reviewed[section].state !== "confirmed") gaps.push({ section, field: "review" });
   }
   for (const section of RULES_SECTIONS) {
     if (rules.state === "not_set") gaps.push({ section, field: "review" });
-    else for (const field of unansweredFields(rules.rules[section])) gaps.push({ section, field });
+    else for (const field of fieldsIn(rules.rules[section], "unanswered")) gaps.push({ section, field });
   }
+  if (!sitesChosen) gaps.push({ section: "sites", field: "review" });
   return gaps;
 }
 

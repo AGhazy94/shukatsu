@@ -116,15 +116,23 @@ export function startRound(db: Database, input: ToolInput<"start_round">, client
     const rules = readRules(w);
     if (rules.state !== "set") return notOnboarded();
     const open = openRound(w);
-    const round = open ?? insertRound(w, now, client);
-    const present = new Set(roundSites(w, round.id).map((s) => s.siteId));
     const wanted =
       input.sites.kind === "all_enabled"
         ? listSites(w)
             .filter((s) => s.enabled)
             .map((s) => s.id)
         : [...new Set(input.sites.siteIds)];
+    if (!open && !wanted.length)
+      return {
+        error: {
+          code: "no_sites_chosen",
+          message:
+            "The user has not chosen any job site yet. Show them the sites in get_profile `sites`, ask which to search and whether another is missing, then save_sites and start again.",
+        },
+      };
     const lookBack = new Map(input.lookBack.map((l) => [l.siteId, l.days]));
+    const round = open ?? insertRound(w, now, client);
+    const present = new Set(roundSites(w, round.id).map((s) => s.siteId));
     const notSearchable: SiteNotSearchable[] = [];
     for (const siteId of wanted) {
       if (present.has(siteId)) continue;
