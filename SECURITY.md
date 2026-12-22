@@ -11,10 +11,10 @@ Only the latest release gets security fixes.
 Everything lives in one data folder on your computer, `~/Shukatsu` or the path in `SHUKATSU_HOME`:
 
 - `shukatsu.db`: your profile (contact details, pay, work rights), your rules and their history, saved answers, every application with its posting text and stage history, rounds and site guides.
-- `resumes/`, `cvs/` and `postings/`: your uploaded CVs, the CVs Shukatsu rendered, and any page PDF your AI hands over.
+- `resumes/`, `cvs/`, `letters/` and `postings/`: your uploaded CVs, the CVs and cover letters Shukatsu rendered, and any page PDF your AI hands over.
 - `run.json`: the port, launch key and process id of a running web server, while one runs.
 
-The folder is created with mode `0700` and its files with mode `0600`. Shukatsu sends none of this anywhere. Your AI client sends what your AI reads to your AI provider.
+The folder is created with mode `0700` and its files with mode `0600`. Shukatsu sends none of this anywhere. Your AI client sends what your AI reads to your AI provider. That includes your email when you say yes to the check for replies: your AI reads the mailbox, and Shukatsu stores only the stage, deadline and short note you agree to record.
 
 ## What Shukatsu protects against
 
