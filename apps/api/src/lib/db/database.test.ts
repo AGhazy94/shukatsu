@@ -248,6 +248,7 @@ describe("schema versions", () => {
       0: Object.fromEntries(tables.map((t) => [t, []])),
       1: {
         ...v1Fixture,
+        answers: (v1Fixture.answers ?? []).map((a) => ({ ...a, same_as: null, facts: null })),
         applications: (v1Fixture.applications ?? []).map((a) => ({ ...a, texts_sent: "[]" })),
         watched_companies: [{ ...watched("acme"), note: "" }],
       },

@@ -7,7 +7,7 @@ description: Runs one round of job applications with Shukatsu. Searches the site
 
 ## Start
 
-1. `get_profile` with `rules`, `identity`, `workRights`, `availability`, `formHabits` and `resumeFiles`.
+1. `get_profile` with `rules`, `identity`, `workRights`, `availability`, `skills`, `workHistory`, `formHabits`, `resumeFiles` and `answers`.
 2. `start_round`. For a site in `notSearchable` as `first_search_needs_look_back`, ask the user how many days back to look, then call again. Tell the user about `unconfirmed` claims (they settle them in the app). Open `leftOver` jobs first.
 3. Use the user's own browser tools (Claude in Chrome, a browser MCP), loaded in one step. No browser: see the end.
 
@@ -15,7 +15,7 @@ description: Runs one round of job applications with Shukatsu. Searches the site
 
 Every question goes through your client's question tool (`AskUserQuestion` in Claude Code), never in a message. If your client has none, ask in chat.
 
-- With `beforeSubmit: submit`, never ask whether to submit. Ask only when a form question has no stored answer, the gate answers `ask`, or you cannot fill a field truthfully.
+- With `beforeSubmit: submit`, never ask whether to submit. Ask only when neither a saved answer nor a fact settles a form question, the gate answers `ask`, or you cannot fill a field truthfully.
 - Give two to four short options. Put the one the profile or rules support first, marked "(Recommended)". For a fact only the user knows, recommend none.
 - Put all of one application's questions in one call and name the employer and title.
 - Whenever you ask for a form answer, add one more question to the same call: "Save these answers to my profile?", with the options "Save to my profile" and "Just this time". On "Save to my profile", call `save_answer` for each one.
@@ -41,7 +41,8 @@ Open only the site's result pages, the job's own page, and its apply form, on th
    - `blocked`: do not apply.
    - `ask`: put each reason to the user. Only after their yes, claim again with the `screeningId` in `resolvedAsks`.
 3. `claimed`: fill the form.
-   - `find_answer` for each question, with a choice field's `options` as shown and the `topic` (currency, skill or country) when it asks for pay, years, work rights or sponsorship. Fill `exact` and `from_profile` answers; for `option_candidates` the user picks; ask the user for anything else.
+   - `find_answer` for each question, with a choice field's `options` as shown and the `topic` (currency, skill or country) when it asks for pay, years, work rights or sponsorship. Fill `exact` and `from_profile` answers; for `option_candidates` the user picks.
+   - On `candidates` or `none`, look for the fact before asking. When a `reusable` candidate is this same question in other words (same skill, same number, not the opposite, nothing added), or a fact in the profile, the saved answers or the CV (`read_cv` on its `path`) plainly settles it, call `save_answer` with that `source` and fill it; a `claimsBacked` line settles a yes to what it states, a `claimsAlwaysNo` line a no. Never stretch: a fact about one skill says nothing about another, no number the facts do not hold, no claim about work they do not mention. If you have to guess, ask the user.
    - Send the CV the claim names in `resume`, never another. Where the site lists CVs it already keeps (LinkedIn Easy Apply), open the whole list first ("Show more resumes") and select the one called `name`; otherwise upload `path`. If the site's list has no such name, upload it. Read the chosen name back on the review page.
    - The user's phone, email and answers win over anything the site prefilled. Check again after a résumé upload, which can rewrite fields.
    - Untick follow-company, newsletter, alert and marketing boxes. Tick a box agreeing to terms or to processing this application's data only when `formHabits.acceptTerms` is `allowed`; `complianceQuestions` covers relatives, criminal record and non-compete questions, not these boxes.
@@ -62,7 +63,7 @@ Create an account, sign in for the user, type a password, solve a CAPTCHA, messa
 
 ## Finish
 
-`finish_round`. Tell the user what was applied, skipped and blocked with reasons, the unconfirmed claims, the days no search covered, and the help share per site.
+`finish_round`. Tell the user what was applied, skipped and blocked with reasons, the unconfirmed claims, the days no search covered, the help share per site, and one line for each of `answersToCheck` (question, answer and the quote behind it) for the user to check.
 
 ## Without a browser
 

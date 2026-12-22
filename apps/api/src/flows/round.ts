@@ -18,6 +18,7 @@ import { chooseSearchFilter, planSearchWindow, windowCoverage } from "@shukatsu/
 import type { ToolError, ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
 import type { Database, Reader, Writer } from "@/lib/db/database";
 import { refuseFailingTexts } from "@/lib/text-rules";
+import { answersByAi } from "@/modules/answers/answers.service";
 import { claimsSince, roundApplications, unconfirmed } from "@/modules/applications/applications.service";
 import { roundLeftovers, saveRoundLeftover } from "@/modules/leads/leads.service";
 import { readProfile, readRules } from "@/modules/profile/profile.service";
@@ -362,7 +363,8 @@ export function finishRound(db: Database, input: ToolInput<"finish_round">): Too
     if (!round)
       return { error: { code: "not_found", message: "No round has this id.", what: "round", id: input.roundId } };
     if (round.open) closeRound(w, round.id, now);
-    return { result: { kind: "finished", report: report(w, round.id) } };
+    const answersToCheck = answersByAi(w, round.startedAt, round.finishedAt ?? now);
+    return { result: { kind: "finished", report: report(w, round.id), answersToCheck } };
   });
 }
 

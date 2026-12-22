@@ -4,8 +4,10 @@ import { profileGaps } from "@shukatsu/shared/rules/profile";
 import type { ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
 import type { DataFolder } from "@/lib/data-folder";
 import type { Database } from "@/lib/db/database";
+import { listAnswers } from "@/modules/answers/answers.service";
 import { factIdsInApprovedCvs, listCvVariants, listResumeFiles } from "@/modules/cv/cv.service";
 import { readProfile, readRules, writeProfile } from "@/modules/profile/profile.service";
+import { dropDeadAnswers } from "./answer-facts";
 
 /** Every fact id in the work history, in order, duplicates included. */
 function factIds(facts: ProfileFacts): string[] {
@@ -31,6 +33,7 @@ export function getProfile(
       if (part === "rules") return { part, rules };
       if (part === "resumeFiles") return { part, resumeFiles: listResumeFiles(r, folder.resumes) };
       if (part === "cvVariants") return { part, cvVariants: listCvVariants(r, folder.cvs) };
+      if (part === "answers") return { part, answers: listAnswers(r) };
       if (part === "gaps")
         return { part, gaps: profileGaps(facts, rules.state === "set" ? rules : { state: "not_set" }) };
       return { part, value: facts[part], review: facts.reviewed[part] };
@@ -77,6 +80,7 @@ export function saveProfile(db: Database, input: ToolInput<"save_profile">): Too
         },
       };
     const revision = writeProfile(w, current.revision, facts, db.now());
+    dropDeadAnswers(w);
     const touched = new Set<ProfileSection>([...input.sections.map((s) => s.section), ...input.confirm]);
     return { result: { kind: "saved", revision, changed: PROFILE_SECTIONS.filter((s) => touched.has(s)) } };
   });

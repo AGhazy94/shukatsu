@@ -57,6 +57,7 @@ describe("tools that store text refuse a failing text", () => {
       await h.ai.save_answer({
         question: "Why do you want this job?",
         answer: { kind: "long_text", text: GENERATED },
+        source: { kind: "user" },
         onExisting: { kind: "fail" },
       }),
     );
@@ -70,6 +71,7 @@ describe("tools that store text refuse a failing text", () => {
       await h.ai.save_answer({
         question: "Why do you want this job?",
         answer: { kind: "long_text", text: HAND_WRITTEN },
+        source: { kind: "user" },
         onExisting: { kind: "fail" },
       }),
     );

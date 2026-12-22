@@ -4,6 +4,7 @@ import type { ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
 import type { Database } from "@/lib/db/database";
 import { appendRules, readRules } from "@/modules/profile/profile.service";
 import { openRoundId } from "@/modules/rounds/rounds.service";
+import { dropDeadAnswers } from "./answer-facts";
 
 const SECTION_OF: Partial<Record<RuleChange["change"], RulesSection>> = {
   set_targets: "targets",
@@ -110,6 +111,7 @@ export function saveRules(db: Database, actor: Actor, input: ToolInput<"save_rul
       changeKind,
       now,
     });
+    dropDeadAnswers(w);
     return { result: { kind: "saved", version, changeKind } };
   });
 }

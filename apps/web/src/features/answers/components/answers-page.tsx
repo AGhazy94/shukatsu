@@ -1,6 +1,6 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { AnswerValue, IsoDate, SavedAnswer } from "@shukatsu/shared/domain";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import type { AnswerFact, AnswerValue, IsoDate, SavedAnswer } from "@shukatsu/shared/domain";
+import { type FormEvent, Fragment, useEffect, useId, useState } from "react";
 import { List, Note, PageHead, Sheet } from "@/components/layouts/page";
 import { Alert } from "@/components/ui/alert";
 import { Bdi } from "@/components/ui/bdi";
@@ -163,7 +163,53 @@ function ReplaceForm({ answer, onDone }: { answer: SavedAnswer; onDone: () => vo
   );
 }
 
-function AnswerRow({ answer, onDelete }: { answer: SavedAnswer; onDelete: () => void }) {
+/** Row actions stay hidden until hover or keyboard focus, and always show on touch screens. */
+const rowActions =
+  "duration-fast ease-standard flex gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100";
+
+/** What a worked-out answer rests on, in the user's own words. */
+function WorkedOutFrom({ facts }: { facts: AnswerFact[] }) {
+  return (
+    <Note>
+      Your AI worked this out from:{" "}
+      {facts.map(({ quote }, i) => (
+        <Fragment key={quote}>
+          {i > 0 && ", "}“<Bdi>{quote}</Bdi>”
+        </Fragment>
+      ))}
+    </Note>
+  );
+}
+
+function WordingRow({ wording, onRemove }: { wording: SavedAnswer; onRemove: () => void }) {
+  return (
+    <li className="flex items-center justify-between gap-4 py-1.5">
+      <div className="grid min-w-0 gap-0.5">
+        <p className="wrap-anywhere">
+          <Bdi>{wording.question}</Bdi>
+        </p>
+        <Note>Your AI matched this wording</Note>
+      </div>
+      <div className={rowActions}>
+        <Button variant="seal-text" aria-label={`Remove the wording ${wording.question}`} onClick={onRemove}>
+          Remove
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function AnswerRow({
+  answer,
+  wordings,
+  onDelete,
+  onUndo,
+}: {
+  answer: SavedAnswer;
+  wordings: Shown[];
+  onDelete: (answer: SavedAnswer) => void;
+  onUndo: (gone: Gone) => void;
+}) {
   const [replacing, setReplacing] = useState(false);
   const box = useFocusOnSwap<HTMLElement>(replacing);
   return (
@@ -181,11 +227,12 @@ function AnswerRow({ answer, onDelete }: { answer: SavedAnswer; onDelete: () => 
           <p className="whitespace-pre-line">
             <Bdi>{valueText(answer.answer)}</Bdi>
           </p>
+          {answer.source.kind === "from_facts" && <WorkedOutFrom facts={answer.source.facts} />}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Note>
               Saved <span className="font-mono">{shortDate(answer.updatedAt)}</span>
             </Note>
-            <div className="duration-fast ease-standard flex gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+            <div className={rowActions}>
               <Button
                 variant="text"
                 aria-label={`Replace the answer to ${answer.question}`}
@@ -193,23 +240,49 @@ function AnswerRow({ answer, onDelete }: { answer: SavedAnswer; onDelete: () => 
               >
                 Replace
               </Button>
-              <Button variant="seal-text" aria-label={`Delete the answer to ${answer.question}`} onClick={onDelete}>
+              <Button
+                variant="seal-text"
+                aria-label={`Delete the answer to ${answer.question}`}
+                onClick={() => onDelete(answer)}
+              >
                 Delete
               </Button>
             </div>
           </div>
+          {wordings.length > 0 && (
+            <ul
+              aria-label={`Other wordings of ${answer.question}`}
+              className="border-border divide-border divide-y border-t"
+            >
+              {wordings.map(({ answer: wording, gone }) =>
+                gone ? (
+                  <li key={wording.id}>
+                    <UndoRow gone={gone} onUndo={() => onUndo(gone)} />
+                  </li>
+                ) : (
+                  <WordingRow key={wording.id} wording={wording} onRemove={() => onDelete(wording)} />
+                ),
+              )}
+            </ul>
+          )}
         </>
       )}
     </article>
   );
 }
 
-/** A deleted answer holds its place for six seconds with Undo, which saves it again. */
-function UndoRow({ answer, onUndo }: { answer: SavedAnswer; onUndo: () => void }) {
+/** A deleted answer with the wordings deleted along with it. */
+type Gone = { answer: SavedAnswer; wordings: SavedAnswer[] };
+/** A row as listed: `gone` while its Undo line holds its place. */
+type Shown = { answer: SavedAnswer; gone: Gone | null };
+
+/** A deleted answer or wording holds its place for six seconds with Undo, which saves it again. */
+function UndoRow({ gone: { answer }, onUndo }: { gone: Gone; onUndo: () => void }) {
+  const wording = answer.source.kind === "same_question";
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-3 py-6">
+    <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3", wording ? "py-1.5" : "py-6")}>
       <p>
-        Deleted the answer to “<Bdi>{answer.question}</Bdi>”.
+        {wording ? "Removed the wording" : "Deleted the answer to"} “<Bdi>{answer.question}</Bdi>”.
       </p>
       <Button variant="text" onClick={onUndo}>
         Undo
@@ -223,7 +296,7 @@ export function AnswersPage() {
   const remove = useDeleteAnswer();
   const restore = useRestoreAnswer();
   const [query, setQuery] = useState("");
-  const [deleted, setDeleted] = useState<SavedAnswer[]>([]);
+  const [deleted, setDeleted] = useState<Gone[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -235,38 +308,46 @@ export function AnswersPage() {
   async function del(answer: SavedAnswer) {
     setProblem(null);
     try {
+      const wordings = wordingsOf(answer.id).flatMap((w) => (w.gone ? [] : [w.answer]));
       await remove.mutateAsync(answer);
-      setDeleted((list) => [...list, answer]);
+      setDeleted((list) => [...list, { answer, wordings }]);
     } catch {
       setProblem("The answer could not be deleted. Check that Shukatsu is still running, then try again.");
     }
   }
 
-  async function undo(answer: SavedAnswer) {
-    setDeleted((list) => list.filter((a) => a.id !== answer.id));
+  async function undo(gone: Gone) {
+    setDeleted((list) => list.filter((g) => g !== gone));
     try {
-      await restore.mutateAsync(answer);
+      await restore.mutateAsync(gone);
     } catch {
       setProblem("The answer could not be saved again. Ask your AI to save it, or add it when a form asks.");
     }
   }
 
   const needle = query.trim().toLowerCase();
-  const rows = [
-    ...(answers.data ?? []).map((answer) => ({ answer, gone: false })),
-    ...deleted.map((answer) => ({ answer, gone: true })),
-  ]
-    .filter(({ answer }) => !needle || `${answer.question} ${valueText(answer.answer)}`.toLowerCase().includes(needle))
-    .sort((a, b) => a.answer.createdAt.localeCompare(b.answer.createdAt) || a.answer.id.localeCompare(b.answer.id));
-  const count = answers.data?.length ?? 0;
+  const all: Shown[] = [
+    ...(answers.data ?? []).map((answer) => ({ answer, gone: null })),
+    ...deleted.map((gone) => ({ answer: gone.answer, gone })),
+  ].sort((a, b) => a.answer.createdAt.localeCompare(b.answer.createdAt) || a.answer.id.localeCompare(b.answer.id));
+  const wordingsOf = (id: SavedAnswer["id"]) =>
+    all.filter(({ answer: { source } }) => source.kind === "same_question" && source.answerId === id);
+  const originals = all.filter(({ answer }) => answer.source.kind !== "same_question");
+  const rows = originals.filter(({ answer }) =>
+    [answer, ...wordingsOf(answer.id).map((w) => w.answer)]
+      .map((a) => `${a.question} ${valueText(a.answer)}`.toLowerCase())
+      .some((text) => text.includes(needle)),
+  );
+  const count = originals.filter((r) => !r.gone).length;
   const shown = rows.filter((r) => !r.gone).length;
 
   return (
     <>
       <PageHead title="Answer bank">
         <p>
-          Answers you chose to save when a form asked something your profile did not cover. They are reused only when
-          the question matches exactly and the field is the same kind.
+          Answers you chose to save when a form asked something your profile did not cover. Your AI reuses one when a
+          form asks the same question again, also in other words, and works out others only from facts you gave. Each of
+          those says so here, so you can change or delete it.
         </p>
         <p>
           Answers you gave <b className="font-semibold">“just this time”</b> are never saved, here or anywhere else.
@@ -317,9 +398,15 @@ export function AnswersPage() {
               <List>
                 {rows.map(({ answer, gone }) =>
                   gone ? (
-                    <UndoRow key={`undo-${answer.id}`} answer={answer} onUndo={() => undo(answer)} />
+                    <UndoRow key={`undo-${answer.id}`} gone={gone} onUndo={() => undo(gone)} />
                   ) : (
-                    <AnswerRow key={answer.id} answer={answer} onDelete={() => del(answer)} />
+                    <AnswerRow
+                      key={answer.id}
+                      answer={answer}
+                      wordings={wordingsOf(answer.id)}
+                      onDelete={del}
+                      onUndo={undo}
+                    />
                   ),
                 )}
               </List>

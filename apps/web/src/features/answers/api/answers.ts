@@ -22,6 +22,7 @@ export function useReplaceAnswer() {
       const outcome = await callTool("save_answer", {
         question: answer.question,
         answer: value,
+        source: { kind: "user" },
         onExisting: { kind: "replace", answerId: answer.id },
       });
       if ("error" in outcome) throw new ToolFailure(outcome.error);
@@ -44,17 +45,25 @@ export function useDeleteAnswer() {
   });
 }
 
-/** Undo after a delete: the same question and answer saved again, under a new id. */
+/** Undo after a delete: the same question, answer and source saved again under a new id, then its other wordings. */
 export function useRestoreAnswer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (answer: SavedAnswer) => {
-      const outcome = await callTool("save_answer", {
-        question: answer.question,
-        answer: answer.answer,
-        onExisting: { kind: "fail" },
-      });
-      if ("error" in outcome && outcome.error.code !== "already_saved") throw new ToolFailure(outcome.error);
+    mutationFn: async ({ answer, wordings }: { answer: SavedAnswer; wordings: SavedAnswer[] }) => {
+      const save = async ({ question, answer: value, source }: SavedAnswer) => {
+        const copied = source.kind === "same_question";
+        const outcome = await callTool("save_answer", {
+          question,
+          ...(!copied && { answer: value }),
+          source,
+          onExisting: { kind: "fail" },
+        });
+        if ("result" in outcome) return outcome.result.answer.id;
+        if (outcome.error.code === "already_saved") return outcome.error.existing.id;
+        throw new ToolFailure(outcome.error);
+      };
+      const id = await save(answer);
+      for (const wording of wordings) await save({ ...wording, source: { kind: "same_question", answerId: id } });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ANSWERS_KEY }),
   });

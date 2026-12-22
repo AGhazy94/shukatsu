@@ -629,7 +629,14 @@ describe("confirm_application", () => {
 
   it("records unknown_question when an answer the user gave during the claim was on the form, and not for older ones", async () => {
     const save = async (question: string) =>
-      ok(await h.ai.save_answer({ question, answer: { kind: "yes_no", yes: true }, onExisting: { kind: "fail" } }));
+      ok(
+        await h.ai.save_answer({
+          question,
+          answer: { kind: "yes_no", yes: true },
+          source: { kind: "user" },
+          onExisting: { kind: "fail" },
+        }),
+      );
     const send = async (url: string, company: string, questions: string[], during: () => Promise<unknown>) => {
       const claimed = ok(await claim(roundId, linkedin, [url], {}, company));
       if (claimed.kind !== "claimed") throw new Error("not claimed");

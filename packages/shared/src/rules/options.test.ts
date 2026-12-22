@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CountryCode } from "../domain";
-import { countryOption, noticeOption, phoneCodeOption, placeOption, yearsOption } from "./options";
+import { countryOption, meetsYearsAsked, noticeOption, phoneCodeOption, placeOption, yearsOption } from "./options";
 
 const one = (option: string) => ({ kind: "one", option });
 const several = (...options: string[]) => ({ kind: "several", options });
@@ -42,6 +42,29 @@ describe("yearsOption", () => {
     expect(yearsOption(2.5, ["0-2", "3-5", "6+"])).toEqual(none);
     expect(yearsOption(4, ["Select", "Prefer not to say"])).toEqual(none);
   });
+});
+
+describe("meetsYearsAsked", () => {
+  it.each([
+    ["Do you have at least 3 years of professional experience in Web Development?", 3, true],
+    ["Do you have at least 3 years of professional experience in Web Development?", 2, false],
+    ["Do you have 3+ years of experience designing and building web apps?", 7, true],
+    ["Do you have 3 years of experience with React?", 5, true],
+    ["Do you have a minimum of five years with Node.js and SQL?", 4, false],
+    ["Do you have more than 3 years with React?", 3, false],
+    ["Do you have 5 years or more with React?", 5, true],
+    ["Do you have 6 months with React?", 1, true],
+    ["Do you have less than 2 years with React?", 5, false],
+    ["هل لديك ٣ سنوات على الأقل من الخبرة؟", 2, false],
+  ])("%s with %s years: %s", (question, years, meets) => expect(meetsYearsAsked(years, question)).toBe(meets));
+
+  it.each([
+    "Do you have experience with React?",
+    "Do you have 3 to 5 years with React?",
+    "Do you have 3 years with React and 2 with Vue?",
+    "Do you not have 3 years with React?",
+    "Have you led 3 people?",
+  ])("does not read one amount of years in: %s", (question) => expect(meetsYearsAsked(4, question)).toBeNull());
 });
 
 describe("noticeOption", () => {

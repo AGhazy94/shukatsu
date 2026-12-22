@@ -15,8 +15,10 @@
  */
 import { z } from "zod";
 import {
+  AnswerFactSchema,
   AnswerIdSchema,
   AnswerLookupSchema,
+  AnswerSourceSchema,
   AnswerValueSchema,
   ApplicationDetailSchema,
   ApplicationIdSchema,
@@ -141,6 +143,14 @@ export const ToolErrorSchema = z.discriminatedUnion("code", [
   e("chrome_not_found", { looked: z.array(z.string()) }),
   e("render_failed", { detail: z.string() }),
   e("already_saved", { existing: SavedAnswerSchema }),
+  /** The question asks the user to sign, attest or declare: only their own words answer it. */
+  e("signature_question", {}),
+  /** Not the saved question in other words: another number, skill or product, or only one is negated. */
+  e("different_question", { existing: SavedAnswerSchema }),
+  /** The place named does not hold this quote, or holds it only as a question or a field name. */
+  e("quote_not_found", { fact: AnswerFactSchema }),
+  /** The answer names a number that no quote holds. */
+  e("number_not_quoted", { number: z.number() }),
   /** The question asks for a typed profile field: answer it from the profile, never from the bank. */
   e("typed_fact_question", { topic: TypedFactTopicSchema }),
   /** A `resolvedAsks` id that is not an open ask for this same job. */
@@ -253,7 +263,7 @@ const ProfileSectionWrite = z.discriminatedUnion("section", [
 ]);
 
 /** What get_profile can return; a call names only the parts its task needs. */
-const ProfilePartSchema = z.enum([...PROFILE_SECTIONS, "rules", "resumeFiles", "cvVariants", "gaps"]);
+const ProfilePartSchema = z.enum([...PROFILE_SECTIONS, "rules", "resumeFiles", "cvVariants", "gaps", "answers"]);
 
 const ProfilePart = z.discriminatedUnion("part", [
   z.object({ part: z.literal("identity"), value: IdentitySchema, review: SectionReviewSchema }),
@@ -272,6 +282,8 @@ const ProfilePart = z.discriminatedUnion("part", [
     part: z.literal("gaps"),
     gaps: z.array(z.object({ section: z.union([ProfileSectionSchema, RulesSectionSchema]), field: z.string() })),
   }),
+  /** Every saved answer, oldest first. */
+  z.object({ part: z.literal("answers"), answers: z.array(SavedAnswerSchema) }),
 ]);
 
 export const get_playbook = tool({
@@ -317,8 +329,8 @@ export const get_profile = tool({
   name: "get_profile",
   title: "Read parts of the profile and rules",
   description:
-    "Returns only the parts named: profile sections, `rules` (in force, with their version), `resumeFiles`, `cvVariants`, `gaps` (what onboarding still has to ask). Ask for what the task needs: a form needs identity, workRights and availability, not workHistory. Facts for forms come from here; never derive or convert one.",
-  input: z.object({ parts: z.array(ProfilePartSchema).min(1).max(11) }),
+    "Returns only the parts named: profile sections, `rules` (in force, with their version), `resumeFiles`, `cvVariants`, `gaps` (what onboarding still has to ask), `answers` (every saved answer). Ask for what the task needs. Facts for forms come from here; never derive or convert one.",
+  input: z.object({ parts: z.array(ProfilePartSchema).min(1).max(12) }),
   ok: [ok("profile", { revision: RevisionSchema, parts: z.array(ProfilePart) })],
   errors: [...DB],
   annotations: READ,
@@ -444,7 +456,7 @@ export const find_answer = tool({
   name: "find_answer",
   title: "Find the answer to a form question",
   description:
-    "Looks up one form question. Send a choice field's `options` as shown. `exact` and `from_profile` may be filled as they are. `option_candidates`: the profile fact fits each of these options; the user picks. `candidates` are lookalikes: show them to the user and fill nothing from them. `profile_gap` and `none` mean ask the user. A question that asks the applicant to sign, attest or declare always answers `none`: the user signs it, record `signature`. Without `topic` the server reads it from the question; typed_fact_question means send `topic` with its currency, skill or country.",
+    "Looks up one form question. Send a choice field's `options` as shown. `exact` and `from_profile` may be filled as they are. `option_candidates`: the profile fact fits each of these options; the user picks. `candidates` are saved answers that may be the same question in other words, and `none` means no saved answer comes near: before asking the user, see save_answer's `same_question` and `from_facts`. `profile_gap` means the profile lacks the fact: ask the user. With `knownSkills` in it no skill is spelled like the one asked about: when one of those is the same skill under another name, call again with that name, never with a different skill. A yes/no question with a number of years is answered from the profile's years. A question that asks the applicant to sign, attest or declare always answers `none`: the user signs it, record `signature`. Without `topic` the server reads it from the question; typed_fact_question means send `topic` with its currency, skill or country.",
   input: z.object({
     question: z.string().trim().min(1).max(1000),
     fieldKind: FieldKindSchema,
@@ -462,21 +474,42 @@ export const save_answer = tool({
   name: "save_answer",
   title: "Save an answer to the profile",
   description:
-    'Stores a question and the user\'s answer for good, after they chose "Save to my profile". For "Just this time" call nothing: there is no way to store a one-off answer. A question about pay, years, work rights, sponsorship, start date or contact details is refused with typed_fact_question: save it with save_profile or save_rules instead.',
-  input: z.object({
-    question: z.string().trim().min(1).max(1000),
-    answer: AnswerValueSchema,
-    /** Leave out to refuse a question that already has an answer. */
-    onExisting: z
-      .discriminatedUnion("kind", [
-        z.object({ kind: z.literal("fail") }),
-        /** The user changed their saved answer. */
-        z.object({ kind: z.literal("replace"), answerId: AnswerIdSchema }),
-      ])
-      .default({ kind: "fail" }),
-  }),
+    'Stores a question and its answer for good. `source` says who gave the answer. `user`: the user, who chose "Save to my profile"; for "Just this time" call nothing: there is no way to store a one-off answer. `same_question`: this question is a saved one in other words (same skill, same number, not the opposite, nothing added); send no `answer`, the saved one is copied. `from_facts`: you worked the answer out from facts the user gave; quote each word for word from a saved answer (the answer itself, not only its question), a profile section or the rules as get_profile returns them, or the text of a kept CV. The last two need no yes from the user, and find_answer then answers `exact`. They are refused for a question that asks to sign or declare. A question about pay, years, work rights, sponsorship, start date or contact details is refused with typed_fact_question: save it with save_profile or save_rules instead.',
+  input: z
+    .object({
+      question: z.string().trim().min(1).max(1000),
+      /** Leave out only with `same_question`. */
+      answer: AnswerValueSchema.optional(),
+      source: AnswerSourceSchema.default({ kind: "user" }),
+      /** Leave out to refuse a question that already has an answer. */
+      onExisting: z
+        .discriminatedUnion("kind", [
+          z.object({ kind: z.literal("fail") }),
+          /** The user changed their saved answer. */
+          z.object({ kind: z.literal("replace"), answerId: AnswerIdSchema }),
+        ])
+        .default({ kind: "fail" }),
+    })
+    .refine((input) => (input.source.kind === "same_question") === (input.answer === undefined), {
+      path: ["answer"],
+      message: "Send `answer`, except with source `same_question`, which copies the saved one.",
+    })
+    .refine((input) => input.source.kind === "user" || input.onExisting.kind === "fail", {
+      path: ["onExisting"],
+      message: "Only the user's own answer replaces a saved one.",
+    }),
   ok: [ok("saved", { answer: SavedAnswerSchema, replaced: z.boolean() })],
-  errors: ["already_saved", "typed_fact_question", "not_found", "text_rules_failed", ...DB],
+  errors: [
+    "already_saved",
+    "typed_fact_question",
+    "signature_question",
+    "different_question",
+    "quote_not_found",
+    "number_not_quoted",
+    "not_found",
+    "text_rules_failed",
+    ...DB,
+  ],
   annotations: WRITE,
 });
 
@@ -851,9 +884,9 @@ export const finish_round = tool({
   name: "finish_round",
   title: "Close the round",
   description:
-    "Closes the round and returns its report: per site the window searched, what was applied, left unconfirmed, not submitted, blocked and skipped with reasons, the share of jobs that needed the user's help, and any days no search covered. Sites not finished keep their old window. Tell the user the uncovered days and the unconfirmed claims.",
+    "Closes the round and returns its report: per site the window searched, what was applied, left unconfirmed, not submitted, blocked and skipped with reasons, the share of jobs that needed the user's help, and any days no search covered. Sites not finished keep their old window. `answersToCheck` lists the answers you matched or worked out during the round. Tell the user the uncovered days, the unconfirmed claims and those answers.",
   input: z.object({ roundId: RoundIdSchema }),
-  ok: [ok("finished", { report: RoundReportSchema })],
+  ok: [ok("finished", { report: RoundReportSchema, answersToCheck: z.array(SavedAnswerSchema) })],
   errors: ["not_found", ...DB],
   annotations: WRITE,
 });

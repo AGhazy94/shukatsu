@@ -19,11 +19,13 @@ import {
   answerFitsField,
   asksForSignature,
   findExactAnswer,
+  findSkill,
   typedFactTopic,
 } from "@shukatsu/shared/rules/answers";
 import { pickPayFloor } from "@shukatsu/shared/rules/claim";
 import {
   countryOption,
+  meetsYearsAsked,
   noticeOption,
   type OptionPick,
   phoneCodeOption,
@@ -35,6 +37,7 @@ import type { ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
 import type { Database } from "@/lib/db/database";
 import { listAnswers } from "@/modules/answers/answers.service";
 import { readProfile, readRules } from "@/modules/profile/profile.service";
+import { mayBeSameQuestion, skillNames } from "./save-answer";
 
 type Typed = Exclude<QuestionTopic, { kind: "other" }>;
 /** A typed profile fact, kept as what it means so each field kind gets its own form of it. */
@@ -175,7 +178,7 @@ function typedFact(
       return found.kind === "floor" ? { kind: "number", value: found.floor.ask } : "gap";
     }
     case "skill_years": {
-      const skill = facts.skills.items.find((s) => normaliseForMatch(s.name) === normaliseForMatch(topic.skill));
+      const skill = findSkill(facts.skills.items, topic.skill);
       return skill?.years.state === "answered" ? { kind: "years", value: skill.years.value } : "gap";
     }
     case "total_years":
@@ -220,6 +223,11 @@ function topicOf(input: ToolInput<"find_answer">): QuestionTopic | { needs: Type
   return topic === "total_years" || topic === "start_date" || topic === "contact" ? { kind: topic } : { needs: topic };
 }
 
+const asksYesOrNo = ({ fieldKind, options }: ToolInput<"find_answer">) =>
+  fieldKind === "yes_no" ||
+  (fieldKind === "single_choice" &&
+    ["yes", "no"].every((word) => options.some((option) => normaliseForMatch(option) === word)));
+
 export function findAnswer(db: Database, input: ToolInput<"find_answer">): ToolOutcome<"find_answer"> {
   if (asksForSignature(input.question)) return { result: { kind: "answer", lookup: { kind: "none" } } };
   const topic = topicOf(input);
@@ -238,9 +246,19 @@ export function findAnswer(db: Database, input: ToolInput<"find_answer">): ToolO
       const rules = readRules(r);
       const facts = readProfile(r).facts;
       const fact = typedFact(topic, facts, rules.state === "set" ? rules.rules : null, input.question, now);
-      if (fact === "gap") return answer({ kind: "profile_gap", topic: topic.kind, section: HOME[topic.kind] });
+      if (fact === "gap") {
+        const known = skillNames(r);
+        const unmatched = topic.kind === "skill_years" && known.length && !findSkill(facts.skills.items, topic.skill);
+        return answer({
+          kind: "profile_gap",
+          topic: topic.kind,
+          section: HOME[topic.kind],
+          ...(unmatched && { knownSkills: known }),
+        });
+      }
       if (fact === "ask") return answer({ kind: "none" });
-      const filled = asField(fact, input.fieldKind, input.options);
+      const meets = fact.kind === "years" && asksYesOrNo(input) ? meetsYearsAsked(fact.value, input.question) : null;
+      const filled = asField(meets === null ? fact : { kind: "yes_no", yes: meets }, input.fieldKind, input.options);
       if (filled.kind === "several")
         return answer({ kind: "option_candidates", topic: topic.kind, options: filled.options });
       return answer(
@@ -250,7 +268,18 @@ export function findAnswer(db: Database, input: ToolInput<"find_answer">): ToolO
     const bank = listAnswers(r);
     const exact = findExactAnswer(bank, input.question, input.fieldKind, input.options);
     if (exact.kind === "exact") return answer(exact);
-    const candidates = answerCandidates(bank, input.question, 5);
+    const skills = skillNames(r);
+    const untyped = typedFactTopic(input.question).kind === "none";
+    const candidates = answerCandidates(bank, input.question, bank.length)
+      .map((c) => ({
+        ...c,
+        reusable:
+          untyped &&
+          answerFitsField(c.answer.answer, input.fieldKind, input.options) &&
+          mayBeSameQuestion(input.question, c.answer, skills),
+      }))
+      .sort((a, b) => Number(b.reusable) - Number(a.reusable))
+      .slice(0, 5);
     const [first, ...rest] = candidates;
     return answer(first ? { kind: "candidates", candidates: [first, ...rest] } : { kind: "none" });
   });

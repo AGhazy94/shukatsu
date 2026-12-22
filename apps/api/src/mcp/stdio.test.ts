@@ -164,10 +164,21 @@ describe("shukatsu mcp over stdio", () => {
       ),
     );
     // onExisting, options and topic are optional: the server fills them in.
-    await kind("save_answer", {
+    const heard = await kind("save_answer", {
       question: "How did you hear about us?",
       answer: { kind: "short_text", text: "LinkedIn" },
     });
+    const { answer } = (await kind("save_answer", {
+      question: "Where did you hear about this job?",
+      source: { kind: "same_question", answerId: (heard.answer as { id: string }).id },
+    })) as { answer: { answer: unknown } };
+    expect(answer.answer).toEqual({ kind: "short_text", text: "LinkedIn" });
+    const both = await call("save_answer", {
+      question: "Who told you about us?",
+      answer: { kind: "short_text", text: "A friend" },
+      source: { kind: "same_question", answerId: (heard.answer as { id: string }).id },
+    });
+    expect(errorOf(both)).toMatchObject({ code: "invalid_input", issues: [{ path: "answer" }] });
     const found = await kind("find_answer", { question: "How did you hear about us?", fieldKind: "short_text" });
     expect(found.lookup).toMatchObject({ kind: "exact" });
     const job = {

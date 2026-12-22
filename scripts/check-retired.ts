@@ -60,6 +60,12 @@ const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
     decided: "2026-12-21, asking before each submit took longer than applying by hand",
   },
   {
+    pattern:
+      /fill nothing from them|[Nn]ever fill from them|must never fill a field from one|the question matches exactly and the field/,
+    now: "a saved answer fills the same question in other words, and a fact the user gave fills what it settles, once `save_answer` took it with `source` `same_question` or `from_facts`",
+    decided: "2026-12-22, a round asked the user questions their profile and saved answers settle",
+  },
+  {
     pattern: /mcp add shukatsu -- shukatsu mcp/,
     now: "install as a plugin (`claude plugin install shukatsu@shukatsu`, `codex plugin add shukatsu@shukatsu`) or the .mcpb; a checkout runs its own bin, as CONTRIBUTING.md shows",
     decided: "2026-12-20, plugin skills point to get_playbook",

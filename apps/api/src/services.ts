@@ -1,7 +1,6 @@
 import type { AppSettlement } from "@shukatsu/shared/api";
 import type { Actor, AnswerId, ApplicationId, CvVariantId, SiteId } from "@shukatsu/shared/domain";
 import { playbooks } from "@shukatsu/shared/playbooks";
-import { typedFactTopic } from "@shukatsu/shared/rules/answers";
 import { classifyDuplicate, savedRowsFor } from "@shukatsu/shared/rules/claim";
 import { personStem } from "@shukatsu/shared/rules/cv";
 import { canMoveStage } from "@shukatsu/shared/rules/profile";
@@ -14,19 +13,13 @@ import { findAnswer } from "@/flows/find-answer";
 import { makeCv } from "@/flows/make-cv";
 import { getProfile, saveProfile } from "@/flows/profile";
 import { finishRound, finishSite, listRounds, skipJob, startRound } from "@/flows/round";
+import { saveAnswer } from "@/flows/save-answer";
 import { saveRules } from "@/flows/save-rules";
 import { confirmApplication, settleFromApp } from "@/flows/settle";
 import type { DataFolder } from "@/lib/data-folder";
 import { type Database, DatabaseError } from "@/lib/db/database";
 import { refuseFailingTexts } from "@/lib/text-rules";
-import {
-  deleteAnswer,
-  findAnswerById,
-  findSameQuestion,
-  insertAnswer,
-  listAnswers,
-  replaceAnswer,
-} from "@/modules/answers/answers.service";
+import { deleteAnswer, listAnswers } from "@/modules/answers/answers.service";
 import {
   type ApplicationQuery,
   addPosting,
@@ -235,58 +228,7 @@ export function createServices({
 
     find_answer: (input) => guarded(() => findAnswer(db, input)),
 
-    save_answer: (input) =>
-      guarded(() => {
-        const answer = input.answer;
-        const refused =
-          answer.kind === "short_text" || answer.kind === "long_text"
-            ? refuseFailingTexts([{ field: "answer", text: answer.text }])
-            : null;
-        if (refused) return refused;
-        return db.write((w) => {
-          const typed = typedFactTopic(input.question);
-          if (typed.kind === "typed")
-            return {
-              error: {
-                code: "typed_fact_question",
-                message: "This question asks for a typed profile fact; save it with save_profile or save_rules.",
-                topic: typed.topic,
-              },
-            };
-          const now = db.now();
-          const same = findSameQuestion(w, input.question, input.answer);
-          if (input.onExisting.kind === "fail") {
-            if (same)
-              return {
-                error: { code: "already_saved", message: "This question already has a saved answer.", existing: same },
-              };
-            return {
-              result: { kind: "saved", answer: insertAnswer(w, input.question, input.answer, now), replaced: false },
-            };
-          }
-          const target = findAnswerById(w, input.onExisting.answerId);
-          if (!target)
-            return {
-              error: {
-                code: "not_found",
-                message: "No saved answer has this id.",
-                what: "answer",
-                id: input.onExisting.answerId,
-              },
-            };
-          if (same && same.id !== target.id)
-            return {
-              error: { code: "already_saved", message: "Another saved answer holds this question.", existing: same },
-            };
-          return {
-            result: {
-              kind: "saved",
-              answer: replaceAnswer(w, target.id, input.question, input.answer, now),
-              replaced: true,
-            },
-          };
-        });
-      }),
+    save_answer: (input) => guarded(() => saveAnswer(db, folder, input)),
 
     already_applied: ({ jobs }) =>
       guarded(() =>

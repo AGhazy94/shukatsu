@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { HttpUrl, Rules, UtcDateTime } from "@shukatsu/shared/domain";
+import type { FieldKind, HttpUrl, Rules, UtcDateTime } from "@shukatsu/shared/domain";
 import { firstRulesInput, sampleRules } from "@shukatsu/shared/testing/rules";
 import type { ToolInput } from "@shukatsu/shared/tools";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -263,7 +263,12 @@ describe("answers", () => {
   it("saves an answer once, refuses typed facts, and finds exact matches and lookalikes", async () => {
     const answer = { kind: "yes_no", yes: true } as const;
     const saved = ok(
-      await tools.save_answer({ question: "Are you willing to relocate?", answer, onExisting: { kind: "fail" } }),
+      await tools.save_answer({
+        question: "Are you willing to relocate?",
+        answer,
+        source: { kind: "user" },
+        onExisting: { kind: "fail" },
+      }),
     );
     expect(saved).toMatchObject({
       kind: "saved",
@@ -271,13 +276,21 @@ describe("answers", () => {
       answer: { question: "Are you willing to relocate?" },
     });
     expect(
-      err(await tools.save_answer({ question: "Are you willing to relocate", answer, onExisting: { kind: "fail" } })),
+      err(
+        await tools.save_answer({
+          question: "Are you willing to relocate",
+          answer,
+          source: { kind: "user" },
+          onExisting: { kind: "fail" },
+        }),
+      ),
     ).toMatchObject({ code: "already_saved", existing: { id: saved.answer.id } });
     expect(
       err(
         await tools.save_answer({
           question: "What is your expected salary?",
           answer: { kind: "number", value: 1 },
+          source: { kind: "user" },
           onExisting: { kind: "fail" },
         }),
       ),
@@ -286,6 +299,7 @@ describe("answers", () => {
       await tools.save_answer({
         question: "Are you willing to relocate?",
         answer: { kind: "yes_no", yes: false },
+        source: { kind: "user" },
         onExisting: { kind: "replace", answerId: saved.answer.id },
       }),
     );
@@ -317,6 +331,59 @@ describe("answers", () => {
         await tools.find_answer({ question: "Favourite colour?", fieldKind: "short_text", options: [], topic: other }),
       ),
     ).toEqual({ kind: "answer", lookup: { kind: "none" } });
+  });
+
+  it("finds a skill's years under another spelling, names the known skills when none matches, and reads a years threshold", async () => {
+    const yearsOf = (name: string, value: number) => ({
+      name,
+      standing: "core" as const,
+      years: { state: "answered" as const, value },
+    });
+    ok(
+      await tools.save_profile({
+        baseRevision: 1 as never,
+        sections: [
+          {
+            section: "skills",
+            value: {
+              totalYears: { state: "answered", value: 7 },
+              items: [yearsOf("Frontend development", 6), yearsOf("LLM", 2), yearsOf("React", 5)],
+              languages: [],
+              claimsBacked: [],
+              claimsAlwaysNo: [],
+            },
+          },
+        ],
+        confirm: [],
+      }),
+    );
+    const ask = async (skill: string, question = `Years of ${skill}?`, fieldKind: FieldKind = "number") =>
+      ok(
+        await tools.find_answer({
+          question,
+          fieldKind,
+          options: fieldKind === "single_choice" ? ["Yes", "No"] : [],
+          topic: { kind: "skill_years", skill },
+        }),
+      ).lookup;
+    for (const [skill, value] of [
+      ["Front-End Development", 6],
+      ["Large Language Models (LLM)", 2],
+      ["React.js", 5],
+    ] as const)
+      expect(await ask(skill)).toMatchObject({ kind: "from_profile", answer: { value } });
+    for (const skill of ["React Native", "Web Development"])
+      expect(await ask(skill)).toEqual({
+        kind: "profile_gap",
+        topic: "skill_years",
+        section: "skills",
+        knownSkills: ["Frontend development", "LLM", "React"],
+      });
+    const threshold = (n: number) => `Do you have at least ${n} years of professional experience in React?`;
+    expect(await ask("React", threshold(5), "yes_no")).toMatchObject({ answer: { kind: "yes_no", yes: true } });
+    expect(await ask("React", threshold(6), "yes_no")).toMatchObject({ answer: { kind: "yes_no", yes: false } });
+    expect(await ask("React", threshold(6), "single_choice")).toMatchObject({ answer: { option: "No" } });
+    expect(await ask("React", "Do you have experience with React?", "yes_no")).toEqual({ kind: "none" });
   });
 
   it("answers typed topics from the profile, or names the gap", async () => {
@@ -458,6 +525,7 @@ describe("answers", () => {
       await tools.save_answer({
         question: "Signature",
         answer: { kind: "short_text", text: "Mona Ali" },
+        source: { kind: "user" },
         onExisting: { kind: "fail" },
       }),
     );

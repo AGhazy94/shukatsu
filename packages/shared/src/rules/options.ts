@@ -1,4 +1,5 @@
 import type { CountryCode } from "../domain.js";
+import { isNegated } from "./answers.js";
 import { countriesNamed } from "./places.js";
 import { foldText, normaliseForMatch } from "./text.js";
 
@@ -202,6 +203,25 @@ export function yearsOption(years: number, options: readonly string[]): OptionPi
       return range !== null && holds(range, years);
     }),
   );
+}
+
+// "at least 3 years or more": the amount with the few words around it that bound it.
+const AMOUNT = new RegExp(
+  String.raw`(?:\S+ ){0,3}(?:\d[\d.]*|(?:${NUMBER_WORDS.join("|")})(?!\S))\S*(?: \S+){0,3}`,
+  "g",
+);
+
+/** Whether the years meet the amount a yes/no question asks for: "at least 3 years", "3+ years", "3 years" as a minimum, "more than 3 years". Null when it names no one amount of time, a range, or asks in the negative. */
+export function meetsYearsAsked(years: number, question: string): boolean | null {
+  const amounts = foldText(question).replace(/\s+/g, " ").match(AMOUNT) ?? [];
+  const [amount] = amounts;
+  if (!amount || isNegated(question) || tokens(question).filter((tok) => tok.t === "n").length !== 1) return null;
+  if (!tokens(amount).some((tok) => tok.t === "unit")) return null;
+  // "and", "to" and "now" are bounds in an option and only words in a sentence.
+  const bound = amount.replace(/(?<!\S)(?:and(?! (?:more|above|over|below|under)(?!\S))|to|و|now)(?!\S)/g, " ");
+  const atLeast = (v: number) => ({ lo: v, loIn: true, hi: INF, hiIn: false });
+  const range = rangeOf(bound, IN_YEARS, "year", atLeast);
+  return range && holds(range, years);
 }
 
 /** The soonest option that promises no start before the notice ends: "15 Days" is "within 15 days", never a 30-day notice. */

@@ -1149,6 +1149,47 @@ const FEATURES = {
       check("two answers left", rows().length === 2, JSON.stringify(rows().map((r) => r.question)));
       await expect(page.getByText("2 saved answers")).toBeVisible();
     });
+    const tools = "Which AI tools do you use at work?";
+    const wording = "Name the AI tools you use at work";
+    const worked = "Have you used an AI coding assistant?";
+    const stored = (question) => rows().find((r) => r.question === question);
+    const call = async (input) => {
+      const out = await app.mcp.call("save_answer", input);
+      if (out?.result?.kind !== "saved") throw new Error(`save_answer: ${JSON.stringify(out)}`);
+      return out.result.answer;
+    };
+    await step("matched-and-worked-out", async () => {
+      const original = await call({ question: tools, answer: { kind: "short_text", text: "Claude Code and Codex" } });
+      await call({ question: wording, source: { kind: "same_question", answerId: original.id } });
+      const facts = (quote) => [{ where: { kind: "answer", answerId: original.id }, quote }];
+      const invented = await app.mcp.call("save_answer", {
+        question: worked,
+        answer: { kind: "yes_no", yes: true },
+        source: { kind: "from_facts", facts: facts("Cursor") },
+      });
+      check("an invented quote is refused", invented?.error?.code === "quote_not_found", JSON.stringify(invented));
+      await call({ question: worked, answer: { kind: "yes_no", yes: true }, source: { kind: "from_facts", facts: facts("Claude Code") } });
+      const found = await app.mcp.call("find_answer", { question: wording, fieldKind: "short_text" });
+      check("the matched wording fills", found?.result?.lookup?.kind === "exact", JSON.stringify(found));
+      await page.reload();
+      await expect(page.getByText("4 saved answers")).toBeVisible();
+      const row = page.getByRole("article", { name: tools });
+      await expect(row.getByText("Your AI matched this wording")).toBeVisible();
+      await expect(page.getByRole("article", { name: worked }).getByText("Your AI worked this out from: “Claude Code”")).toBeVisible();
+      await row.hover();
+      await page.screenshot({ path: join(evidence, "matched-and-worked-out.png"), fullPage: true });
+    });
+    await step("remove-a-wording", async () => {
+      await page.getByRole("button", { name: `Remove the wording ${wording}` }).click();
+      await expect(page.getByText("Removed the wording")).toBeVisible();
+      check("only the wording is gone", !stored(wording) && Boolean(stored(tools)), JSON.stringify(rows()));
+      await page.screenshot({ path: join(evidence, "wording-removed.png"), fullPage: true });
+    });
+    await step("worked-out-answer-follows-its-source", async () => {
+      await page.getByRole("button", { name: `Delete the answer to ${tools}` }).click();
+      await expect(page.getByText("2 saved answers")).toBeVisible();
+      check("the worked-out answer went with it", !stored(worked), JSON.stringify(rows().map((r) => r.question)));
+    });
   },
 
   async cvs({ page, app, step, check, evidence }) {

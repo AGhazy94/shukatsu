@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AnswerId, SavedAnswer, UtcDateTime } from "../domain";
 import { anyText, forAll, latinWord, type Rng, randomCase, widthForms } from "../testing/generate";
-import { asksForSignature, findExactAnswer, normaliseQuestion } from "./answers";
+import { asksForSignature, clearlyDiffers, findExactAnswer, normaliseQuestion } from "./answers";
 
 const SWAPS = [
   ["with sponsorship", "without sponsorship"],
@@ -31,6 +31,7 @@ const saved = (question: string): SavedAnswer => ({
   id: "ans_generated" as AnswerId,
   question,
   answer: { kind: "short_text", text: "Yes" },
+  source: { kind: "user" },
   createdAt: at,
   updatedAt: at,
 });
@@ -162,6 +163,78 @@ describe("asksForSignature, generated", () => {
           ? anyText(r)
           : asShown(r, `${filler(r, 2)} ${r.pick([...ASKS, ...PLAIN, ...DECOYS])} ${filler(r, 2)}`.trim()),
       (question) => expect(asksForSignature(normaliseQuestion(question))).toBe(asksForSignature(question)),
+    );
+  });
+});
+
+describe("clearlyDiffers, generated", () => {
+  const SKILLS = ["React", "Spring Boot", "Next.js", "Kotlin"];
+  const NUMBER_WORDS = ["two", "three", "seven", "twelve", "forty", "ninety five"];
+  const NEGATED = ["not", "never", "without", "no longer", "cannot", "don't", "لا", "لم", "بدون", "غير"];
+  const plain = (r: Rng, min: number, max: number) => words(r, min, max).map((w) => `z${w}`);
+  /** A question with some of a number, a negation and a skill in it. */
+  const question = (r: Rng) =>
+    [
+      ...plain(r, 1, 3),
+      ...(r.chance(0.4) ? [r.chance(0.5) ? String(1 + r.int(9999)) : r.pick(NUMBER_WORDS)] : []),
+      ...(r.chance(0.3) ? [r.pick(NEGATED)] : []),
+      ...(r.chance(0.5) ? [r.pick(SKILLS)] : []),
+      ...plain(r, 0, 3),
+    ].join(" ");
+  const pair = (r: Rng) => {
+    const a = question(r);
+    return { a, b: r.chance(0.3) ? a : question(r) };
+  };
+  const any = (r: Rng) => (r.chance(0.5) ? anyText(r) : question(r));
+
+  it("is symmetric", () => {
+    forAll(
+      (r) => ({ a: any(r), b: any(r) }),
+      ({ a, b }) => expect(clearlyDiffers(a, b, SKILLS)).toBe(clearlyDiffers(b, a, SKILLS)),
+    );
+  });
+
+  it("never refuses a question against itself, however it is numbered and marked", () => {
+    forAll(
+      (r) => any(r),
+      (a) => expect(clearlyDiffers(a, a, SKILLS)).toBe(false),
+    );
+    forAll(
+      (r) => {
+        const a = question(r);
+        return { a, b: widthForms(r, `${r.pick(NUMBERING)}${a}${r.pick(TRAILING)}`) };
+      },
+      ({ a, b }) => expect(clearlyDiffers(a, b, SKILLS)).toBe(false),
+    );
+  });
+
+  it("gives the same verdict on the normalised questions", () => {
+    forAll(pair, ({ a, b }) =>
+      expect(clearlyDiffers(normaliseQuestion(a), normaliseQuestion(b), SKILLS)).toBe(clearlyDiffers(a, b, SKILLS)),
+    );
+  });
+
+  it("always refuses when one number is changed", () => {
+    forAll(
+      (r) => {
+        const spell = (n: number) => (r.chance(0.3) ? n.toLocaleString("en-US") : `${n}${r.pick(["", "+"])}`);
+        const from = 1 + r.int(20_000);
+        const to = r.chance(0.5) ? from + 1 : from + 1 + r.int(20_000);
+        const [before, after] = [plain(r, 1, 3).join(" "), plain(r, 1, 3).join(" ")];
+        const rest = r.chance(0.3) ? ` ${1 + r.int(9)}` : "";
+        return { a: `${before} ${spell(from)} ${after}${rest}`, b: `${before} ${spell(to)} ${after}${rest}` };
+      },
+      ({ a, b }) => expect(clearlyDiffers(a, b, SKILLS)).toBe(true),
+    );
+  });
+
+  it("always refuses when only one is negated", () => {
+    forAll(
+      (r) => {
+        const [before, after] = [plain(r, 1, 3).join(" "), plain(r, 1, 3).join(" ")];
+        return { a: `${before} ${after}`, b: `${before} ${r.pick(NEGATED)} ${after}` };
+      },
+      ({ a, b }) => expect(clearlyDiffers(a, b, SKILLS)).toBe(true),
     );
   });
 });

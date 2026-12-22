@@ -760,10 +760,30 @@ export const AnswerValueSchema = z.discriminatedUnion("kind", [
 ]);
 export type AnswerValue = z.infer<typeof AnswerValueSchema>;
 
+/** A fact the user gave, quoted: an answer they saved, a profile section or the rules as get_profile serves them, or the text of a kept CV. */
+export const AnswerFactSchema = z.object({
+  where: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("answer"), answerId: AnswerIdSchema }),
+    z.object({ kind: z.literal("profile"), part: z.enum([...PROFILE_SECTIONS, "rules"]) }),
+    z.object({ kind: z.literal("resume_file"), id: ResumeFileIdSchema }),
+  ]),
+  quote: text(500),
+});
+export type AnswerFact = z.infer<typeof AnswerFactSchema>;
+
+/** Who gave a saved answer: the user, the same question saved in other words, or facts the AI worked it out from. */
+export const AnswerSourceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("user") }),
+  z.object({ kind: z.literal("same_question"), answerId: AnswerIdSchema }),
+  z.object({ kind: z.literal("from_facts"), facts: list(AnswerFactSchema, 5).min(1) }),
+]);
+export type AnswerSource = z.infer<typeof AnswerSourceSchema>;
+
 export const SavedAnswerSchema = z.object({
   id: AnswerIdSchema,
   question: text(1000),
   answer: AnswerValueSchema,
+  source: AnswerSourceSchema,
   createdAt: UtcDateTimeSchema,
   updatedAt: UtcDateTimeSchema,
 });
@@ -813,6 +833,8 @@ export const AnswerLookupSchema = z.discriminatedUnion("kind", [
     kind: z.literal("profile_gap"),
     topic: TypedFactTopicSchema,
     section: z.union([ProfileSectionSchema, RulesSectionSchema]),
+    /** For `skill_years`: the skills the profile holds, when none is spelled like the one asked about. */
+    knownSkills: list(text(60), 150).optional(),
   }),
   /** The profile fact fits each of these options (3 years in "1-3" and "3-5"): the user picks one. */
   z.object({
@@ -820,10 +842,18 @@ export const AnswerLookupSchema = z.discriminatedUnion("kind", [
     topic: TypedFactTopicSchema,
     options: list(text(300), 100).min(2),
   }),
-  /** Lookalikes only. Show them to the user; never fill from them. */
+  /** Saved answers that may be the same question in other words, `reusable` ones first. Filled only after save_answer took one as its source. */
   z.object({
     kind: z.literal("candidates"),
-    candidates: list(z.object({ answer: SavedAnswerSchema, sharedWords: z.number().int().min(1) }), 5).min(1),
+    candidates: list(
+      z.object({
+        answer: SavedAnswerSchema,
+        sharedWords: z.number().int().min(1),
+        /** False when the two questions clearly differ or the answer does not fit this field: never a match. */
+        reusable: z.boolean(),
+      }),
+      5,
+    ).min(1),
   }),
   z.object({ kind: z.literal("none") }),
 ]);

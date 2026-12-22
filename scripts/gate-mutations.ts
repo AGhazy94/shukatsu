@@ -48,6 +48,13 @@ const SETTLE_FLOW = "apps/api/src/flows/settle.ts";
 const SAVE_RULES = "apps/api/src/flows/save-rules.ts";
 const CHANGES = "packages/shared/src/rules/rule-changes.ts";
 const SQL = "apps/api/src/lib/db/migrations/001-init.sql";
+const RULES_ANSWERS = "packages/shared/src/rules/answers.ts";
+const SAVE_ANSWER = "apps/api/src/flows/save-answer.ts";
+const ANSWERS = [
+  "packages/shared/src/rules/answers.test.ts",
+  "packages/shared/src/rules/answers.gen.test.ts",
+  "apps/api/src/flows/save-answer.test.ts",
+];
 
 export const MUTATIONS: readonly Mutation[] = [
   {
@@ -1725,5 +1732,53 @@ export const MUTATIONS: readonly Mutation[] = [
     find: 'conn.exec("BEGIN IMMEDIATE");',
     replace: 'conn.exec("BEGIN");',
     tests: [...SCHEMA, ...API_PROCESS],
+  },
+  {
+    id: "AN01",
+    guard: "another number is never the same question in other words",
+    file: RULES_ANSWERS,
+    find: "numbersIn(withoutNumber(a)).join() !== numbersIn(withoutNumber(b)).join() ||",
+    replace: "",
+    tests: ANSWERS,
+  },
+  {
+    id: "AN02",
+    guard: "a negated question is never the plain one in other words",
+    file: RULES_ANSWERS,
+    find: "|| isNegated(a) !== isNegated(b)",
+    replace: "",
+    tests: ANSWERS,
+  },
+  {
+    id: "AN03",
+    guard: "another named skill is never the same question in other words",
+    file: RULES_ANSWERS,
+    find: "return x.names.some((n) => !y.runs.has(n)) && y.names.some((n) => !x.runs.has(n));",
+    replace: "return false;",
+    tests: ANSWERS,
+  },
+  {
+    id: "AN04",
+    guard: "an answer is worked out only from a quote that is where it says",
+    file: SAVE_ANSWER,
+    find: "if (workedOut || !factHolds(r, fact, { ...(named && { answer: named }), cvText, saysYes }))",
+    replace: "if (workedOut)",
+    tests: ANSWERS,
+  },
+  {
+    id: "AN05",
+    guard: "a worked-out answer holds no number its quotes do not",
+    file: SAVE_ANSWER,
+    find: "if (number !== undefined)",
+    replace: "if (false)",
+    tests: ANSWERS,
+  },
+  {
+    id: "AN06",
+    guard: "the AI never answers a question to sign or declare",
+    file: SAVE_ANSWER,
+    find: 'if (source.kind !== "user" && asksForSignature(question))',
+    replace: "if (false)",
+    tests: ANSWERS,
   },
 ];

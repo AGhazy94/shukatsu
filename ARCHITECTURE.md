@@ -88,7 +88,7 @@ apps/api/src/
   cli.ts  doctor.ts  services.ts
   lib/      data-folder.ts  db/  http/  text-rules.ts
   modules/  profile  answers  applications  screenings  rounds  sites  cv  leads  backup
-  flows/    claim  settle  round  save-rules  find-answer  profile  make-cv  decide-lead
+  flows/    claim  settle  round  save-rules  find-answer  save-answer  answer-facts  profile  make-cv  decide-lead
   mcp/      server.ts  stdio.ts
   web/      server.ts  guard.ts  routes.ts  run-file.ts  ensure.ts  opener.ts
 ```
@@ -98,6 +98,15 @@ apps/api/src/
 - Imports go one way: `lib` → `modules` → `flows` → `services.ts` → `mcp` and `web` → `cli.ts`. Biome enforces this in `apps/api/biome.json`.
 - The rules in `packages/shared/src/rules/` are pure: no clock, database or network. The web app imports the same rules to preview a verdict.
 - `save_rules` is the only tool that takes rule changes, and the round tools cannot reach it. Rules are append-only versions, and every application records the version it was screened under.
+
+### Where an answer comes from
+
+`find_answer` fills a field only from the profile or from a saved answer to the exact question. `save_answer` stores the source with each saved answer, and the server checks the two the AI may use without asking:
+
+- `same_question`: the question is a saved one in other words. The server copies the saved value. `clearlyDiffers` in `packages/shared/src/rules/answers.ts` refuses another number, a negation or another named skill. What it cannot see, such as two opposites, the AI judges.
+- `from_facts`: the AI worked the answer out. Each quote must be in the saved answer, profile section, rules or kept CV it names (`flows/answer-facts.ts`), and the answer may hold no number the quotes do not.
+
+An answer goes when what it rests on goes: a wording with its original, a worked-out answer when the answer it quotes is replaced or deleted, or when the profile or rules no longer hold its quote. Neither counts as the user's help, `finish_round` lists both, and the Answers screen marks both.
 
 The only network calls Shukatsu makes are in `modules/leads/sources/`, when the AI calls `find_jobs`: the public feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies the user watches. Shukatsu never fetches a job board. The AI reads postings in the user's own browser.
 

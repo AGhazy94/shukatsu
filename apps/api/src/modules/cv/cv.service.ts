@@ -223,6 +223,15 @@ export function listResumeFiles(r: Reader, resumes: string): ResumeFile[] {
   return r.all("SELECT * FROM resume_files ORDER BY added_at").map((row) => toResumeFile(row, resumes));
 }
 
+/** The text of a kept résumé: undefined when no file has this id, null when it cannot be read. */
+export async function resumeText(db: Database, resumes: string, id: string): Promise<string | null | undefined> {
+  const row = db.read((r) => r.get("SELECT file FROM resume_files WHERE id = ?", id));
+  if (!row) return undefined;
+  const file = load(join(resumes, String(row.file)));
+  const pdf = "bytes" in file ? await readPdf(file.bytes) : null;
+  return pdf?.kind === "read" ? pdf.sections.map((s) => `${s.title}\n${s.text}`).join("\n") : null;
+}
+
 export function listCvVariants(r: Reader, cvs: string): CvVariant[] {
   return r.all("SELECT * FROM cv_variants ORDER BY created_at").map((row) => toCvVariant(row, cvs));
 }
