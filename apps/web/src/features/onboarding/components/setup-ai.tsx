@@ -79,7 +79,7 @@ export function SetupAi() {
         title="Your first chat"
         hint="Say this. Your AI reads what you confirmed here and asks only about the rest."
       >
-        <CopyField label="First message" value="Set up Shukatsu with me" />
+        <CopyField label="First message" value="Set up my job profile" />
         <Note>Signing in, CAPTCHAs and approving sites stay with you. Your AI never types a password.</Note>
       </Section>
       <Section
