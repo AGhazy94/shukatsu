@@ -29,4 +29,4 @@ Preconditions: empty scratch home; doctor passed. Fixtures are the synthetic CVs
 
 - The read CV lives in the page only; a reload goes back to step one. The kept file stays.
 - Work history, projects and education are shown, not saved: the AI turns them into dated facts in chat.
-- The Setup commands assume a `shukatsu` on the PATH; the packaged commands arrive with L6.
+- Setup shows the plugin install commands for Claude Code and Codex, the command that lets Claude Code read the data folder, and the `.mcpb` download for the Claude desktop app.

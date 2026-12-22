@@ -1,4 +1,4 @@
-# Rules: years asked, repeat companies, stack, posting language
+# Rules: years asked, stack, remote places, job types, posting language, repeat companies
 
 The rules sections L4's gate screens with, each an Edit that writes one new rules version through `save_rules` as the user, and each change written into the history by `describeRulesChange`.
 
@@ -26,5 +26,5 @@ Preconditions: empty scratch home; onboarding skipped.
 
 ## Gotchas
 
-- Years asked and repeat companies are part of `targets`, so their saves send `set_targets` with the titles kept as they are.
+- Years asked, repeat companies and job types are part of `targets`, so their saves send `set_targets` with the titles kept as they are.
 - A language name is turned into its two-letter code by the browser's own language names, in English.

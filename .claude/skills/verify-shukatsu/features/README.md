@@ -33,7 +33,7 @@ Each file: an H1, one paragraph, then `Sub-features`, `How to get to it (user PO
 - [Tracker](./tracker.md): every application, search, stage filter, Arabic text, and the Posting and Move row actions.
 - [Application detail](./application-detail.md): the saved posting, links, history, moving the stage, and a stale page.
 - [Onboarding from a CV](./onboarding.md): the upload, refused files, confirming identity and skills into the profile, and setting up the AI.
-- [Rules: years asked, repeat companies, stack, posting language](./rules-editors.md): the editors the gate screens with and their history lines.
+- [Rules: years asked, stack, remote places, job types, posting language, repeat companies](./rules-editors.md): the editors the gate screens with and their history lines.
 - [Sites](./sites.md): built-in and added sites, a guide waiting for review with its changes, approving it, and turning a site off for rounds.
 - [Rules](./rules.md): the rules in force, editing titles and the avoid list, checking a posting, apply mode, the history and a stale page.
 - [Answer bank](./answers.md): saved answers, search, replace, the writing marks while editing, delete with Undo, and the "just this time" promise.

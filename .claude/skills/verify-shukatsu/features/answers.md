@@ -1,6 +1,6 @@
 # Answer bank
 
-Answers the user chose to save from chat, listed oldest first with their field kind. Search filters on the page. Replace writes a new value to the same row through `save_answer`; Delete removes the row for good in one transaction (`secure_delete` on) and leaves an Undo line for six seconds, which saves the answer again. The page states that "just this time" answers are never saved.
+Answers the user chose to save, the other wordings the AI matched to them, and answers it worked out from the user's facts, listed oldest first with their field kind. Search filters on the page. Replace writes a new value to the same row through `save_answer`, updates its matched wordings, deletes answers worked out from it, and makes a worked-out answer the user's own; Delete removes the row for good in one transaction (`secure_delete` on) and leaves an Undo line for six seconds, which saves the answer again. The page states that "just this time" answers are never saved.
 
 ## Sub-features
 

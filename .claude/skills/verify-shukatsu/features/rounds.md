@@ -1,6 +1,6 @@
 # Rounds on Today
 
-Round history lives on Today under "Rounds", newest first: a round in progress lists each site as searching, finished or stopped; the last finished round shows its totals and a report per site; older rounds fold to their totals. A site's report has its window, sent (in the seal), skipped, blocked, unconfirmed, left for the user, the share of jobs that needed the user with a meter and the kinds of help, and "Why N jobs were not sent" with each reason. Days no search covered are listed. Read from `GET /api/rounds`.
+Round history lives on Today under "Rounds", newest first: a round in progress lists each site as searching, finished or stopped; the last finished round shows its totals and a report per site; older rounds fold to their totals. A site's report has its window, sent (in the seal), skipped, blocked, unconfirmed, left for the user, the share of jobs that needed the user with a meter and the kinds of help, and "Why N jobs were not sent" with each reason. A stopped site shows "Stopped" instead of its counts; its help share and reasons still show. Days no search covered are listed. Read from `GET /api/rounds`.
 
 ## Sub-features
 

@@ -1,6 +1,6 @@
 # First run and onboarding
 
-The browser opens the launch file `shukatsu open` gives its opener (the key is never in the opener's arguments), follows it to the launch link, moves the key from the address into the tab's sessionStorage and sends it as `Authorization: Bearer` on every call, and lands on onboarding until the AI has saved a profile or rules. A window without the key explains how to connect.
+The browser opens the launch file `shukatsu open` gives its opener (the key is never in the opener's arguments), follows it to the launch link, moves the key from the address into the tab's sessionStorage and sends it as `Authorization: Bearer` on every call, and lands on onboarding until a profile or rules are saved, by the AI or by confirming a CV section. A window without the key explains how to connect.
 
 ## Sub-features
 
@@ -14,7 +14,7 @@ The browser opens the launch file `shukatsu open` gives its opener (the key is n
 ## How to get to it (user POV)
 
 - Run `shukatsu open`, or ask the AI to open the app (`open_app`); the browser opens `/#k=<key>&to=today`.
-- Typing the address `http://127.0.0.1:<port>/today` into a new window (no key).
+- Typing the address `http://127.0.0.1:<port>/today` into a new window (no key), with no other Shukatsu tab open in that browser; an open connected tab hands its key over.
 
 ## Driving it with verify.mjs
 

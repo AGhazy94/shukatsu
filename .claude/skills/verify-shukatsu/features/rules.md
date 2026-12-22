@@ -1,6 +1,6 @@
 # Rules
 
-The rules in force with their version: titles, places and work modes, pay floors, the avoid list (titles, fields, keywords, companies with never, cooldown until, or former employer), apply mode and writing. Each section's Edit opens a draft; Save writes one new version through `save_rules` as the user. "Check a posting" runs the shared `matchAvoidList` on pasted text. The history lists every version with its date, who made it and what changed.
+The rules in force with their version: titles, places and work modes, pay floors, the avoid list (titles, fields, keywords, companies with never, cooldown until, or former employer), apply mode and writing. Each section's Edit opens a draft; Save writes one new version through `save_rules` as the user. "Check a posting" runs the shared `matchAvoidList` on pasted text. The history shows the newest five versions, and "Show N earlier changes" the rest, each with its date, who made it and what changed.
 
 ## Sub-features
 

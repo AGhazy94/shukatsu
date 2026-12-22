@@ -27,6 +27,6 @@ Preconditions:
 
 ## Gotchas
 
-- From `saved` only `applied` (and `submitting`, which is the AI's) is offered; later stages appear after the first move.
-- A job in `submitting` shows a note instead of the move form; it cannot be reached until `claim_application` is served.
+- From `saved` only `applied` is offered; later stages appear after the first move.
+- A job in `submitting`, made by `claim_application`, shows a note linking to Today instead of the move form; this feature does not drive it.
 - After a stale refusal the select keeps the user's choice; the screenshot shows it next to the refreshed Offer tag, which is expected.

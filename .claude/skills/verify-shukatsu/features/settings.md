@@ -1,6 +1,6 @@
 # Settings: export, import, delete
 
-Settings shows the data folder with its size and counts, exports everything to one SQLite file, imports such a file in place of the current data after a warning, refuses a file that is not an export, and deletes everything after a typed confirmation.
+Settings shows the data folder with its size and counts, exports everything to one SQLite file, imports such a file in place of the current data after a warning, refuses a file that is not an export, and deletes everything after a typed confirmation. It also sets the letter and essay permissions, the longest cover letter and the theme, which this journey does not drive.
 
 ## Sub-features
 
@@ -28,7 +28,7 @@ Preconditions:
 
 ## Gotchas
 
-- `SHUKATSU_NO_BROWSER=1` makes "Show folder" a no-op that reports success, so the step proves only that the route answers, not that Finder opened.
+- "Show folder" runs the recording opener, so the step proves the route and the opener ran, not that Finder opened.
 - "Saved … to Downloads" is the app's wording; under Playwright the file lands in a temp download, and the script saves it to the evidence folder itself.
 - The export carries the database and the files in `resumes/`, `cvs/` and `postings/` (an `export_files` table in the copy). `export` and `import-round-trip` do not yet check a stored file survives the round trip.
-- "Report a problem on GitHub" still links to `https://github.com/`, a known placeholder, so it is not asserted.
+- "Report a problem on GitHub" links to a repository address whose owner part is a known placeholder, so it is not asserted.

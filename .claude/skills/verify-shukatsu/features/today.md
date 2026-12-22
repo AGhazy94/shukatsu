@@ -29,6 +29,6 @@ Preconditions:
 ## Gotchas
 
 - "Submitted, unconfirmed" needs a job in `submitting`, which only `claim_application` makes; the gate needs rules first and a title the rules target.
-- A settled item keeps its place with what was recorded until the page reloads.
+- A settled item moves to the top of the list with what was recorded, until the page is left or reloaded.
 - Days are rounded up (`daysUntil`), so the 3-day deadline is set an hour short of 3 days to read "in 3 days".
 - The date line under the title is the machine's local date and is not asserted.
