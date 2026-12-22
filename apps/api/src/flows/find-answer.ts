@@ -20,6 +20,7 @@ import {
   asksForSignature,
   findExactAnswer,
   findSkill,
+  payAsked,
   typedFactTopic,
 } from "@shukatsu/shared/rules/answers";
 import { pickPayFloor } from "@shukatsu/shared/rules/claim";
@@ -164,6 +165,15 @@ function typedFact(
   switch (topic.kind) {
     case "pay": {
       if (!rules) return "gap";
+      const asked = payAsked(question);
+      // One figure cannot answer both, and what the user earns is never worked out from what they ask.
+      if (asked === "both") return "ask";
+      if (asked === "current") {
+        const now = rules.pay.currentSalary;
+        const fits =
+          now.state === "answered" && now.value.currency === topic.currency && now.value.period === topic.period;
+        return fits ? { kind: "number", value: now.value.amount } : "gap";
+      }
       const place =
         topic.mode === "remote"
           ? ({ kind: "remote", openTo: { kind: "not_stated" } } as const)

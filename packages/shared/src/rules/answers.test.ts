@@ -8,6 +8,7 @@ import {
   findSkill,
   normaliseQuestion,
   numbersIn,
+  payAsked,
   typedFactTopic,
 } from "./answers";
 import { DISTRACTORS, REWORDED } from "./answers.fixtures";
@@ -25,6 +26,22 @@ const relocate = saved("relocate1", "Are you willing to relocate?", { kind: "yes
 const hear = saved("hearabout", "How did you hear about us?", { kind: "single_choice", option: "LinkedIn" });
 const remoteOk = saved("remote001", "Are you willing to work remotely?", { kind: "yes_no", yes: true });
 const bank = [relocate, hear, remoteOk];
+
+describe("payAsked", () => {
+  it.each([
+    ["Current Salary", "current"],
+    ["What is your current net salary in EGP?", "current"],
+    ["What is your current total monthly salary (SAR)?", "current"],
+    ["Last drawn salary", "current"],
+    ["كم الراتب الحالي؟", "current"],
+    ["Expected monthly salary (AED)", "wanted"],
+    ["What are your salary expectations?", "wanted"],
+    ["Hourly rate in USD", "wanted"],
+    ["What is your current and expected salary?", "both"],
+  ])("reads %j as %s", (question, asked) => {
+    expect(payAsked(question)).toBe(asked);
+  });
+});
 
 describe("normaliseQuestion", () => {
   it("drops a question number and trailing marks, and never removes words", () => {

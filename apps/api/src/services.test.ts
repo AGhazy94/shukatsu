@@ -333,6 +333,22 @@ describe("answers", () => {
     ).toEqual({ kind: "answer", lookup: { kind: "none" } });
   });
 
+  it("answers a current salary with what the user earns, never with what they ask for", async () => {
+    const floor = { currency: "EGP", period: "month", scope: { kind: "any" }, floor: 60_000, ask: 90_000 } as never;
+    const earns = { amount: 75_000, currency: "EGP", period: "month" } as never;
+    const pay = { ...rules.pay, floors: [floor], currentSalary: { state: "answered" as const, value: earns } };
+    ok(await tools.save_rules(firstRulesInput({ ...rules, pay })));
+    const ask = async (question: string, currency = "EGP") => {
+      const country = { state: "answered" as const, value: "EG" };
+      const topic = { kind: "pay", currency, period: "month", mode: "remote", country } as never;
+      return ok(await tools.find_answer({ question, fieldKind: "number", options: [], topic })).lookup;
+    };
+    expect(await ask("Expected salary")).toMatchObject({ kind: "from_profile", answer: { value: 90_000 } });
+    expect(await ask("Current Salary")).toMatchObject({ kind: "from_profile", answer: { value: 75_000 } });
+    expect(await ask("Current Salary", "SAR")).toMatchObject({ kind: "profile_gap" });
+    expect(await ask("Current and expected salary")).toEqual({ kind: "none" });
+  });
+
   it("finds a skill's years under another spelling, names the known skills when none matches, and reads a years threshold", async () => {
     const yearsOf = (name: string, value: number) => ({
       name,

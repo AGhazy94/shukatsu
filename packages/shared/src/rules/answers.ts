@@ -34,6 +34,18 @@ const TYPED: [TypedFactTopic, RegExp][] = [
   ],
 ];
 
+const SALARY = "(?:salary|salaries|compensation|pay|wages?|remuneration|ctc|package|الراتب|راتبك|راتب|الاجر|اجرك)";
+const NOW = "(?:current|currently|present|last|latest|previous|existing|الحالي|الاخير|السابق)";
+const WANTED = /\b(expected|expect|expectations?|desired|asking|target|required|preferred|want)\b|المتوقع|المطلوب/;
+const EARNED = new RegExp(`${NOW}(?: \\S+){0,4} ${SALARY}|${SALARY}(?: \\S+){0,2} ${NOW}`, "u");
+
+/** Whether a pay question is about what the user earns now, what they ask for, or both at once. */
+export function payAsked(question: string): "current" | "wanted" | "both" {
+  const q = normaliseQuestion(question);
+  if (!EARNED.test(q)) return "wanted";
+  return WANTED.test(q) ? "both" : "current";
+}
+
 /** The typed profile field a question asks for ("expected salary in AED", "years of React", "authorised to work in the UAE", "do you need sponsorship", "notice period", "phone"), or "none". save_answer refuses a typed one; find_answer answers it from the profile. Errs toward "typed": a wrong "typed" costs one profile edit, a wrong "none" stores a fact in two places. */
 export function typedFactTopic(question: string): { kind: "none" } | { kind: "typed"; topic: TypedFactTopic } {
   const q = normaliseQuestion(question);
