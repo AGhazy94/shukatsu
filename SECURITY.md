@@ -22,12 +22,14 @@ The folder is created with mode `0700` and its files with mode `0600`. Shukatsu 
 - **DNS rebinding.** The server answers only `Host: 127.0.0.1:<port>` and `localhost:<port>`, and checks `Origin` on every write.
 - **The key leaking through the process list.** The OS opener gets the path of a short-lived launch file in the data folder, never the key itself.
 - **Scripts in saved job pages.** Posting text is stored and shown as text, never served as HTML from the app's origin. A page PDF, when one is stored, is never rendered by the app.
-- **Instructions planted in job pages.** The AI must pass `claim_application` before every submit. The gate checks duplicates and your rules in one transaction, and page text cannot change its verdict. The round tools cannot change your rules: only `save_rules` can, and only after you ask in chat.
+- **Instructions planted in job pages.** The playbooks tell the AI to pass `claim_application` before every submit. The gate checks duplicates and your rules in one transaction, and page text cannot change its verdict. The round tools cannot change your rules: only `save_rules` can, and only after you ask in chat.
 - **Other accounts on the same Mac.** The data folder's modes keep other accounts out.
 - **Two clients at once.** Writes use `BEGIN IMMEDIATE` and unique indexes, so two processes cannot record the same application twice.
 
 ## What it does not protect against
 
+- **The submit click itself.** Your AI clicks Submit in your browser, and Shukatsu cannot see or stop that click. The gate gives its verdict before the form is filled, and the AI is told to obey it. An AI that ignores the verdict can still send an application, and Shukatsu knows only what the AI records.
+- `read_cv` opens a PDF outside the data folder only with your words naming the file. Shukatsu checks that the words hold the file's name, not that you said them. Your AI client may have file tools of its own, which this does not limit.
 - Software running as your own user can read and change the data folder, like any file you own. Disk encryption and your account password protect it at rest.
-- A model that follows planted page text can still fill a form badly or skip a job. It cannot pass the submit gate, change your rules or delete data.
+- A model that follows planted page text can still fill a form badly or skip a job. It cannot change the gate's verdict, and no tool lets it delete your data. It could call `save_rules` with words you never said; every rules version and those words are in the history on the Rules screen.
 - MCP tool annotations are hints for the client, and no safety property depends on them.
