@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { SYNTHETIC_PROFILES } from "../../packages/shared/src/testing/profiles.ts";
 import { expect, goTo, launch, settle, skipOnboarding } from "./app.ts";
 import { type Mcp, ok, test } from "./mcp.ts";
@@ -30,6 +31,66 @@ async function draftCv(mcp: Mcp) {
     },
   });
 }
+
+const PDF = readFileSync(new URL("../../apps/api/test/fixtures/cv/one-column.pdf", import.meta.url));
+
+/** Keeps a résumé file as the user's AI does; a trailing PDF comment makes each file's bytes its own. */
+async function keepResume(mcp: Mcp, path: string, label: string, titles: string[], makeDefault = false) {
+  writeFileSync(path, Buffer.concat([PDF, Buffer.from(`\n% ${label}\n`)]));
+  ok(await mcp.call("read_cv", { path, keep: { kind: "as_resume_file", label, makeDefault, titles } }));
+}
+
+test("every uploaded résumé shows the job titles it is sent for", async ({ page, app, mcp }, info) => {
+  await launch(page, app);
+  await skipOnboarding(page);
+  const long = `Mona-Ali-${"Machine-Learning-and-Data-Platform-".repeat(4)}2026.pdf`;
+  await keepResume(mcp, info.outputPath("Mona-Ali-Frontend.pdf"), "Frontend", ["Frontend", "React"], true);
+  await keepResume(mcp, info.outputPath("Mona-Ali-AI.pdf"), "AI", ["AI", "LLM"]);
+  await keepResume(mcp, info.outputPath(long), "السيرة الذاتية", ["مهندس بيانات", "AI"]);
+  await keepResume(mcp, info.outputPath("Mona-Ali-Old.pdf"), "Old", []);
+  await goTo(page, "CVs");
+
+  const files = page.getByRole("region", { name: "Résumé files" });
+  await expect(files.getByRole("article")).toHaveCount(4);
+  await expect(page.getByRole("heading", { name: "No CVs yet" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Variants" })).toHaveCount(0);
+
+  const words = (label: string) =>
+    files.getByRole("article", { name: label, exact: true }).getByRole("list").getByRole("listitem");
+  const front = files.getByRole("article", { name: "Frontend", exact: true });
+  await expect(front.getByText("Mona-Ali-Frontend.pdf")).toBeVisible();
+  await expect(words("Frontend")).toHaveText(["Frontend", "React"]);
+  await expect(front.getByText("Default, also sent when no title matches")).toBeVisible();
+  await expect(files.getByText(/^Default/)).toHaveCount(1);
+  await expect(words("AI")).toHaveText(["AI", "LLM"]);
+
+  // Two files hold "AI": only the one a round would send lists it.
+  const arabic = files.getByRole("article", { name: "السيرة الذاتية" });
+  await expect(words("السيرة الذاتية")).toHaveText(["مهندس بيانات"]);
+  await expect(arabic.getByText("“AI” jobs get the résumé “AI” instead")).toBeVisible();
+  await expect(arabic.locator("bdi", { hasText: "السيرة الذاتية" })).toHaveAttribute("lang", "ar");
+  await expect(arabic.getByText(long)).toBeVisible();
+
+  const old = files.getByRole("article", { name: "Old" });
+  await expect(old.getByText("Never sent")).toBeVisible();
+  await expect(old.getByText("No title words are linked to it, and it is not the default.")).toBeVisible();
+  await expect(files.getByText("To change which titles a résumé is sent for, tell your AI")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await settle(page);
+  await page.screenshot({ path: info.outputPath("cvs-files.png"), fullPage: true });
+});
+
+test("with no default, the CVs screen says a title that matches nothing gets no résumé", async ({
+  page,
+  app,
+  mcp,
+}, info) => {
+  await launch(page, app);
+  await skipOnboarding(page);
+  await keepResume(mcp, info.outputPath("Mona-Ali-AI.pdf"), "AI", ["AI"]);
+  await goTo(page, "CVs");
+  await expect(page.getByText("No résumé is the default", { exact: false })).toBeVisible();
+});
 
 test("a CV draft shows its facts and its PDF, and only the app approves it", async ({ page, app, mcp }, info) => {
   await launch(page, app);

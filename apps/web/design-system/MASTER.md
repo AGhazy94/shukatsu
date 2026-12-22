@@ -112,6 +112,7 @@ Colour over movement. No interaction changes a box's size or position.
 | `Select`, `Textarea` | label, hint, error | Share `controlClass` with `Field` |
 | `Choice` | radio, checkbox | 44 px row; the box stays put and only the mark draws in; the checked label is set in 600 |
 | `ChipInput` | default, excluded | Square outlined chips; Enter adds, optional suggestions and validation |
+| `Chips` | none | The same square outlined chips, read-only, in a labelled list; a long value wraps inside its chip |
 | `CopyField` | none | Mono value on the sunk ground with Copy; "Copied" for 2 s and a one-beat highlight |
 | `Skeleton`, `LoadingBlock` | none | `LoadingBlock` is a labelled `role="status"` region shaped like label-and-line rows |
 | `EmptyState` | none | Left-aligned: a 24 px heading and what will appear; no icon |

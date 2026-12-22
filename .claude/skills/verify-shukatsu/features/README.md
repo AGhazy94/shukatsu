@@ -37,6 +37,6 @@ Each file: an H1, one paragraph, then `Sub-features`, `How to get to it (user PO
 - [Sites](./sites.md): built-in and added sites, a guide waiting for review with its changes, approving it, and turning a site off for rounds.
 - [Rules](./rules.md): the rules in force, editing titles and the avoid list, checking a posting, apply mode, the history and a stale page.
 - [Answer bank](./answers.md): saved answers, search, replace, the writing marks while editing, delete with Undo, and the "just this time" promise.
-- [CV variants](./cvs.md): a draft from `make_cv`, the facts it prints, the PDF preview, approving it, and the `open_app` link to one CV.
+- [CVs](./cvs.md): the uploaded résumé files and the job titles each is sent for, a draft from `make_cv`, the facts it prints, the PDF preview, approving it, and the `open_app` link to one CV.
 - [Settings: export, import, delete](./settings.md): the data folder, export to a file, import round trip, a refused import, delete everything.
 - [Every page at every size](./viewports.md): every built page at 375, 768, 1024 and 1440 px in light and dark, contact sheets, and a check that nothing scrolls sideways.

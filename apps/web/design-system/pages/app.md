@@ -8,4 +8,5 @@ The app runs on the user's own computer and opens with `shukatsu open` (L2); in 
 - **URL state:** tracker stage and search (`?stage=&q=`) live in the URL. A screen change cross-fades `main`; a filter change does not.
 - **Today:** "Needs you" lists submitted-but-unconfirmed applications (seal mark) and deadlines in the next 14 days; "Rounds" is empty until rounds land.
 - **Tracker:** a table from 768 px, stacked rows below; stage filters show counts in mono. Each row's date says which date it is: "Applied" and the day the person applied, or "Updated" and the last change of a job not applied to yet. Newest first by that date.
+- **CVs:** "Résumé files" first, then the built "Variants"; a section with nothing in it is left out. Each file shows its label, file name and the title words that pick it as chips, decided by `linksThatPick`, so a word another file wins is a note and not a chip. "Default" is ink; "Never sent" carries the seal, because it needs the user.
 - **Stage tags and status words are never interactive;** anything clickable is at least 44 px tall.
