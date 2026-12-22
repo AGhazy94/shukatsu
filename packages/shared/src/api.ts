@@ -26,6 +26,9 @@ import {
 } from "./domain.js";
 import { ErrorEnvelopeSchema, read_cv } from "./tools.js";
 
+/** The job titles an uploaded CV is for, JSON and URI-encoded in `X-Job-Titles`. */
+export const CvJobTitlesSchema = z.array(z.string().trim().min(1).max(100)).min(1).max(30);
+
 /** What the user types to confirm delete everything. */
 export const DELETE_EVERYTHING_PHRASE = "delete everything";
 
@@ -160,9 +163,10 @@ export const apiRoutes = {
     responses: { 200: ToolOutcomeSchema, 400: ErrorSchema, 401: ErrorSchema, 403: ErrorSchema, 404: ErrorSchema },
   }),
   /**
-   * Reads a CV the user picked in the browser and keeps it as the default résumé file. The body is
-   * the PDF itself (`application/pdf`, at most 20 MB); the file name rides URI-encoded in `X-File-Name`.
-   * 400 `not_a_pdf`, `not_readable` or `no_text_in_pdf`; 413 `too_large`. `read_cv` by path stays MCP-only.
+   * Reads a CV the user picked in the browser and keeps it as a résumé file: the default one, or with
+   * `X-Job-Titles` one for those titles, beside the default. The body is the PDF itself (`application/pdf`,
+   * at most 20 MB); the file name rides URI-encoded in `X-File-Name`. 400 `invalid_request` (the titles),
+   * `not_a_pdf`, `not_readable` or `no_text_in_pdf`; 413 `too_large`. `read_cv` by path stays MCP-only.
    */
   readCvUpload: route({
     method: "POST",

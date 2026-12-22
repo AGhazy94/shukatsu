@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { apiRoutes } from "@shukatsu/shared/api";
+import { apiRoutes, CvJobTitlesSchema } from "@shukatsu/shared/api";
 import { type ToolName, tools } from "@shukatsu/shared/tools";
 import express, { type ErrorRequestHandler, type Response, Router } from "express";
 import { DatabaseError } from "@/lib/db/database";
@@ -53,6 +53,16 @@ const fileName = (header: string | undefined) => {
     );
   } catch {
     return "cv.pdf";
+  }
+};
+
+/** The job titles sent with a CV; undefined when none were, and a 400 for anything but a list of them. */
+const jobTitles = (header: string | undefined) => {
+  if (header === undefined) return undefined;
+  try {
+    return CvJobTitlesSchema.parse(JSON.parse(decodeURIComponent(header)));
+  } catch {
+    throw new HttpError(400, "invalid_request", "Type 1 to 30 job titles for this CV.");
   }
 };
 
@@ -170,7 +180,11 @@ export function apiRouter({ services, key, version, showFolder }: RouteDeps): Ro
     async (req, res) => {
       if (!Buffer.isBuffer(req.body) || req.body.length === 0)
         throw new HttpError(400, "not_a_pdf", "Choose a PDF of your CV.");
-      const read = await web.readCvUpload(new Uint8Array(req.body), fileName(req.get("x-file-name")));
+      const read = await web.readCvUpload(
+        new Uint8Array(req.body),
+        fileName(req.get("x-file-name")),
+        jobTitles(req.get("x-job-titles")),
+      );
       if ("result" in read) {
         res.status(200).json(read.result);
         return;

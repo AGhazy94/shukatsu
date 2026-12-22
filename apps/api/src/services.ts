@@ -40,7 +40,14 @@ import {
   storePagePdf,
 } from "@/modules/applications/applications.service";
 import { clearStoredFiles, countStored, exportData, folderBytes, importData } from "@/modules/backup/backup.service";
-import { approveCvVariant, cvVariantPath, nameKeptResumes, readCv, readCvBytes } from "@/modules/cv/cv.service";
+import {
+  approveCvVariant,
+  cvVariantPath,
+  listResumeFiles,
+  nameKeptResumes,
+  readCv,
+  readCvBytes,
+} from "@/modules/cv/cv.service";
 import { type ChromeLookup, chromeCandidates, findChrome } from "@/modules/cv/render-pdf";
 import { refreshLeads, watchCompany } from "@/modules/leads/leads.service";
 import { rankingProfile } from "@/modules/leads/ranking-profile";
@@ -450,12 +457,17 @@ export function createServices({
       clearStoredFiles(folder);
       seedBuiltinSites(db);
     },
-    /** A CV picked in the browser: read, and kept as the default résumé file under its own name. */
-    readCvUpload: (bytes: Uint8Array, originalName: string) =>
+    /** A CV picked in the browser, kept under its own name: the default, or with `titles` one more beside the default. */
+    readCvUpload: (bytes: Uint8Array, originalName: string, titles?: string[]) =>
       readCvBytes(db, folder.resumes, {
         bytes,
         originalName,
-        keep: { kind: "as_resume_file", label: resumeLabel(originalName), makeDefault: true },
+        keep: {
+          kind: "as_resume_file",
+          label: resumeLabel(originalName),
+          makeDefault: !titles || !db.read((r) => listResumeFiles(r, folder.resumes)).some((file) => file.isDefault),
+          titles,
+        },
         personStem: person(),
       }),
     rulesHistory: () => db.read((r) => listRulesVersions(r)),

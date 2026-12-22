@@ -47,11 +47,26 @@ afterEach(async () => {
 const auth = { Authorization: `Bearer ${KEY}` };
 const writeHeaders = () => ({ ...auth, Origin: base });
 
-const upload = (bytes: Buffer, name = "Mona Ali CV.pdf") =>
+const upload = (bytes: Buffer, name = "Mona Ali CV.pdf", titles?: unknown) =>
   request(base)
     .post("/api/cv")
-    .set({ ...writeHeaders(), "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(name) })
+    .set({
+      ...writeHeaders(),
+      "Content-Type": "application/pdf",
+      "X-File-Name": encodeURIComponent(name),
+      ...(titles !== undefined && { "X-Job-Titles": encodeURIComponent(JSON.stringify(titles)) }),
+    })
     .send(bytes);
+
+/** The same CV with its own bytes, as a second file of the user's would be. */
+const other = (mark: string) => Buffer.concat([fixture("one-column"), Buffer.from(`\n% ${mark}\n`)]);
+
+const kept = async () => {
+  const res = await tool("get_profile", { parts: ["resumeFiles"] });
+  return (res.body.result.parts[0].resumeFiles as { originalName: string; titles: string[]; isDefault: boolean }[]).map(
+    ({ originalName, titles, isDefault }) => ({ originalName, titles, isDefault }),
+  );
+};
 
 const tool = (name: string, body: unknown) =>
   request(base)
@@ -68,6 +83,37 @@ describe("POST /api/cv", () => {
     expect(res.body.stored.resumeFile).toMatchObject({ originalName: "Mona Ali CV.pdf", isDefault: true });
     expect(readdirSync(folder.resumes)).toHaveLength(1);
   });
+
+  it("keeps a CV sent with its job titles beside the first one, which stays the default", async () => {
+    await upload(fixture("one-column"), "Mona.pdf");
+    const res = await upload(other("ai"), "Mona AI.pdf", ["AI Engineer", "مهندس بيانات"]);
+    expect(res.status).toBe(200);
+    expect(await kept()).toEqual([
+      { originalName: "Mona.pdf", titles: [], isDefault: true },
+      { originalName: "Mona AI.pdf", titles: ["AI Engineer", "مهندس بيانات"], isDefault: false },
+    ]);
+  });
+
+  it("makes a CV sent with titles the default when there is none yet", async () => {
+    await upload(fixture("one-column"), "Mona AI.pdf", ["AI"]);
+    expect(await kept()).toEqual([{ originalName: "Mona AI.pdf", titles: ["AI"], isDefault: true }]);
+  });
+
+  it("keeps the default when its own file is sent again with titles", async () => {
+    await upload(fixture("one-column"), "Mona.pdf");
+    await upload(fixture("one-column"), "Mona.pdf", ["Frontend"]);
+    expect(await kept()).toEqual([{ originalName: "Mona.pdf", titles: ["Frontend"], isDefault: true }]);
+  });
+
+  it.each([[[]], [[""]], ["AI"], [Array(31).fill("AI")]])(
+    "answers 400 to the titles %j, and keeps nothing",
+    async (titles) => {
+      const res = await upload(fixture("one-column"), "Mona AI.pdf", titles);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("invalid_request");
+      expect(readdirSync(folder.resumes)).toEqual([]);
+    },
+  );
 
   it("refuses bytes that are not a PDF before reading them, and keeps nothing", async () => {
     const res = await upload(Buffer.from("Mona Ali\nFrontend Engineer\n"), "cv.pdf");
