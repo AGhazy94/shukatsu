@@ -191,6 +191,26 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/features/profile/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "@/app", "@/features/**", "!@/features/profile/**"],
+                    "message": "Features can't import the app layer or other features; compose them in src/app."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

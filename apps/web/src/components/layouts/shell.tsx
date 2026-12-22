@@ -15,7 +15,7 @@ function currentIndex(pathname: string) {
   return mainNav.findIndex(({ to }) => pathname === to || pathname.startsWith(`${to}/`));
 }
 
-/** The six-word nav with one ink indicator that slides to the current item. Weights never change. */
+/** The seven-word nav with one ink indicator that slides to the current item. Weights never change. */
 function MainNav() {
   const { pathname } = useLocation();
   const current = currentIndex(pathname);

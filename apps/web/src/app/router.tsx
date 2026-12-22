@@ -20,6 +20,7 @@ const router = createBrowserRouter([
       { path: paths.today.path, lazy: lazyRoute(() => import("./routes/today")) },
       { path: paths.tracker.path, lazy: lazyRoute(() => import("./routes/tracker")) },
       { path: paths.application.path, lazy: lazyRoute(() => import("./routes/application")) },
+      { path: paths.profile.path, lazy: lazyRoute(() => import("./routes/profile")) },
       { path: paths.rules.path, lazy: lazyRoute(() => import("./routes/rules")) },
       { path: paths.answers.path, lazy: lazyRoute(() => import("./routes/answers")) },
       { path: paths.cvs.path, lazy: lazyRoute(() => import("./routes/cvs")) },

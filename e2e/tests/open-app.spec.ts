@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect } from "./app.ts";
-import { FIRST_RULES, type Mcp, ok, startMcp, test } from "./mcp.ts";
+import { chooseSites, FIRST_RULES, type Mcp, ok, startMcp, test } from "./mcp.ts";
 
 const guide = {
   searchUrl: "https://board.jobs.example/search?q={q}",
@@ -84,6 +84,7 @@ test("open_app on a site guide lands on Sites with that site's guide open", asyn
 });
 
 async function finishedRound(mcp: Mcp) {
+  await chooseSites(mcp, "linkedin");
   const round = await mcp.call("start_round", {
     sites: { kind: "only", siteIds: ["linkedin"] },
     lookBack: [{ siteId: "linkedin", days: 7 }],
@@ -127,6 +128,25 @@ test("open_app on rules history lands on Rules with the history of changes in vi
     await expect(page.locator("main h1")).toHaveText("Rules");
     const history = page.getByRole("region", { name: /History of changes/ });
     await expect(history.getByText("v1")).toBeInViewport();
+  } finally {
+    await door.close();
+  }
+});
+
+test("open_app lands on the four setup screens", async ({ context, app }) => {
+  const door = await aiWithOpener(app.home);
+  try {
+    for (const [kind, h1] of [
+      ["profile", "Profile"],
+      ["rules", "Rules"],
+      ["sites", "Sites"],
+      ["cvs", "CVs"],
+    ]) {
+      const page = await door.openApp(context, { kind });
+      await expect(page).toHaveURL(new RegExp(`/${kind}$`));
+      await expect(page.locator("main h1")).toHaveText(h1);
+      await page.close();
+    }
   } finally {
     await door.close();
   }

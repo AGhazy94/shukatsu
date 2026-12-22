@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, goTo, launch, saveJob, settle, skipOnboarding, test } from "./app.ts";
 
-const SCREENS = ["Today", "Tracker", "Rules", "Answers", "CVs", "Sites", "Settings"];
+const SCREENS = ["Today", "Tracker", "Profile", "Rules", "Answers", "CVs", "Sites", "Settings"];
 
 /** Left edges of the logo, the nav (or the Menu button below 960 px) and the page title. */
 async function edges(page: Page) {
@@ -40,3 +40,17 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test("the whole nav fits on one line at 960 px, its narrowest", async ({ page, app }) => {
+  await page.setViewportSize({ width: 960, height: 800 });
+  await launch(page, app);
+  await skipOnboarding(page);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link")).toHaveText(SCREENS.slice(0, -1));
+  const boxes = await Promise.all((await nav.getByRole("link").all()).map((link) => link.boundingBox()));
+  expect(new Set(boxes.map((box) => box?.y)).size).toBe(1);
+  const settings = await page.getByRole("link", { name: "Settings" }).boundingBox();
+  const last = boxes.at(-1);
+  expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThan(settings?.x ?? 0);
+  expect((settings?.x ?? 0) + (settings?.width ?? 0)).toBeLessThanOrEqual(960);
+});

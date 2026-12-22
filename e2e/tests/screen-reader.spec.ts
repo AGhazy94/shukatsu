@@ -43,6 +43,7 @@ test("every screen has one banner, one main and one h1, and a dialog is named by
   for (const [screen, h1] of [
     ["Today", "Today"],
     ["Tracker", "Tracker"],
+    ["Profile", "Profile"],
     ["Rules", "Rules"],
     ["Answers", "Answer bank"],
     ["CVs", "CVs"],

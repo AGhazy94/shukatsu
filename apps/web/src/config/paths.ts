@@ -16,6 +16,7 @@ export const paths = {
     getHref: (query: { stage?: string; q?: string } = {}) => withQuery("/tracker", query),
   },
   application: { path: "/tracker/:id", getHref: (id: string) => `/tracker/${encodeURIComponent(id)}` },
+  profile: { path: "/profile", getHref: () => "/profile" },
   rules: { path: "/rules", getHref: () => "/rules" },
   answers: { path: "/answers", getHref: () => "/answers" },
   cvs: { path: "/cvs", getHref: () => "/cvs" },
@@ -26,10 +27,11 @@ export const paths = {
   },
 } as const;
 
-/** The six-word main nav, in order. */
+/** The seven-word main nav, in order. */
 export const mainNav = [
   { label: "Today", to: paths.today.path },
   { label: "Tracker", to: paths.tracker.path },
+  { label: "Profile", to: paths.profile.path },
   { label: "Rules", to: paths.rules.path },
   { label: "Answers", to: paths.answers.path },
   { label: "CVs", to: paths.cvs.path },

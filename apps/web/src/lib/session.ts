@@ -7,6 +7,7 @@ const HANDOFF_MS = 300;
 /** Where `to=` in the launch link points. `today` goes through `/`, so a first run lands on onboarding. */
 function pathFor(to: string | null) {
   if (to === "onboarding") return "/onboarding";
+  if (to === "profile" || to === "rules" || to === "sites" || to === "cvs") return `/${to}`;
   if (to === "rules_history") return "/rules?show=history";
   if (to?.startsWith("application:")) return `/tracker/${encodeURIComponent(to.slice("application:".length))}`;
   if (to?.startsWith("cv:")) return `/cvs?cv=${encodeURIComponent(to.slice("cv:".length))}`;

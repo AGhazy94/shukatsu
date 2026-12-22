@@ -3,12 +3,13 @@ import { cn } from "@/utils/cn";
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
+  labelClassName?: string;
   name: string;
   hint?: string;
   error?: string;
 };
 
-export function Field({ label, name, hint, error, id, className, ...props }: FieldProps) {
+export function Field({ label, labelClassName, name, hint, error, id, className, ...props }: FieldProps) {
   const generatedId = useId();
   const inputId = id ?? `${name}-${generatedId}`;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -16,7 +17,7 @@ export function Field({ label, name, hint, error, id, className, ...props }: Fie
 
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={inputId} className="text-foreground text-sm font-medium">
+      <label htmlFor={inputId} className={cn("text-foreground text-sm font-medium", labelClassName)}>
         {label}
       </label>
       <input
