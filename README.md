@@ -1,11 +1,54 @@
-# Shukatsu
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/logo-reversed.svg">
+    <img alt="Shukatsu" src="apps/web/public/logo.svg" width="280">
+  </picture>
+</h1>
 
-Shukatsu (就活, "job hunting") lets your own AI find jobs that fit your rules, apply in your own browser, and keep a permanent record of every application. It runs on your computer, with no account, no server and no telemetry. It is free and MIT licensed.
+<p align="center">
+  Your own AI finds jobs that fit your rules, applies in your own browser,<br>and keeps every application on your computer.
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/today-dark.png">
-  <img alt="The Today page after a round: one job sent, two skipped, one blocked as already applied, one submit waiting for the user to confirm, and the share of jobs that needed the user on LinkedIn and Wuzzuf." src=".github/assets/today-light.png" width="720">
-</picture>
+<p align="center">
+  <a href="https://github.com/AGhazy94/shukatsu/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/AGhazy94/shukatsu/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-191a1b"></a>
+  <a href="#requirements"><img alt="Platform: macOS" src="https://img.shields.io/badge/platform-macOS-191a1b"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-a-round-works">How it works</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#privacy-at-a-glance">Privacy</a> ·
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+<p align="center">
+  <img alt="A first run in 34 seconds. The user tells their AI &quot;Set up my job profile&quot;, gives it a CV, confirms what it read, and answers its questions about job titles, remote work, what to avoid and how to submit. Then they say &quot;Run a shukatsu round&quot;, and the app shows the finished round and the saved rules." src=".github/assets/first-run.gif" width="760">
+</p>
+
+Shukatsu (就活, "job hunting") is a plugin and local MCP server for Claude Code, Codex and the Claude desktop app. It has no account, no server of its own and no telemetry. It is free and MIT licensed.
+
+## Quick start
+
+You need macOS and Node.js 24.15.0 or later.
+
+1. Install the plugin. These are the commands for Claude Code. [Install](#install) has Codex, the Claude desktop app and other clients.
+
+   ```sh
+   claude plugin marketplace add AGhazy94/shukatsu
+   claude plugin install shukatsu@shukatsu
+   ```
+
+2. Start a new session and say "Set up my job profile". Your AI asks for your CV, then asks you about your rules.
+3. Say "Run a shukatsu round". Your AI searches, checks each job against your rules, and applies in your browser.
+
+You can also say:
+
+- "Run a shukatsu round, 15 applications at most."
+- "Check my email for replies to my applications."
+- "Open Shukatsu", to see or edit everything yourself in the app.
 
 ## What it does
 
@@ -15,23 +58,21 @@ Shukatsu (就活, "job hunting") lets your own AI find jobs that fit your rules,
 - **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`, and text on a job page cannot change the answer. Your AI is told to obey it. The click itself happens in your browser, where Shukatsu cannot stop it.
 - **A local web app.** Review applications, rules, saved answers, CVs and rounds at `http://127.0.0.1` in your browser.
 
-Say these to your AI after you install it:
+## How a round works
 
-- "Set up my job profile from my CV."
-- "Run a shukatsu round, 15 applications at most."
-- "Check my email for replies to my applications."
-- "Open Shukatsu."
+1. Set up your profile once: your CV, then the facts your CV leaves out, which your AI asks you about.
+2. Set your rules: titles, places, pay floor, avoid list and apply mode.
+3. Say "Run a shukatsu round". Your AI opens each job site you chose in your browser. It searches one place at a time and applies there before it goes on to the next.
+4. For each job it calls the gate. A `blocked` job is skipped with its reason. An `ask` comes to you in chat.
+5. It fills the form, uploads your CV and letter, submits, and records the application only after it sees the site's confirmation. Sign-ins and CAPTCHAs stay your job, and the round report counts them per site.
+6. After the report it asks whether to check your email for replies, such as interview invitations or tests. On a yes it reads your mailbox through a Gmail connector or your browser, lists what waits for you by deadline, and never replies or opens a link. You can also say "Check my email for replies to my applications" at any time.
 
-## Privacy at a glance
+To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.0 open`. Today shows what was sent, what was skipped and what still needs you:
 
-> [!NOTE]
-> Your profile, rules, saved answers, CVs and every application live in one folder on your computer, `~/Shukatsu`, readable only by you. Shukatsu has no account, no server of its own and no telemetry.
->
-> Shukatsu makes network calls in one case. When your AI asks it to find jobs (`find_jobs`), it reads the public job feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies you choose to watch. It never opens LinkedIn or any other job site. Your AI reads those pages in your own browser.
->
-> The exception is your AI provider. Whatever your AI reads, including your profile, your CV, the postings and any email it opens for you, is sent to that provider (Anthropic or OpenAI) under its own terms. Shukatsu cannot change that.
-
-Installing through `npx` downloads the `shukatsu` package from the npm registry. The Claude Code and Codex plugins download the marketplace from GitHub.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/today-dark.png">
+  <img alt="The Today page after a round: one job sent, two skipped, one blocked as already applied, one submit waiting for the user to confirm, and the share of jobs that needed the user on LinkedIn and Wuzzuf." src=".github/assets/today-light.png" width="720">
+</picture>
 
 ## Requirements
 
@@ -41,7 +82,7 @@ Installing through `npx` downloads the `shukatsu` package from the npm registry.
 
 ## Install
 
-Pick the client you use. Each section ends with a check.
+Pick the client you use, then [check that it works](#check-that-it-works).
 
 ### Claude Code
 
@@ -50,9 +91,14 @@ claude plugin marketplace add AGhazy94/shukatsu
 claude plugin install shukatsu@shukatsu
 ```
 
+<details>
+<summary>What you get, and the same steps inside a session</summary>
+
 Inside a session, the same steps are `/plugin marketplace add AGhazy94/shukatsu` and `/plugin install shukatsu@shukatsu`. Restart open sessions afterwards.
 
 You get the skills `shukatsu:setup`, `shukatsu:round` and `shukatsu:inbox` and the MCP server `plugin:shukatsu:shukatsu`.
+
+</details>
 
 To let your AI upload your CV to job forms with Claude in Chrome, the session must be allowed to read your data folder. Adding the folder alone is refused.
 
@@ -69,14 +115,24 @@ codex plugin marketplace add AGhazy94/shukatsu
 codex plugin add shukatsu@shukatsu
 ```
 
+<details>
+<summary>The Codex TUI and the data folder</summary>
+
 In the Codex TUI, `/plugins` opens the same catalog. Codex passes the server only `HOME`, `LOGNAME`, `PATH`, `SHELL`, `TMPDIR` and `USER`. A `SHUKATSU_HOME` you set in your shell does not reach it, so under Codex the data folder is `~/Shukatsu`.
+
+</details>
 
 ### Claude desktop app
 
 1. Download `shukatsu-<version>.mcpb` from the [Releases](https://github.com/AGhazy94/shukatsu/releases) page.
 2. Double-click the file, or open **Settings > Extensions > Advanced settings > Install Extension** in Claude.
 
+<details>
+<summary>What the extension can reach</summary>
+
 Claude warns that an extension can reach everything on your computer. Shukatsu keeps everything in its data folder. Outside it, it reads only a CV you name and uses a temporary folder to print a PDF. It makes network calls only as described in [Privacy at a glance](#privacy-at-a-glance). The extension sets no `SHUKATSU_HOME`, so the data folder is `~/Shukatsu`.
+
+</details>
 
 <details>
 <summary>Any other MCP client</summary>
@@ -99,11 +155,16 @@ ok   Chrome: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome (Googl
 ok   Database: schema version 6
 ```
 
-Then say "Set up my job profile" to your AI. It reads the setup playbook from Shukatsu and asks for your CV.
+## Privacy at a glance
 
-<img alt="First run: the app opens on 'Start from your CV', reads a CV, the user confirms identity and skills, and lands on Today." src=".github/assets/first-run.gif" width="720">
+> [!NOTE]
+> Your profile, rules, saved answers, CVs and every application live in one folder on your computer, `~/Shukatsu`, readable only by you. Shukatsu has no account, no server of its own and no telemetry.
+>
+> Shukatsu makes network calls in one case. When your AI asks it to find jobs (`find_jobs`), it reads the public job feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies you choose to watch. It never opens LinkedIn or any other job site. Your AI reads those pages in your own browser.
+>
+> The exception is your AI provider. Whatever your AI reads, including your profile, your CV, the postings and any email it opens for you, is sent to that provider (Anthropic or OpenAI) under its own terms. Shukatsu cannot change that.
 
-The same first run as an [MP4 (341 KB)](.github/assets/first-run.mp4).
+Installing through `npx` downloads the `shukatsu` package from the npm registry. The Claude Code and Codex plugins download the marketplace from GitHub.
 
 ## Your data folder
 
@@ -113,19 +174,6 @@ The same first run as an [MP4 (341 KB)](.github/assets/first-run.mp4).
 - To back up, use **Settings > Export to a file** in the app. It writes a copy through the live database, so it is safe while your AI is working. **Import a file** restores one.
 - A database written by a newer Shukatsu is refused by an older one, with a message to update.
 - To erase everything, use **Settings > Delete everything**, or delete the folder.
-
-## How a round works
-
-1. Set up your profile once: your CV, then the facts your CV leaves out, which your AI asks you about.
-2. Set your rules: titles, places, pay floor, avoid list and apply mode.
-3. Say "Run a shukatsu round". Your AI opens each job site you chose in your browser. It searches one place at a time and applies there before it goes on to the next.
-4. For each job it calls the gate. A `blocked` job is skipped with its reason. An `ask` comes to you in chat.
-5. It fills the form, uploads your CV and letter, submits, and records the application only after it sees the site's confirmation. Sign-ins and CAPTCHAs stay your job, and the round report counts them per site.
-6. After the report it asks whether to check your email for replies, such as interview invitations or tests. On a yes it reads your mailbox through a Gmail connector or your browser, lists what waits for you by deadline, and never replies or opens a link. You can also say "Check my email for replies to my applications" at any time.
-
-Run `npx -y shukatsu@0.1.0 open`, or say "Open Shukatsu", to review the round in the app.
-
-<img alt="Shukatsu on a 375 px phone screen: the 'Confirm what we read' step after a CV upload." src=".github/assets/cv-review-phone.png" width="240">
 
 ## Troubleshooting
 
