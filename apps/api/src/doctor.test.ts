@@ -1,8 +1,9 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runChecks } from "@/doctor";
+import { chromeCandidates } from "@/modules/cv/render-pdf";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "shukatsu-doctor-"));
 
@@ -47,5 +48,55 @@ describe("doctor's Chrome line", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("on Windows", () => {
+  const none = () => ({ kind: "not_found" as const, looked: [] });
+
+  it("judges no file modes, which Windows does not keep", () => {
+    const dir = scratch();
+    try {
+      const home = join(dir, "home");
+      const folder = runChecks({ SHUKATSU_HOME: home }, none, "win32").find((c) => c.name === "Data folder");
+      expect(folder).toMatchObject({ ok: true, detail: home });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("never starts Chrome to ask its version, because it would open a window", () => {
+    const dir = scratch();
+    try {
+      const started = join(dir, "started");
+      const chrome = join(dir, "chrome");
+      writeFileSync(chrome, `#!/bin/sh\ntouch "${started}"\n`);
+      chmodSync(chrome, 0o755);
+      const checks = runChecks({ SHUKATSU_HOME: join(dir, "home") }, () => ({ kind: "found", path: chrome }), "win32");
+      expect(checks.find((c) => c.name === "Chrome")).toMatchObject({ ok: true, detail: chrome });
+      expect(existsSync(started)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("where Chrome is looked for", () => {
+  it("covers the usual places on each system, SHUKATSU_CHROME first", () => {
+    const windows = {
+      SHUKATSU_CHROME: "D:\\chrome.exe",
+      PROGRAMFILES: "C:\\Program Files",
+      "PROGRAMFILES(X86)": "C:\\Program Files (x86)",
+      LOCALAPPDATA: "C:\\Users\\Mona Ali\\AppData\\Local",
+    };
+    const found = chromeCandidates(windows, "win32");
+    expect(found[0]).toBe("D:\\chrome.exe");
+    expect(found).toContain("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe");
+    expect(found).toContain("C:\\Users\\Mona Ali\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe");
+    // Every Windows has Edge, which prints the same way.
+    expect(found.at(-1)).toMatch(/msedge\.exe$/);
+    expect(chromeCandidates({}, "linux")).toEqual(
+      expect.arrayContaining(["/usr/bin/google-chrome", "/usr/bin/chromium"]),
+    );
   });
 });

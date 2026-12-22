@@ -25,6 +25,8 @@ const RULES: { name: string; pattern: RegExp; allowed: Record<string, string> }[
     allowed: {
       "apps/api/src/web/opener.ts":
         "the product's opener, skipped by SHUKATSU_NO_BROWSER and replaced by SHUKATSU_OPENER",
+      "test/platform/smoke.mjs":
+        "puts a fake Linux opener on PATH; only on GitHub's own Windows machine does it start a browser",
       "apps/api/test/fixtures/cv/make-fixtures.mjs": "headless Chrome with a throwaway --user-data-dir, run by hand",
       "apps/api/src/modules/cv/render-pdf.ts":
         "make_cv prints with headless Chrome and a throwaway --user-data-dir; it never opens a window (make-cv.test.ts)",

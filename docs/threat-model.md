@@ -32,7 +32,7 @@ job sites, emails ──text──▶ the user's AI ──stdio──▶ shukats
 | A website whose name later resolves to 127.0.0.1 (DNS rebinding) | The app, as if it were the same origin | The server answers only `Host: 127.0.0.1:<port>` and `localhost:<port>`. Anything else gets 403, before any route runs. |
 | A server on another port of 127.0.0.1, run by another account | Every cookie the browser holds for 127.0.0.1, because cookies ignore the port | No cookie carries the key. Five browsers sent a cookie to such a server, and none sent the header (measured). |
 | A script inside a saved posting | Whatever the app's page can do | Posting text leaves the server as JSON and is shown as text. The app never renders a stored page PDF. |
-| Another account on the same computer | Files in the home folder, under the usual umask | The data folder is `0700` and its files `0600`, whatever the umask. |
+| Another account on the same computer | Files in the home folder, under the usual umask | The data folder is `0700` and its files `0600`, whatever the umask. Windows ignores these modes, so there the user folder's own permissions decide. |
 | Anyone on the network | Nothing | The server listens on 127.0.0.1 only, and `shukatsu mcp` opens no port. |
 | Software running as the same user | The database, the CVs and `run.json`, which holds the key | Nothing. That is the operating system's boundary, as for any file the user owns. |
 
@@ -78,4 +78,4 @@ What the AI reads goes to the user's AI provider. With the `inbox` playbook that
 
 - DNS rebinding was simulated with a forged `Host` header, not a real attack from a browser.
 - The other-account rows rest on file modes. They were not tried from a second account.
-- Windows and Linux: none of this was run there.
+- Windows and Linux: CI installs and starts Shukatsu there and checks that the API needs its key. Nothing else on this page was tried on them.

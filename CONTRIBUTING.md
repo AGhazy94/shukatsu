@@ -8,7 +8,7 @@ Most of the code needs none. The rules, the modules, the web app and the fake bo
 
 ## Set up
 
-You need Node.js 24.15.0 or later and pnpm (the version in `package.json`'s `packageManager` field). Shukatsu is developed and tested on macOS.
+You need Node.js 24.15.0 or later and pnpm (the version in `package.json`'s `packageManager` field). Shukatsu is developed on macOS, and CI also starts it on Linux and Windows.
 
 ```sh
 pnpm install
@@ -39,7 +39,7 @@ These settings help while you develop:
 | `SHUKATSU_NO_BROWSER=1` | `open` and `open_app` start the server and open no browser |
 | `SHUKATSU_OPENER` | A program to run instead of the system's opener. It gets the launch file's path |
 | `SHUKATSU_PORT` | The web server's port. Left out, the system picks one |
-| `SHUKATSU_CHROME` | The Chrome or Chromium that prints PDFs. Needed on Linux and Windows |
+| `SHUKATSU_CHROME` | The Chrome or Chromium that prints PDFs, when it is not in its usual place |
 | `SHUKATSU_WEB_DIR` | Another build of the web app to serve |
 
 If you open the checkout in Claude Code, `.claude/settings.json` adds one hook. It runs `scripts/hooks/no-owner-browser.mjs` before each shell command and refuses the ones that would open your own browser.

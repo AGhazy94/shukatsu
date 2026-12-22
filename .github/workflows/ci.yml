@@ -24,3 +24,30 @@ jobs:
       - run: pnpm check
       - run: pnpm plugin:check
       - run: pnpm test
+      - run: pnpm package
+      - run: npm pack ./dist/shukatsu --pack-destination dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist/*.tgz
+          if-no-files-found: error
+
+  platforms:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - shell: bash
+        run: node test/platform/smoke.mjs shukatsu-*.tgz

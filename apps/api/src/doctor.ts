@@ -27,7 +27,7 @@ const CHROME_FIX =
   "Install Google Chrome or Chromium, or set SHUKATSU_CHROME to its program. Only make_cv and make_letter need it.";
 
 /** The Chrome that prints CVs and letters, started once with --version; without it make_cv and make_letter fail and nothing else does. */
-function chromeCheck(found: ChromeLookup): Check {
+function chromeCheck(found: ChromeLookup, platform: NodeJS.Platform): Check {
   if (found.kind === "not_found")
     return {
       name: "Chrome",
@@ -36,6 +36,8 @@ function chromeCheck(found: ChromeLookup): Check {
       detail: "not found (needed only for make_cv and make_letter)",
       fix: CHROME_FIX,
     };
+  // On Windows chrome.exe answers --version by opening a window.
+  if (platform === "win32") return { name: "Chrome", ok: true, detail: found.path, fix: "" };
   try {
     const version = execFileSync(found.path, ["--version"], { encoding: "utf8", timeout: 10_000 }).trim();
     return { name: "Chrome", ok: true, detail: `${found.path} (${version})`, fix: "" };
@@ -48,6 +50,7 @@ function chromeCheck(found: ChromeLookup): Check {
 export function runChecks(
   env: Record<string, string | undefined> = process.env,
   chrome: () => ChromeLookup = () => findChrome(chromeCandidates(env)),
+  platform: NodeJS.Platform = process.platform,
 ): Check[] {
   const checks: Check[] = [];
   const nodeOk = nodeIsSupported(process.version);
@@ -57,7 +60,7 @@ export function runChecks(
     detail: `${process.version} (needs ${MIN_NODE.join(".")} or later)`,
     fix: "Install Node 24.15.0 or later from nodejs.org.",
   });
-  checks.push(chromeCheck(chrome()));
+  checks.push(chromeCheck(chrome(), platform));
   const root = dataFolderPath(env);
   let folder: ReturnType<typeof openDataFolder>;
   try {
@@ -99,6 +102,11 @@ export function runChecks(
     });
   }
   folder.secureFiles();
+  // Windows keeps no such modes: the folder takes the permissions of the user folder it is in.
+  if (platform === "win32") {
+    checks.splice(1, 0, { name: "Data folder", ok: true, detail: root, fix: "" });
+    return checks;
+  }
   const folderMode = mode(folder.root);
   const fileMode = mode(folder.databaseFile);
   checks.splice(1, 0, {
