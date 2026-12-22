@@ -217,4 +217,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) to set up a checkout and run the checks.
 
 ## License
 
-[MIT](LICENSE). Built by [Ahmed Ghazy](https://ahmed-ghazy.com).
+[MIT](LICENSE). Built by [Ahmed Ghazy](https://ahmed-ghazy.com). Shukatsu is free. If it helped you, you can [support its development](https://paypal.me/KinGaming69).
