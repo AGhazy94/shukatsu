@@ -10,13 +10,19 @@ import type {
   TextKind,
   WorkJob,
 } from "../domain.js";
-import { normaliseForMatch } from "./text.js";
+import { containsWholeWords, normaliseForMatch } from "./text.js";
 
 export type CvLanguage = "en" | "ar";
 
 /** Letters and digits of any script, each run joined by "_": "Mona Ali" is "Mona_Ali", "منى علي" is "منى_علي". */
 export function fileStem(text: string): string {
   return (text.normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).join("_");
+}
+
+/** Whether the user's words hold the file's name, however they spelled its spaces, dashes, case or ".pdf". */
+export function namesFile(userSaid: string, path: string): boolean {
+  const name = normaliseForMatch((path.split(/[\\/]/).pop() ?? "").replace(/\.pdf$/i, ""));
+  return name !== "" && containsWholeWords(normaliseForMatch(userSaid), name);
 }
 
 /** The person's name as a file stem: given and family name when known, else the full name; "" when neither is. */

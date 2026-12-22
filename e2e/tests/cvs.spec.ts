@@ -37,7 +37,7 @@ const PDF = readFileSync(new URL("../../apps/api/test/fixtures/cv/one-column.pdf
 /** Keeps a résumé file as the user's AI does; a trailing PDF comment makes each file's bytes its own. */
 async function keepResume(mcp: Mcp, path: string, label: string, titles: string[], makeDefault = false) {
   writeFileSync(path, Buffer.concat([PDF, Buffer.from(`\n% ${label}\n`)]));
-  ok(await mcp.call("read_cv", { path, keep: { kind: "as_resume_file", label, makeDefault, titles } }));
+  ok(await mcp.call("read_cv", { path, userSaid: path, keep: { kind: "as_resume_file", label, makeDefault, titles } }));
 }
 
 test("every uploaded résumé shows the job titles it is sent for", async ({ page, app, mcp }, info) => {

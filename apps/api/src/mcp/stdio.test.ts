@@ -124,7 +124,7 @@ describe("shukatsu mcp over stdio", () => {
 
     await kind("get_playbook", { name: "round" });
     await kind("check_text", { text: "two words", kind: "body", limit: { kind: "words", max: 5 } });
-    await kind("read_cv", { path: cvFixture, keep: { kind: "no" } });
+    await kind("read_cv", { path: cvFixture, userSaid: cvFixture, keep: { kind: "no" } });
     const profile = await kind("get_profile", { parts: ["identity", "gaps"] });
     const identity = (profile.parts as { part: string; value: unknown }[])[0]?.value as Record<string, unknown>;
     await kind("save_profile", {
@@ -340,6 +340,7 @@ describe("shukatsu mcp over stdio", () => {
     };
     const read = await ok("read_cv", {
       path: cvFixture,
+      userSaid: `My CV is ${cvFixture}`,
       keep: { kind: "as_resume_file", label: "Frontend", makeDefault: true },
     });
     const sections = read.sections as { heading: string; text: string }[];

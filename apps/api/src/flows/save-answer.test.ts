@@ -159,6 +159,7 @@ describe("an answer worked out from the user's facts", () => {
     const tools = await save("Which AI tools do you use?", { kind: "short_text", text: "Claude Code and Codex" });
     const out = await h.ai.read_cv({
       path: cvFixture as never,
+      userSaid: cvFixture,
       keep: { kind: "as_resume_file", label: "CV", makeDefault: true },
     });
     const read = ok(out);

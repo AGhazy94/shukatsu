@@ -170,7 +170,11 @@ export async function runLifecycle({ home, launch = checkoutLaunch, webVia = "pr
     // 1. Onboarding through the AI door: read_cv, save_profile, save_rules.
     const read = ok(
       "read_cv",
-      await mcp.call("read_cv", { path: CV, keep: { kind: "as_resume_file", label: "Layla CV", makeDefault: true } }),
+      await mcp.call("read_cv", {
+        path: CV,
+        userSaid: CV,
+        keep: { kind: "as_resume_file", label: "Layla CV", makeDefault: true },
+      }),
     );
     assert.ok(read.stored.resumeFile.path);
     const before = ok("get_profile", await mcp.call("get_profile", { parts: ["identity"] }));

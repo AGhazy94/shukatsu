@@ -61,9 +61,11 @@ const tables = (file: string) => {
 const mode = (path: string) => statSync(path).mode & 0o777;
 
 async function keepFixture() {
-  const out = await services
-    .as("ai")
-    .read_cv({ path: fixture as never, keep: { kind: "as_resume_file", label: "Frontend", makeDefault: true } });
+  const out = await services.as("ai").read_cv({
+    path: fixture as never,
+    userSaid: String(fixture),
+    keep: { kind: "as_resume_file", label: "Frontend", makeDefault: true },
+  });
   if (!("result" in out) || out.result.stored.kind !== "kept") throw new Error(JSON.stringify(out));
   return out.result.stored.resumeFile;
 }

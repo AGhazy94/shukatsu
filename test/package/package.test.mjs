@@ -98,7 +98,7 @@ test("mcp writes only JSON-RPC to stdout, carries its icon, lists the tools, ser
     const pdf = join(root, "apps/api/test/fixtures/cv/one-column.pdf");
     const { result: cv } = await request("tools/call", {
       name: "read_cv",
-      arguments: { path: pdf, keep: { kind: "no" } },
+      arguments: { path: pdf, userSaid: pdf, keep: { kind: "no" } },
     });
     assert.equal(cv.isError, undefined, cv.content?.[0]?.text);
     assert.ok(cv.structuredContent.result.pages >= 1);

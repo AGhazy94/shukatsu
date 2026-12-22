@@ -6,14 +6,16 @@ import {
   linkSync,
   openSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { CvSentKnown, CvVariant, LocalPath, ResumeFile, Revision, UtcDateTime } from "@shukatsu/shared/domain";
+import { namesFile } from "@shukatsu/shared/rules/cv";
 import { resumeForTitle } from "@shukatsu/shared/rules/resume";
 import type { ToolError, ToolInput, ToolOk, ToolOutcome } from "@shukatsu/shared/tools";
 import type { Database, Reader, Row, Writer } from "@/lib/db/database";
@@ -26,11 +28,13 @@ const MAX_BYTES = 20 * 1024 * 1024;
 
 type FileProblem = Extract<ToolError<"read_cv">, { code: "file_problem" }>["problem"];
 
-const PROBLEMS: Record<Exclude<FileProblem, "outside_allowed_folders">, string> = {
+const PROBLEMS: Record<FileProblem, string> = {
   not_found: "There is no file at this path. Check the path and try again.",
   not_readable: "Shukatsu cannot open this file. It may be a folder, locked with a password, or not shared with you.",
   not_a_pdf: "This file is not a PDF. Save the CV as a PDF and try again.",
   too_large: "This file is over 20 MB, which is too big for a CV.",
+  not_named_by_user:
+    "Shukatsu reads a CV only when the user names the file. Ask them which file it is, then call again with their words, the file's name included, in userSaid.",
 };
 
 const fileProblem = (path: string, problem: keyof typeof PROBLEMS): { error: ToolError<"read_cv"> } => ({
@@ -49,15 +53,28 @@ function load(path: string): { bytes: Uint8Array } | { problem: keyof typeof PRO
   }
 }
 
+/** Whether the file really lies in one of these folders, links followed. */
+function keptByShukatsu(path: string, folders: readonly string[]): boolean {
+  try {
+    const folder = dirname(realpathSync(path));
+    return folders.some((own) => realpathSync(own) === folder);
+  } catch {
+    return false;
+  }
+}
+
 /** Reads a CV locally and, when asked, keeps a copy as a résumé file. */
 export async function readCv(
   db: Database,
   resumes: string,
-  { path: given, keep }: ToolInput<"read_cv">,
+  folders: readonly string[],
+  { path: given, userSaid, keep }: ToolInput<"read_cv">,
   personStem: string,
 ): Promise<ToolOutcome<"read_cv">> {
   // An AI often writes the home folder as `~`; the server has no shell to expand it.
   const path = given.startsWith("~/") ? join(homedir(), given.slice(2)) : given;
+  // Checked before the disk is touched, so a refusal does not say whether the file exists.
+  if (!keptByShukatsu(path, folders) && !namesFile(userSaid, path)) return fileProblem(given, "not_named_by_user");
   const file = load(path);
   if ("problem" in file) return fileProblem(given, file.problem);
   const read = await readCvBytes(db, resumes, { bytes: file.bytes, originalName: basename(path), keep, personStem });

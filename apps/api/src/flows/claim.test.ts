@@ -101,7 +101,7 @@ describe("claim_application", () => {
     const pdf = (name: string) => join(import.meta.dirname, "../../test/fixtures/cv", name);
     const keep = async (file: string, label: string, titles: string[], makeDefault: boolean) => {
       const input = { path: pdf(file) as never, keep: { kind: "as_resume_file" as const, label, makeDefault, titles } };
-      const { stored } = ok(await h.ai.read_cv(input));
+      const { stored } = ok(await h.ai.read_cv({ ...input, userSaid: input.path }));
       if (stored.kind !== "kept") throw new Error("not kept");
       return stored.resumeFile;
     };
@@ -128,6 +128,7 @@ describe("claim_application", () => {
     ok(
       await h.ai.read_cv({
         path: react.path,
+        userSaid: "",
         keep: { kind: "as_resume_file", label: "React", makeDefault: false, titles: ["AI"] },
       }),
     );
@@ -147,6 +148,7 @@ describe("claim_application", () => {
       const { stored } = ok(
         await h.ai.read_cv({
           path: pdf(file),
+          userSaid: pdf(file),
           keep: { kind: "as_resume_file", label, makeDefault: false, titles: ["Frontend"] },
         }),
       );

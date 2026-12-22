@@ -225,7 +225,7 @@ export function createServices({
         return { result: { kind: "compared", ...checkTitles(titles, past) } };
       }),
 
-    read_cv: (input) => guarded(() => readCv(db, folder.resumes, input, person())),
+    read_cv: (input) => guarded(() => readCv(db, folder.resumes, [folder.resumes, folder.cvs], input, person())),
 
     make_cv: (input) => guarded(() => makeCv(db, folder.cvs, chrome, input)),
 

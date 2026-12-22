@@ -300,6 +300,7 @@ async function main() {
         "read_cv",
         await mcp.call("read_cv", {
           path: cvPath,
+          userSaid: cvPath,
           keep: { kind: "as_resume_file", label, makeDefault: n === 0, titles: links },
         }),
       );

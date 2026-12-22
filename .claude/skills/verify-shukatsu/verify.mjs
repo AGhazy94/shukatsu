@@ -436,7 +436,7 @@ async function keepResumes(mcp, dir) {
   ]) {
     const path = join(dir, name);
     writeFileSync(path, Buffer.concat([pdf, Buffer.from(`\n% ${label}\n`)]));
-    const kept = await mcp.call("read_cv", { path, keep: { kind: "as_resume_file", label, makeDefault, titles } });
+    const kept = await mcp.call("read_cv", { path, userSaid: path, keep: { kind: "as_resume_file", label, makeDefault, titles } });
     if (kept?.result?.stored?.kind !== "kept") throw new Error(`read_cv did not keep ${name}: ${JSON.stringify(kept)}`);
   }
 }

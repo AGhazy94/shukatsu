@@ -7,6 +7,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -44,7 +45,7 @@ afterEach(() => {
 });
 
 const readCv = (path: string, keep: ToolInput<"read_cv">["keep"] = { kind: "no" }) =>
-  tools.read_cv({ path, keep } as ToolInput<"read_cv">);
+  tools.read_cv({ path, userSaid: `Use ${path}`, keep } as ToolInput<"read_cv">);
 
 async function ok(path: string, keep?: ToolInput<"read_cv">["keep"]) {
   const out = await readCv(path, keep);
@@ -64,6 +65,40 @@ const kept = async (path: string, label: string, makeDefault: boolean) => {
   return stored.resumeFile;
 };
 const resumeRows = () => db.read((r) => r.all("SELECT * FROM resume_files ORDER BY added_at, id"));
+
+describe("which files read_cv opens", () => {
+  const read = (path: string, userSaid: string) =>
+    tools.read_cv({ path: path as never, userSaid, keep: { kind: "no" } });
+
+  it("reads a file the user named, in their own spelling", async () => {
+    const path = join(work, "Layla_Example-CV.pdf");
+    copyFileSync(fixture("one-column"), path);
+    for (const said of ["Use Layla Example CV", "it is layla_example-cv.pdf in my downloads", `Read ${path}`])
+      expect(await read(path, said)).toMatchObject({ result: { kind: "read" } });
+  });
+
+  it("refuses a file nobody named, whether or not it exists", async () => {
+    const path = join(work, "bank-statement.pdf");
+    copyFileSync(fixture("one-column"), path);
+    for (const [file, said] of [
+      [path, ""],
+      [path, "Set up my profile from my CV"],
+      [join(work, "missing.pdf"), ""],
+    ] as const)
+      expect(await read(file, said)).toMatchObject({ error: { code: "file_problem", problem: "not_named_by_user" } });
+  });
+
+  it("reads a kept file by its own path without asking, but not a link in that folder to another file", async () => {
+    const own = await kept(fixture("one-column"), "Frontend", true);
+    expect(await read(own.path, "")).toMatchObject({ result: { kind: "read" } });
+    const outside = join(work, "secret.pdf");
+    copyFileSync(fixture("one-column"), outside);
+    symlinkSync(outside, join(folder.resumes, "link.pdf"));
+    expect(await read(join(folder.resumes, "link.pdf"), "")).toMatchObject({
+      error: { problem: "not_named_by_user" },
+    });
+  });
+});
 
 describe("read_cv", () => {
   it("reads a CV without keeping it", async () => {
