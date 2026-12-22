@@ -138,6 +138,16 @@ describe("classifyDuplicate", () => {
     expect(classifyDuplicate(job, [elsewhere])).toMatchObject({ kind: "possible" });
   });
 
+  it("tells roles apart by what follows the dash when the words before it name none", () => {
+    const web = existing("app_dddddddd", "applied", "Acme", "Engineer - Web Development, Doha");
+    expect(classifyDuplicate({ ...job, title: "Engineer - AI" }, [web])).toMatchObject({
+      kind: "same_company_other_role",
+    });
+    expect(classifyDuplicate({ ...job, title: "Engineer - Web Development, Doha" }, [web])).toMatchObject({
+      kind: "possible",
+    });
+  });
+
   it("asks once about another role at the same company", () => {
     const other = existing("app_eeeeeeee", "rejected", "Acme", "Backend Engineer");
     expect(classifyDuplicate(job, [other])).toMatchObject({
@@ -226,6 +236,19 @@ describe("decideClaim", () => {
       kind: "blocked",
       reason: capped.reason,
     });
+  });
+
+  it("leaves an untargeted title to the AI that read the posting, and nothing else", () => {
+    const rules = { verdict: "ask" as const, reasons: [titleAsk, { code: "place_unclear" as const }] };
+    const input = { duplicate: none, cap: under, resolved: [], passedInRound: [], otherRoleAtCompany: "ask" as const };
+    expect(decideClaim({ ...input, rules, titleFits: true })).toEqual({
+      kind: "ask",
+      reasons: [{ code: "place_unclear" }],
+    });
+    expect(decideClaim({ ...input, rules: { ...rules, reasons: [titleAsk] }, titleFits: true })).toMatchObject({
+      kind: "claim",
+    });
+    expect(decideClaim({ ...input, rules })).toMatchObject({ kind: "ask", reasons: [titleAsk, {}] });
   });
 
   it("asks every duplicate and rule ask together", () => {

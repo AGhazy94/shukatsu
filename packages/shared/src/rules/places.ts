@@ -255,6 +255,10 @@ const RESIDENT_BEFORE = phrases([
   "مقيمه في",
   "يقيم في",
 ]);
+const PLACED_IN = phrases(["based in", "located in"]);
+// Words that turn "based in" into something asked of the applicant.
+const DEMAND =
+  /\b(must|should|need|needs|required?|only|currently|already|you|your|you're|candidates?|applicants?|individuals?|people|talents?)\b/i;
 const RIGHT_TO_WORK_BEFORE = phrases([
   "right to work in",
   "authorised to work in",
@@ -309,8 +313,8 @@ export type ResidencyLock = {
   /** Countries the posting limits the job to; empty when it limits it without naming one ("citizens only"). */
   countries: CountryCode[];
   nationalsOnly: boolean;
-  /** It asks only for the right to work there, not to live there or to be a national. */
-  rightToWork: boolean;
+  /** It does not ask anyone to live there already: a right to work, or a role or office "based in" the country. */
+  mild: boolean;
   hedged: boolean;
 };
 
@@ -330,6 +334,7 @@ export function residencyLocks(text: string): ResidencyLock[] {
     let nationalsOnly = false;
     let locked = false;
     let resident = false;
+    let onlyPlaced = true;
     countries.forEach((found, i) => {
       // A country joined to its neighbours by "or", "and" or nothing reads with them: "the UK or Egypt".
       let first = i;
@@ -353,6 +358,7 @@ export function residencyLocks(text: string): ResidencyLock[] {
       if (national || living || before(RIGHT_TO_WORK_BEFORE)) {
         locked = true;
         resident ||= national || living;
+        if (living && !before(PLACED_IN)) onlyPlaced = false;
         nationalsOnly ||= national;
         for (const c of found.codes) codes.add(c);
       }
@@ -366,7 +372,7 @@ export function residencyLocks(text: string): ResidencyLock[] {
       locks.push({
         countries: [...codes].sort(),
         nationalsOnly,
-        rightToWork: !resident && !nationalsOnly,
+        mild: !nationalsOnly && (!resident || (onlyPlaced && !DEMAND.test(sentence))),
         hedged: isHedged(sentence),
       });
   }

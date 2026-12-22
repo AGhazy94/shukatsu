@@ -111,6 +111,13 @@ describe("matchTargetTitle", () => {
     expect(matchTargetTitle(target, title)).toEqual({ kind: "none" });
   });
 
+  it("finds a role written after its worker: Engineer - AI is an AI Engineer", () => {
+    const target = [{ name: "AI Engineer", wordings: [], searchAlone: true }];
+    expect(matchTargetTitle(target, "Engineer - AI").kind).toBe("matched");
+    expect(matchTargetTitle(target, "Senior Engineer (AI)").kind).toBe("matched");
+    expect(matchTargetTitle(target, "Engineer - Civil")).toEqual({ kind: "none" });
+  });
+
   it("matches a wording by all its words, its own tail included", () => {
     const target = [{ name: "AI Engineer", wordings: ["Software Engineer - AI"], searchAlone: true }];
     expect(matchTargetTitle(target, "Java Software Engineer")).toEqual({ kind: "none" });
@@ -486,12 +493,21 @@ describe("a right to work where the user already looks for on-site jobs", () => 
     expect(check({ place: onsite("SA"), postingText: asks }, places)).toEqual({ verdict: "pass" });
   });
 
+  it.each([
+    "This is a full-time hybrid role based in Saudi Arabia, with some work from home.",
+    "Our office is located in Saudi Arabia.",
+  ])("is not read from where the role itself is: %s", (postingText) => {
+    expect(check({ place: onsite("SA"), postingText }, places)).toEqual({ verdict: "pass" });
+  });
+
   it("still blocks for a remote job, and residents or nationals wording blocks anywhere", () => {
     const remote: JobSeen["place"] = { kind: "remote", openTo: { kind: "anywhere" } };
     expect(check({ place: remote, postingText: asks }, places)).toEqual(blocked("residency"));
     for (const line of [
       "Saudi nationals only.",
       "Must be based in Saudi Arabia.",
+      "Candidates based in Saudi Arabia will be considered.",
+      "You are currently located in Saudi Arabia.",
       "Authorized to work in Saudi Arabia, Saudi nationals only",
     ])
       expect(check({ place: onsite("SA"), postingText: line }, places), line).toEqual(blocked("residency"));

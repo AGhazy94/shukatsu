@@ -142,6 +142,7 @@ export function claimApplication(
         resolved: cited.asks,
         passedInRound: roundId ? passedInRound(w, roundId) : [],
         otherRoleAtCompany: current.rules.targets.otherRoleAtCompany,
+        titleFits: input.titleFits !== undefined,
         leftForUser: roundId ? leftInRound(w, savedRowsFor(identity, existing), roundId) : undefined,
       });
 

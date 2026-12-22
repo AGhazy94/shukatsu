@@ -35,6 +35,13 @@ describe("the résumé for a job title", () => {
     expect(pick("Full Stack Product Engineer", [...all, product])?.[0]).toBe("product");
   });
 
+  it("lets the specialty after a plain Software Engineer decide", () => {
+    expect(pick("Staff Software Engineer - Frontend")?.[0]).toBe("front");
+    expect(pick("Senior Software Engineer – AI & Cloud Applications")?.[0]).toBe("ai");
+    expect(pick("Senior Software Engineer - Cairo")?.[0]).toBe("full");
+    expect(pick("Full Stack Engineer - AI team")?.[0]).toBe("full");
+  });
+
   it("matches a link by all its words, a dash or brackets in it included", () => {
     const odd = [front, cv("ai", ["Software Engineer - AI", "Engineer (LLM)"])];
     expect(pick("Mechanical Engineer", odd)).toEqual(["front", { kind: "default" }]);

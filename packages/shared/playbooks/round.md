@@ -39,6 +39,7 @@ Open only the site's result pages, the job's own page, and its apply form, on th
 2. A clear mismatch or a closed posting: `skip_job` with the reason. The page already shows the site's own applied mark: never apply again; `skip_job` with `other` and the mark in the note, and keep it for the question at the end. Otherwise `claim_application` before opening any form, with every URL form seen, the posting text and its place, pay, employment type and residency (living there or being a national; a right to work alone is not one where the rules list the country for on-site jobs). Take the employment type from the site's own label beside the title when it has one ("Part-time"), even when the text says otherwise.
    - Send the posting itself as `postingText`, not the page around it. If the posting alone is over 100,000 characters, never cut it: `skip_job` with `other`, note that it is too long to save whole, and tell the user.
    - `blocked`: do not apply.
+   - A title that is not a target is yours to judge, never the user's: when the work matches the profile's skills, send `titleFits` with the reason; when it does not, `skip_job` with `title_mismatch`. Never ask the user whether to apply to a job you think fits.
    - `ask`: put each reason to the user. Only after their yes, claim again with the `screeningId` in `resolvedAsks`.
 3. `claimed`: fill the form.
    - `find_answer` for each question, with a choice field's `options` as shown and the `topic` (currency, skill or country) when it asks for pay, years, work rights or sponsorship. Fill `exact` and `from_profile` answers; for `option_candidates` the user picks.
@@ -63,7 +64,7 @@ Create an account, sign in for the user, type a password, solve a CAPTCHA, messa
 
 ## Finish
 
-`finish_round`. Tell the user what was applied, skipped and blocked with reasons, the unconfirmed claims, the days no search covered, the help share per site, and one line for each of `answersToCheck` (question, answer and the quote behind it) for the user to check.
+`finish_round`. Tell the user what was applied, skipped and blocked with reasons, the unconfirmed claims, the days no search covered, the help share per site, each job you applied to under `titleFits` and why, and one line for each of `answersToCheck` (question, answer and the quote behind it) for the user to check.
 
 Then look once for applications the user sent without you. Open the first page of the applied list on each site you searched, where it has one (LinkedIn: `linkedin.com/jobs-tracker/?stage=applied`), and read back only to the site's `window.from`, or on a `firstSearch` only to the start of this round; never earlier. Drop the ones `already_applied` knows. If any are left, with the ones whose page had the applied mark, name them in one question: track all, choose, or none. `save_job` only those the user picks, with `applied_by_user`, `cvSent` `not_recorded` and the list's own line as `postingText`. None left: ask nothing.
 

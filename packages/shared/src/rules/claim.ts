@@ -39,7 +39,9 @@ export function matchTargetTitle(
   jobTitle: string,
 ): { kind: "none" } | { kind: "matched"; target: TargetTitle } {
   const whole = wholeTitle(jobTitle);
-  const read = leavesRoleOpen(jobTitle) ? whole : normaliseTitle(jobTitle);
+  const core = normaliseTitle(jobTitle);
+  // "Engineer - AI" is an AI Engineer: an open first part is also read after its tail.
+  const read = (leavesRoleOpen(jobTitle) ? `${whole} ${core.split(" ").at(-1)}` : core) as NormalisedText;
   const target = titles.find((t) =>
     [t.name, ...t.wordings].some((wording) => {
       const asTyped = wholeTitle(wording);
@@ -134,7 +136,7 @@ function screenPlace({ rules, authorisedIn, job, place, placeFromWords }: Contex
     ...stated,
     ...[job.title, job.postingText, ...job.formQuestions]
       .flatMap(residencyLocks)
-      .filter((lock) => !(lock.rightToWork && chosen && lock.countries.includes(chosen))),
+      .filter((lock) => !(lock.mild && chosen && lock.countries.includes(chosen))),
   ];
   const clear = new Set<CountryCode>();
   const unclear = new Set<CountryCode>();
@@ -362,7 +364,11 @@ export function classifyDuplicate(
   const company = normaliseCompany(job.employer.name);
   const title = normaliseTitle(job.title);
   const sameCompany = sent.filter((row) => !row.employerHidden && row.companyNorm === company);
-  const sameRole = sameCompany.find((row) => row.titleNorm === title);
+  // "Engineer - AI" and "Engineer - Web Development" share only the word that names no role.
+  const open = leavesRoleOpen(job.title);
+  const sameRole = sameCompany.find(
+    (row) => row.titleNorm === title && (!open || wholeTitle(row.title) === wholeTitle(job.title)),
+  );
   if (sameRole) return { kind: "possible", existing: asMatch(sameRole) };
   if (sameCompany.length)
     return { kind: "same_company_other_role", company, existing: sameCompany.slice(0, 10).map(asMatch) };
@@ -391,8 +397,10 @@ export function decideClaim(input: {
   otherRoleAtCompany: OtherRoleRule;
   /** The saved row of this job that a claim of this round handed to the user. */
   leftForUser?: ApplicationId | undefined;
+  /** The AI read the posting and says why the job fits though its title is not a target. */
+  titleFits?: boolean;
 }): ClaimDecision {
-  const { duplicate, rules, cap, resolved, passedInRound, otherRoleAtCompany, leftForUser } = input;
+  const { duplicate, rules, cap, resolved, passedInRound, otherRoleAtCompany, leftForUser, titleFits } = input;
   if (duplicate.kind === "same_job") {
     const { matchedBy, existing } = duplicate;
     const code = existing.stage === "submitting" ? "submitted_unconfirmed" : "already_applied";
@@ -414,7 +422,7 @@ export function decideClaim(input: {
     ...(duplicate.kind === "same_company_other_role" && otherRoleAtCompany === "ask" && !companyPassed
       ? [{ code: "same_company_other_role" as const, existing: duplicate.existing }]
       : []),
-    ...(rules.verdict === "ask" ? rules.reasons : []),
+    ...(rules.verdict === "ask" ? rules.reasons.filter((r) => !(titleFits && r.code === "title_not_targeted")) : []),
   ];
   const passed = (reason: AskReason, ask: ResolvedAsk) => ask.reasons.some((r) => reasonKey(r) === reasonKey(reason));
   const open = asked.filter((reason) => !resolved.some((ask) => passed(reason, ask)));

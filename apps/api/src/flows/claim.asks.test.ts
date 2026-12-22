@@ -66,6 +66,19 @@ describe("asks past the tenth", () => {
     expect(asked.reasons.filter((r) => r.code === "field_unclear")).toHaveLength(5);
   });
 
+  it("claims a job with an untargeted title when the AI says why it fits, and asks without it", async () => {
+    await onboard({});
+    const seen = { ...job(["https://careers.example.com/jobs/9"]), title: "Workflows and Integrations" };
+    expect(ok(await claim(seen))).toMatchObject({ kind: "ask", reasons: [{ code: "title_not_targeted" }] });
+    const fits = await h.ai.claim_application({
+      origin: { kind: "elsewhere" },
+      job: seen,
+      resolvedAsks: [],
+      titleFits: "Asks for React and Stripe billing, both in the profile.",
+    });
+    expect(ok(fits)).toMatchObject({ kind: "claimed" });
+  });
+
   it("asks about a hedged years ask beside eleven refused stacks", async () => {
     const refused = [
       "PHP",

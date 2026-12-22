@@ -124,6 +124,12 @@ const OPEN_ROLE = new Set(
     " ",
   ),
 );
+/** The words after a title's first part: "ai" in "Engineer - AI" and "Senior Engineer (AI)"; "" when it has no tail. */
+export function titleTail(title: string): NormalisedText {
+  const [core, whole] = [normaliseTitle(title), wholeTitle(title)];
+  return (whole.startsWith(`${core} `) ? whole.slice(core.length + 1) : "") as NormalisedText;
+}
+
 /** True when the title's first part names no role of its own, as in "Senior Engineer - Frontend" but not "Technical Recruiter - Frontend". */
 export const leavesRoleOpen = (title: string): boolean =>
   normaliseTitle(title)
