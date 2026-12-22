@@ -76,7 +76,9 @@ export async function exportData(db: Database, folder: DataFolder, file: string)
 /** The export's files, each checked: a path inside its folder and bytes matching their sha256. */
 function carriedFiles(source: Reader): CarriedFile[] {
   if (!source.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'export_files'")) return [];
-  return source.all("SELECT path, bytes, sha256 FROM export_files").map((row) => {
+  // Node before 24.22 reads text only up to a NUL, so SQLite gives the length the file really holds.
+  const rows = source.all("SELECT path, length(CAST(path AS BLOB)) AS path_bytes, bytes, sha256 FROM export_files");
+  return rows.map((row) => {
     const path = String(row.path);
     const [sub, name, ...rest] = path.split("/");
     const inFolder =
@@ -86,7 +88,8 @@ function carriedFiles(source: Reader): CarriedFile[] {
       /^[^\\/\0]+$/.test(name) &&
       name !== "." &&
       name !== "..";
-    if (!inFolder || !(row.bytes instanceof Uint8Array) || sha256(row.bytes) !== row.sha256)
+    const whole = Buffer.byteLength(path) === row.path_bytes;
+    if (!inFolder || !whole || !(row.bytes instanceof Uint8Array) || sha256(row.bytes) !== row.sha256)
       throw new DatabaseError({ kind: "not_a_backup" });
     return { path, bytes: row.bytes, sha256: String(row.sha256) };
   });

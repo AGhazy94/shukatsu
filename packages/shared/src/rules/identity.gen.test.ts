@@ -20,6 +20,7 @@ import {
   normaliseTitle,
   normaliseUrl,
 } from "./identity";
+import { isPlaceOrMode } from "./places";
 
 const BASE_NAMES = [
   "Pharaoh Fortune",
@@ -115,9 +116,10 @@ describe("normaliseTitle, generated", () => {
   it("gives one title for random case, punctuation, width forms and Arabic spellings", () => {
     forAll(
       (r) => {
-        const words = Array.from({ length: 1 + r.int(4) }, () =>
-          r.chance(0.6) ? r.pick(TITLE_WORDS) : latinWord(r),
-        ).flatMap((w) => w.split(" "));
+        const words = Array.from({ length: 1 + r.int(4) }, () => (r.chance(0.6) ? r.pick(TITLE_WORDS) : latinWord(r)))
+          .flatMap((w) => w.split(" "))
+          // A place after a comma is a decoration too, and a random word can spell one ("uk").
+          .map((w) => (isPlaceOrMode(w) ? "react" : w));
         const shown = words.map((w) => widthForms(r, randomCase(r, w)));
         return { plain: words.join(" "), rendered: shown.map((w, i) => (i ? titleSeparator(r) : "") + w).join("") };
       },
