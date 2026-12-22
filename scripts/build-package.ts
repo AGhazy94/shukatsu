@@ -71,6 +71,8 @@ const pkg = {
   name: "shukatsu",
   version: api.version,
   description: api.description,
+  keywords: api.keywords,
+  author: api.author,
   license: api.license,
   homepage: api.homepage,
   repository: api.repository,

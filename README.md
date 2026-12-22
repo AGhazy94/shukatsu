@@ -205,4 +205,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) to set up a checkout and run the checks.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). Built by [Ahmed Ghazy](https://ahmed-ghazy.com).

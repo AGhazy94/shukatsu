@@ -3,6 +3,24 @@
   "private": true,
   "version": "0.1.0",
   "description": "Find jobs that fit your rules, apply through your own AI, and keep every application on your own computer.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "claude",
+    "claude-code",
+    "codex",
+    "job-search",
+    "job-application",
+    "job-tracker",
+    "cv",
+    "resume",
+    "ai-agent",
+    "local-first"
+  ],
+  "author": {
+    "name": "Ahmed Ghazy",
+    "url": "https://ahmed-ghazy.com"
+  },
   "license": "MIT",
   "homepage": "https://github.com/AGhazy94/shukatsu#readme",
   "repository": {

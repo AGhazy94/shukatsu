@@ -67,7 +67,7 @@ const manifest = {
   repository: pkg.repository,
   support: pkg.bugs,
   icon: "icon.png",
-  keywords: ["jobs", "job search", "applications", "local-first", "sqlite"],
+  keywords: pkg.keywords,
   server: {
     type: "node",
     entry_point: entry,

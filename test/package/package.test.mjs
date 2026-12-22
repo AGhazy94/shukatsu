@@ -44,7 +44,12 @@ test("the tarball holds the bundle, migrations, web app and licenses, and nothin
   const pkg = JSON.parse(readFileSync(join(out, "package.json"), "utf8"));
   // npm turns the README's relative links into links to this repository.
   assert.equal(pkg.repository.url, "git+https://github.com/AGhazy94/shukatsu.git");
-  assert.match(readFileSync(join(out, "README.md"), "utf8"), /marketplace add AGhazy94\/shukatsu/);
+  // npm search reads the keywords, and the page links the author's site.
+  for (const word of ["mcp", "claude", "job-search"]) assert.ok(pkg.keywords?.includes(word), word);
+  assert.equal(pkg.author?.url, "https://ahmed-ghazy.com");
+  const readme = readFileSync(join(out, "README.md"), "utf8");
+  assert.match(readme, /marketplace add AGhazy94\/shukatsu/);
+  assert.match(readme, /https:\/\/ahmed-ghazy\.com/);
   const assets = join(out, "dist/web/assets");
   const app = readdirSync(assets).filter((f) => f.endsWith(".js"));
   assert.ok(
