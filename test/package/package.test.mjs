@@ -1,7 +1,7 @@
 // Builds the published package, installs its tarball into an empty folder with no network, and runs it as a user would.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -45,6 +45,12 @@ test("the tarball holds the bundle, migrations, web app and licenses, and nothin
   // npm turns the README's relative links into links to this repository.
   assert.equal(pkg.repository.url, "git+https://github.com/AGhazy94/shukatsu.git");
   assert.match(readFileSync(join(out, "README.md"), "utf8"), /marketplace add AGhazy94\/shukatsu/);
+  const assets = join(out, "dist/web/assets");
+  const app = readdirSync(assets).filter((f) => f.endsWith(".js"));
+  assert.ok(
+    app.some((f) => readFileSync(join(assets, f), "utf8").includes("AGhazy94/shukatsu")),
+    "the app's links",
+  );
   assert.equal(pkg.dependencies, undefined, "every dependency is inside the bundle");
 });
 

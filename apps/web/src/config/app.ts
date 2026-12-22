@@ -2,8 +2,8 @@ export const appConfig = {
   name: "Shukatsu",
 };
 
-// The owner sets this once the public repository is decided; the install commands and every repository link derive from it.
-export const REPOSITORY = "OWNER-SETS-THIS/shukatsu";
+// The install commands and every repository link derive from this.
+export const REPOSITORY = "AGhazy94/shukatsu";
 
 export const repositoryUrl = `https://github.com/${REPOSITORY}`;
 
