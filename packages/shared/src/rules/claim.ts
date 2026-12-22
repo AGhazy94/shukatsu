@@ -128,7 +128,14 @@ function screenPlace({ rules, authorisedIn, job, place, placeFromWords }: Contex
   if (allowed !== "yes") reasons.push({ code: place.kind === "remote" ? "remote_scope_not_stated" : "place_unclear" });
 
   const stated = job.residency.kind === "requires" ? [{ ...job.residency, hedged: false }] : [];
-  const locks = [...stated, ...[job.title, job.postingText, ...job.formQuestions].flatMap(residencyLocks)];
+  // Someone who looks for on-site jobs in a country has already settled how they would work there.
+  const chosen = place.kind === "in_person" && allowed === "yes" ? place.country : null;
+  const locks = [
+    ...stated,
+    ...[job.title, job.postingText, ...job.formQuestions]
+      .flatMap(residencyLocks)
+      .filter((lock) => !(lock.rightToWork && chosen && lock.countries.includes(chosen))),
+  ];
   const clear = new Set<CountryCode>();
   const unclear = new Set<CountryCode>();
   let unclearLock = false;

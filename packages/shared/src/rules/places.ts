@@ -246,13 +246,6 @@ const RESIDENT_BEFORE = phrases([
   "residents in",
   "tax resident of",
   "tax resident in",
-  "right to work in",
-  "authorised to work in",
-  "authorized to work in",
-  "eligible to work in",
-  "permit to work in",
-  "work permit for",
-  "work permit in",
   "remote within",
   "مقيم في",
   "مقيمين في",
@@ -261,6 +254,15 @@ const RESIDENT_BEFORE = phrases([
   "مقيما في",
   "مقيمه في",
   "يقيم في",
+]);
+const RIGHT_TO_WORK_BEFORE = phrases([
+  "right to work in",
+  "authorised to work in",
+  "authorized to work in",
+  "eligible to work in",
+  "permit to work in",
+  "work permit for",
+  "work permit in",
 ]);
 const NATIONAL_BEFORE = phrases([
   "citizen of",
@@ -307,6 +309,8 @@ export type ResidencyLock = {
   /** Countries the posting limits the job to; empty when it limits it without naming one ("citizens only"). */
   countries: CountryCode[];
   nationalsOnly: boolean;
+  /** It asks only for the right to work there, not to live there or to be a national. */
+  rightToWork: boolean;
   hedged: boolean;
 };
 
@@ -325,6 +329,7 @@ export function residencyLocks(text: string): ResidencyLock[] {
     const codes = new Set<CountryCode>();
     let nationalsOnly = false;
     let locked = false;
+    let resident = false;
     countries.forEach((found, i) => {
       // A country joined to its neighbours by "or", "and" or nothing reads with them: "the UK or Egypt".
       let first = i;
@@ -344,8 +349,10 @@ export function residencyLocks(text: string): ResidencyLock[] {
       const before = (list: readonly NormalisedText[]) =>
         endsWith(words, head.start, list) || (words[head.start - 1] === "the" && endsWith(words, head.start - 1, list));
       const national = before(NATIONAL_BEFORE) || startsWith(words, tail.end, NATIONAL_AFTER);
-      if (national || before(RESIDENT_BEFORE) || startsWith(words, tail.end, RESIDENT_AFTER)) {
+      const living = before(RESIDENT_BEFORE) || startsWith(words, tail.end, RESIDENT_AFTER);
+      if (national || living || before(RIGHT_TO_WORK_BEFORE)) {
         locked = true;
+        resident ||= national || living;
         nationalsOnly ||= national;
         for (const c of found.codes) codes.add(c);
       }
@@ -355,7 +362,13 @@ export function residencyLocks(text: string): ResidencyLock[] {
       for (const c of found.codes) codes.add(c);
     }
     if (!locked && has(words, NO_COUNTRY)) locked = nationalsOnly = true;
-    if (locked) locks.push({ countries: [...codes].sort(), nationalsOnly, hedged: isHedged(sentence) });
+    if (locked)
+      locks.push({
+        countries: [...codes].sort(),
+        nationalsOnly,
+        rightToWork: !resident && !nationalsOnly,
+        hedged: isHedged(sentence),
+      });
   }
   return locks;
 }

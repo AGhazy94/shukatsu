@@ -325,6 +325,51 @@ describe("checkRules", () => {
       });
       expect(check({ formQuestions: ["Years of experience with C#?"] })).toEqual(asked("stack_unclear"));
     });
+
+    const stacks = (refused: string[]) => ({ stack: { wanted: ["React", "Node.js", "TypeScript"], refused } });
+    it.each([
+      "Front end: React, Angular or equivalent, using TypeScript.",
+      "At least one back-end language such as Node.js, Python, or PHP.",
+      "Programming: JavaScript, TypeScript, PHP, Java, C# or similar",
+      "A preference for Java, Go, Python and Node.js backgrounds.",
+      "Knowledge of Angular is a plus.",
+      "Good to have\n- Knowledge of Angular\n- Snapshot testing",
+    ])("does not ask about a refused stack named beside a wanted one or as a bonus: %j", (postingText) => {
+      const refused = ["Angular", "PHP", "Java", "C#", "Go"];
+      expect(check({ postingText }, stacks(refused))).toEqual({ verdict: "pass" });
+    });
+    it.each([
+      ["You will maintain our Angular apps.\nReact is used in one tool.", "Angular"],
+      ["Good to have\n- Docker\nRequirements\n- 5 years of Java", "Java"],
+      ["React Native and Swift for our mobile app.", "React Native"],
+      ["Our services are written in Go.", "Go"],
+      ["Go programming experience required.", "Go"],
+      ["Strong Spring Boot skills.", "Spring"],
+      ["We use Go across teams.", "Go"],
+    ])("still asks when it stands on its own: %j", (postingText, entry) => {
+      expect(check({ postingText }, stacks([entry]))).toMatchObject({
+        reasons: [{ code: "stack_unclear", hit: { entry, foundIn: "posting" } }],
+      });
+    });
+    it.each([
+      "Work with go-to-market teams.",
+      "Applications that go beyond prompting.",
+      "Go beyond the brief.",
+      "Go to company site",
+      "Join us in spring 2027.",
+      "Start: in Spring 2027",
+      "Spring into action with us.",
+      "We express ideas clearly.",
+    ])("does not read an ordinary word as a stack: %j", (postingText) => {
+      expect(check({ postingText }, stacks(["Go", "Spring", "Express"]))).toEqual({ verdict: "pass" });
+    });
+    it("reads such a word in a title the same way", () => {
+      const go = (title: string) =>
+        check({ title }, { ...stacks(["Go"]), targets: { ...rules().targets, titles: [] } });
+      expect(go("Senior Go Engineer")).toEqual(blocked("stack_refused"));
+      expect(go("Backend Engineer (Go)")).toEqual(blocked("stack_refused"));
+      expect(go("Go-to-Market Engineer")).not.toEqual(blocked("stack_refused"));
+    });
   });
 
   describe("language", () => {
@@ -418,6 +463,38 @@ describe("checkRules", () => {
   it("is deterministic: the same input gives the same verdict", () => {
     const input = job({ postingText: "German is a plus. Python too. Remote.", place: remote({ kind: "not_stated" }) });
     expect(checkRules(rules(), facts, input, today)).toEqual(checkRules(rules(), facts, structuredClone(input), today));
+  });
+});
+
+describe("a right to work where the user already looks for on-site jobs", () => {
+  const onsite = (country: string): JobSeen["place"] => ({
+    kind: "in_person",
+    mode: "onsite",
+    country: country as CountryCode,
+    city: "",
+  });
+  const places = {
+    places: {
+      ...rules().places,
+      inPerson: [{ country: "SA" as CountryCode, modes: ["onsite" as const], cities: [] }],
+      residencyLocked: "block" as const,
+    },
+  };
+  const asks = "Requirements added by the job poster\nAuthorized to work in Saudi Arabia";
+
+  it("is no residency lock: they chose the country knowing they need a visa", () => {
+    expect(check({ place: onsite("SA"), postingText: asks }, places)).toEqual({ verdict: "pass" });
+  });
+
+  it("still blocks for a remote job, and residents or nationals wording blocks anywhere", () => {
+    const remote: JobSeen["place"] = { kind: "remote", openTo: { kind: "anywhere" } };
+    expect(check({ place: remote, postingText: asks }, places)).toEqual(blocked("residency"));
+    for (const line of [
+      "Saudi nationals only.",
+      "Must be based in Saudi Arabia.",
+      "Authorized to work in Saudi Arabia, Saudi nationals only",
+    ])
+      expect(check({ place: onsite("SA"), postingText: line }, places), line).toEqual(blocked("residency"));
   });
 });
 

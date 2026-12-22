@@ -674,7 +674,7 @@ export function StackSection({ rules, version }: Props) {
   return (
     <RuleSection
       title="Stack"
-      hint="A refused stack in the title blocks the job; one only in the posting is asked about. A wanted stack beside a refused one in the title turns the block into a question."
+      hint="A refused stack in the title blocks the job; one only in the posting is asked about, unless a wanted stack is named beside it. A wanted stack beside a refused one in the title turns the block into a question."
       editor={editor}
       onStart={() => setDraft(stack)}
       view={
