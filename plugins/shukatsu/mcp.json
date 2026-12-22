@@ -6,7 +6,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "shukatsu@0.1.0",
+        "shukatsu@0.1.1",
         "mcp"
       ]
     }
