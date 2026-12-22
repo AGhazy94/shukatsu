@@ -39,6 +39,7 @@ const bare = [...code.matchAll(/^import\s.*?from\s+"([^"]+)"/gm)]
 if (bare.length) throw new Error(`the bundle still imports packages it should carry: ${bare.join(", ")}`);
 
 cpSync(join(root, "apps/api/src/lib/db/migrations"), join(out, "dist/migrations"), { recursive: true });
+cpSync(join(root, "apps/api/src/mcp/icon.png"), join(out, "dist/icon.png"));
 cpSync(webDist, join(out, "dist/web"), { recursive: true });
 
 // The bundle carries other packages' code, so their license texts ship with it.

@@ -52,7 +52,7 @@ test("doctor passes on an empty data folder", () => {
   assert.match(text, /^ok {3}Database: schema version \d+/m);
 });
 
-test("mcp writes only JSON-RPC to stdout, lists the tools, serves a playbook and reads a PDF", async () => {
+test("mcp writes only JSON-RPC to stdout, carries its icon, lists the tools, serves a playbook and reads a PDF", async () => {
   const child = spawn(bin, ["mcp"], {
     env: { ...process.env, SHUKATSU_HOME: home(), SHUKATSU_NO_BROWSER: "1" },
     stdio: ["pipe", "pipe", "ignore"],
@@ -86,6 +86,10 @@ test("mcp writes only JSON-RPC to stdout, lists the tools, serves a playbook and
       clientInfo: { name: "package-test", version: "0" },
     });
     assert.equal(init.result.serverInfo.version, packed.version);
+    const [icon] = init.result.serverInfo.icons;
+    const [prefix, data] = icon.src.split(",");
+    assert.equal(prefix, "data:image/png;base64");
+    assert.equal(Buffer.from(data, "base64").subarray(1, 4).toString(), "PNG");
     send({ method: "notifications/initialized" });
     const { result: list } = await request("tools/list", {});
     assert.ok(list.tools.some((t) => t.name === "get_playbook"));

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CallToolRequestSchema, ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import { type AnyToolError, tools } from "@shukatsu/shared/tools";
@@ -9,6 +10,13 @@ const INSTRUCTIONS = [
   "Change rules only with save_rules, and only after the user asked for that exact change in chat.",
 ].join(" ");
 
+// A data URI because a stdio server has no address to serve a file from. PNG because clients that show icons must read it; SVG is optional for them.
+const ICON = {
+  src: `data:image/png;base64,${readFileSync(new URL("./icon.png", import.meta.url), "base64")}`,
+  mimeType: "image/png",
+  sizes: ["64x64"],
+};
+
 const errorResult = (error: AnyToolError) => ({
   isError: true,
   content: [{ type: "text" as const, text: JSON.stringify({ error }) }],
@@ -16,7 +24,7 @@ const errorResult = (error: AnyToolError) => ({
 
 /** One MCP server over the services: ok results go out as structuredContent, errors as isError text only. `handlersFor` gets the client's name once it has said it. */
 export function createMcpServer(handlersFor: (client: () => string) => ServedHandlers, version: string) {
-  const server = new McpServer({ name: "shukatsu", version }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "shukatsu", version, icons: [ICON] }, { instructions: INSTRUCTIONS });
   const handlers = handlersFor(() => server.server.getClientVersion()?.name ?? "");
   const respond = async (name: ServedToolName, input: unknown) => {
     const handler = handlers[name] as (input: unknown) => Promise<{ result: unknown } | { error: AnyToolError }>;
