@@ -11,7 +11,7 @@ import { controlClass } from "@/components/ui/control";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingBlock } from "@/components/ui/skeleton";
 import { paths } from "@/config/paths";
-import { clockTime, dayTime, hostOf, longDate } from "@/lib/format";
+import { appliedDate, clockTime, dayTime, hostOf, longDate } from "@/lib/format";
 import { cn } from "@/utils/cn";
 import { useApplication, useMoveStage } from "../api/application";
 import { STAGE_LABELS, StageTag } from "./stage";
@@ -116,6 +116,11 @@ function Detail({ application }: { application: ApplicationDetail }) {
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Bdi>{application.company}</Bdi>
           <StageTag stage={application.state.stage} />
+          {"appliedAt" in application.state && (
+            <span className="text-muted-foreground text-sm">
+              Applied <Mono>{appliedDate(application.state.appliedAt)}</Mono>
+            </span>
+          )}
         </p>
       </PageHead>
       <Sheet>

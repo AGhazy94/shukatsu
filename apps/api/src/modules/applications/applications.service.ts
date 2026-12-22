@@ -353,17 +353,17 @@ export function sentJobs(r: Reader): { company: string; title: string }[] {
 
 export type ApplicationQuery = { stage?: Stage; q?: string };
 
-/** The tracker's rows, newest change first; `q` matches company or title, case-insensitively. */
+/** The tracker's rows, newest first by the date each one shows; `q` matches company or title, case-insensitively. */
 export function listApplications(r: Reader, query: ApplicationQuery): ApplicationRow[] {
   const like = query.q ? `%${query.q.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
   return r
     .all(
       `SELECT id, revision, company, employer_hidden, title, stage, site_id, round_id, deadline, deadline_note,
-              created_at, updated_at
+              applied_at, created_at, updated_at
          FROM applications
         WHERE (?1 IS NULL OR stage = ?1)
           AND (?2 IS NULL OR lower(company) LIKE ?2 ESCAPE '\\' OR lower(title) LIKE ?2 ESCAPE '\\')
-        ORDER BY updated_at DESC, id`,
+        ORDER BY COALESCE(applied_at, updated_at) DESC, updated_at DESC, id`,
       query.stage ?? null,
       like,
     )
@@ -378,6 +378,7 @@ export function listApplications(r: Reader, query: ApplicationQuery): Applicatio
       deadline: row.deadline
         ? { kind: "due" as const, at: row.deadline as UtcDateTime, what: String(row.deadline_note) }
         : { kind: "none" as const },
+      appliedAt: row.applied_at as UtcDateTime | null,
       createdAt: row.created_at as UtcDateTime,
       updatedAt: row.updated_at as UtcDateTime,
     }));

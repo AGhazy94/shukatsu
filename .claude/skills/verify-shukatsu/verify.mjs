@@ -267,7 +267,7 @@ async function startMcp(home, logFile) {
   };
 }
 
-function job(company, title, url, { deadline = { kind: "none" }, text } = {}) {
+function job(company, title, url, { deadline = { kind: "none" }, text, appliedOn } = {}) {
   return {
     job: {
       urls: [url],
@@ -279,7 +279,7 @@ function job(company, title, url, { deadline = { kind: "none" }, text } = {}) {
       postingText: text ?? `${title} at ${company}. Build the product UI with React and TypeScript.`,
       formQuestions: [],
     },
-    as: { kind: "to_apply_later" },
+    as: appliedOn ? { kind: "applied_by_user", appliedOn, cvSent: { kind: "not_recorded" } } : { kind: "to_apply_later" },
     deadline,
   };
 }
@@ -728,6 +728,18 @@ const FEATURES = {
       const [stored] = query(app.home, "SELECT stage, stage_actor FROM applications WHERE id = ?", lumen.id);
       check("moved by the user", stored.stage === "interview" && stored.stage_actor === "user", JSON.stringify(stored));
     });
+    await step("applied-date", async () => {
+      await saveJob(app.mcp, "Delta Works", "Platform Engineer", "https://jobs.example/delta/1", { appliedOn: "2025-11-03" });
+      await saveJob(app.mcp, "Marsa Digital", "Data Engineer", "https://jobs.example/marsa/1", { appliedOn: "2026-03-14" });
+      await page.reload();
+      const rows = page.locator("tr, main .group", { has: page.locator("a") }).filter({ visible: true });
+      await expect(rows).toHaveCount(5);
+      const texts = await rows.allInnerTexts();
+      const at = (company) => texts.findIndex((text) => text.includes(company));
+      check("a past application shows the day the person applied", /Applied\s14 Mar 2026/.test(texts[at("Marsa Digital")]), texts[at("Marsa Digital")]);
+      check("a saved job shows its last change", /Updated\s\d/.test(texts[at("Nile Cloud")]), texts[at("Nile Cloud")]);
+      check("newest applied first, however late it was entered", at("Marsa Digital") === 3 && at("Delta Works") === 4, texts.join(" | "));
+    });
   },
 
   async "application-detail"({ page, app, step, check }) {
@@ -771,6 +783,7 @@ const FEATURES = {
         row.stage === "applied" && row.stage_actor === "user" && row.applied_proof === "user_said",
         JSON.stringify(row),
       );
+      await expect(page.getByText(/^Applied \d{1,2} \w+ \d{4}$/)).toBeVisible();
       const events = query(app.home, "SELECT actor, to_stage FROM stage_events WHERE application_id = ? ORDER BY seq", saved.id);
       check("history has two events, the last by the user", events.length === 2 && events[1].actor === "user", JSON.stringify(events));
     });
@@ -1465,6 +1478,8 @@ const FEATURES = {
         "Senior Staff Frontend Platform Engineer, Design Systems and Accessibility",
         "https://jobs.example/hexa/a-very-long-posting-path-that-should-wrap-and-never-push-the-page-sideways/1",
       );
+      await saveJob(app.mcp, "Orchard Labs", "Platform Engineer", "https://jobs.example/orchard/1", { appliedOn: "2025-11-03" });
+      await saveJob(app.mcp, "Tidal Works", "Data Engineer", "https://jobs.example/tidal/1", { appliedOn: "2026-03-14" });
       const first = await app.mcp.call("start_round", {
         sites: { kind: "only", siteIds: ["linkedin", "wuzzuf"] },
         lookBack: [{ siteId: "linkedin", days: 7 }, { siteId: "wuzzuf", days: 7 }],
@@ -1532,6 +1547,11 @@ const FEATURES = {
       await page.getByRole("link", { name: "Senior Staff Frontend Platform Engineer, Design Systems and Accessibility" }).filter({ visible: true }).click();
       await expect(page.locator("main h1")).toHaveText(/Senior Staff/);
       await shoot("application");
+      await goTo(page, "Tracker");
+      await page.getByRole("link", { name: "Data Engineer" }).filter({ visible: true }).click();
+      await expect(page.locator("main h1")).toHaveText("Data Engineer");
+      await expect(page.getByText("Applied 14 Mar 2026")).toBeVisible();
+      await shoot("application-applied");
     });
     await step("rules", async () => {
       await goTo(page, "Rules");

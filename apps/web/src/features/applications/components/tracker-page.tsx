@@ -10,7 +10,7 @@ import { controlClass } from "@/components/ui/control";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingBlock } from "@/components/ui/skeleton";
 import { paths } from "@/config/paths";
-import { dayTime, shortDate } from "@/lib/format";
+import { appliedDate, dayTime, longDate } from "@/lib/format";
 import { useApplications } from "@/lib/queries";
 import { cn } from "@/utils/cn";
 import { type RowAction, RowActionDialog, RowActions } from "./row-actions";
@@ -23,6 +23,16 @@ const rowHover =
 function Deadline({ row }: { row: ApplicationRow }) {
   if (row.deadline.kind === "none") return <span className="text-muted-foreground">None</span>;
   return <Mono>{dayTime(row.deadline.at)}</Mono>;
+}
+
+/** Says which date it is: the day applied, or the last change of a job not applied to yet. */
+function RowDate({ row, dateClass }: { row: ApplicationRow; dateClass?: string }) {
+  return (
+    <span className="text-muted-foreground">
+      {row.appliedAt ? "Applied" : "Updated"}{" "}
+      <Mono className={dateClass}>{row.appliedAt ? appliedDate(row.appliedAt) : longDate(row.updatedAt)}</Mono>
+    </span>
+  );
 }
 
 /** Search and stage filter, kept in the URL; typing waits a beat before it rewrites the URL. */
@@ -110,7 +120,7 @@ function Table({ rows, onAct }: { rows: ApplicationRow[]; onAct: Act }) {
           <th className="border-foreground border-b pr-4 pb-1 font-semibold">Company and title</th>
           <th className="border-foreground border-b pr-4 pb-1 font-semibold">Stage</th>
           <th className="border-foreground border-b pr-4 pb-1 font-semibold">Deadline</th>
-          <th className="border-foreground border-b pr-4 pb-1 text-right font-semibold">Updated</th>
+          <th className="border-foreground border-b pr-4 pb-1 text-right font-semibold">Date</th>
           <th className="border-foreground border-b pb-1">
             <span className="sr-only">Actions</span>
           </th>
@@ -133,8 +143,8 @@ function Table({ rows, onAct }: { rows: ApplicationRow[]; onAct: Act }) {
             <td className="border-border border-b py-2 pr-4 align-top text-sm">
               <Deadline row={row} />
             </td>
-            <td className="border-border border-b py-2 pr-4 text-right align-top text-sm">
-              <Mono>{shortDate(row.updatedAt)}</Mono>
+            <td className="border-border border-b py-2 pr-4 text-right align-top text-sm whitespace-nowrap">
+              <RowDate row={row} dateClass="block" />
             </td>
             <td className="border-border w-0 border-b py-0 align-middle whitespace-nowrap">
               <RowActions row={row} onAct={onAct} />
@@ -159,9 +169,7 @@ function Stacked({ rows, onAct }: { rows: ApplicationRow[]; onAct: Act }) {
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <StageTag stage={row.stage} />
-            <span className="text-muted-foreground">
-              Updated <Mono>{shortDate(row.updatedAt)}</Mono>
-            </span>
+            <RowDate row={row} />
             {row.deadline.kind === "due" && (
               <span className="text-muted-foreground">
                 Deadline <Mono>{dayTime(row.deadline.at)}</Mono>

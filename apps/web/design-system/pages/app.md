@@ -7,5 +7,5 @@ The app runs on the user's own computer and opens with `shukatsu open` (L2); in 
 - **Grids:** page grids use `grid-cols-1` (`minmax(0, 1fr)`) so a long chip row wraps or scrolls inside its section instead of widening the page.
 - **URL state:** tracker stage and search (`?stage=&q=`) live in the URL. A screen change cross-fades `main`; a filter change does not.
 - **Today:** "Needs you" lists submitted-but-unconfirmed applications (seal mark) and deadlines in the next 14 days; "Rounds" is empty until rounds land.
-- **Tracker:** a table from 768 px, stacked rows below; stage filters show counts in mono.
+- **Tracker:** a table from 768 px, stacked rows below; stage filters show counts in mono. Each row's date says which date it is: "Applied" and the day the person applied, or "Updated" and the last change of a job not applied to yet. Newest first by that date.
 - **Stage tags and status words are never interactive;** anything clickable is at least 44 px tall.

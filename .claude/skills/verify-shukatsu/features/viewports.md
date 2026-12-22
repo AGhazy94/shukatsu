@@ -6,10 +6,10 @@ Every built page, with real data written through the MCP door, at 375, 768, 1024
 
 - `not-connected`: a window without the key, before any launch.
 - `onboarding`: "Start from your CV", then the upload of `apps/api/test/fixtures/cv/one-column.pdf` ("Confirm what we read"), then "Set up your AI".
-- `data-from-the-ai`: MCP `make_cv` after `save_profile`, `save_rules`, three jobs (one Arabic, one with a very long title and URL), a finished round on LinkedIn and Wuzzuf with a stopped site, two unconfirmed claims (one Arabic), a round in progress, three answers (one Arabic), and a guide waiting for review.
+- `data-from-the-ai`: MCP `make_cv` after `save_profile`, `save_rules`, three saved jobs (one Arabic, one with a very long title and URL), two past applications, a finished round on LinkedIn and Wuzzuf with a stopped site, two unconfirmed claims (one Arabic), a round in progress, three answers (one Arabic), and a guide waiting for review.
 - `today`, then the "No" form of a claim (`today-not-sent`).
 - `tracker`, its Move dialog (`tracker-move`) and Posting dialog (`tracker-posting`).
-- `application`: the job with the long title.
+- `application`: the job with the long title; `application-applied`: a past application with the day the person applied.
 - `rules`, the titles editor (`rules-edit-titles`), and the posting-language editor with its error (`rules-edit-language-error`).
 - `answers`, and a replacement with writing marks (`answers-writing-marks`).
 - `cvs` with its facts open, and the PDF preview (`cvs-preview`).

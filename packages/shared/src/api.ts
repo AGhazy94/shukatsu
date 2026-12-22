@@ -39,6 +39,8 @@ export const ApplicationRowSchema = z.object({
   stage: StageSchema,
   origin: ApplicationOriginSchema,
   deadline: DeadlineSchema,
+  /** When the person applied; null while the job is saved or its submission is unconfirmed. */
+  appliedAt: UtcDateTimeSchema.nullable(),
   createdAt: UtcDateTimeSchema,
   updatedAt: UtcDateTimeSchema,
 });
@@ -95,7 +97,7 @@ export const apiRoutes = {
     path: "/status",
     responses: { 200: AppStatusSchema, 401: ErrorSchema },
   }),
-  /** Newest change first. `q` matches company or title. */
+  /** Newest first, by the date applied, or by the last change before that. `q` matches company or title. */
   applications: route({
     method: "GET",
     path: "/applications",

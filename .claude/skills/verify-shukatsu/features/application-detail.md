@@ -1,12 +1,12 @@
 # Application detail
 
-One application's page: title, company and stage, deadline, links, the stage history with who made each change, and the saved posting shown as text only. The user moves the stage here, and a page that is out of date never overwrites a newer change.
+One application's page: title, company, stage and the day the person applied, deadline, links, the stage history with who made each change, and the saved posting shown as text only. The user moves the stage here, and a page that is out of date never overwrites a newer change.
 
 ## Sub-features
 
 - `open-from-tracker`: the title link in the tracker opens `/tracker/<id>`; the job link opens in a new tab; history shows "By your AI".
 - `posting-is-text-only`: posting text containing `<b>not html</b>` shows those characters literally and creates no `<b>` element; the database holds it verbatim.
-- `move-to-applied`: "Move to: Applied" then "Move" says "Moved to applied.", adds "Saved to applied" to history, and stores `stage=applied`, `stage_actor=user`, `applied_proof=user_said`, two stage events.
+- `move-to-applied`: "Move to: Applied" then "Move" says "Moved to applied.", adds "Saved to applied" to history, shows "Applied" with today's date beside the stage, and stores `stage=applied`, `stage_actor=user`, `applied_proof=user_said`, two stage events.
 - `move-to-interview`: a second move stores `interview`.
 - `stale-page-does-not-overwrite`: the AI moves the job to Offer while the page still shows Interview; the user's "Rejected" is refused with "This application changed since the page loaded.", the page shows Offer, and the database keeps `offer`.
 

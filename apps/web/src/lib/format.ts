@@ -79,3 +79,7 @@ export const percent = (part: number, whole: number) => `${whole ? Math.round((p
 
 /** "14 Dec 2026" from a date with no time ("2026-12-14"), read as that calendar day wherever the user is. */
 export const calendarDay = (date: string) => longDate(`${date}T12:00:00`);
+
+/** "14 Mar 2026"; a day the user gave is stored as midnight UTC, so it is read as that calendar day. */
+export const appliedDate = (iso: string) =>
+  iso.endsWith("T00:00:00.000Z") ? calendarDay(iso.slice(0, 10)) : longDate(iso);
