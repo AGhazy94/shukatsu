@@ -11,8 +11,8 @@ All entries date from December 2026. Measurements were taken on macOS.
 ### Everything runs on the user's computer
 Shukatsu began as a hosted service and became a local program. A record of applications, pay and work rights is private, and the user already has an AI and a signed-in browser. The cost: no phone access and no sync.
 
-### Shukatsu never fetches a job board
-LinkedIn forbids scraping and blocks bots. The user's AI reads postings in the user's own browser and sends the text. The cost: Shukatsu knows only what the AI sends, and it cannot see the browser.
+### Shukatsu never opens a job site
+LinkedIn forbids scraping and blocks bots. The user's AI reads postings in the user's own browser and sends the text. Public job APIs are the exception, for `find_jobs`. The cost: Shukatsu knows only what the AI sends, and it cannot see the browser.
 
 ### One bundled package with no dependencies
 Rolldown bundles the server and everything it imports into one file. The tarball is about 1.5 MB and installs offline in 0.25 s. With dependencies left outside, `npx` installed 95 packages (40 MB) in about 7 s. esbuild made a larger file with the same start time. Minifying saved no start time, so the bundle stays readable for stack traces.

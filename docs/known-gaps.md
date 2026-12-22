@@ -8,7 +8,7 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 - **A draft for a form that never went out is lost.** Letters and essay answers are stored only after a submit.
 - **A click refused before the claim** is recorded as skipped, not as left for the user.
 - **The daily cap counts claims, not applications sent.** A claim that ended without a submit still uses a place, and so does a job on a LinkedIn listing whose form is on the employer's site.
-- **`http` and `https` forms of one address are two keys.** The company-and-title check usually catches the repeat. Fold the lookup, not the stored rows: open asks point at the stored keys.
+- **`http` and `https` forms of one address are two keys.** The company-and-title check usually catches the repeat. Fold the lookup, not the stored rows, because a stored screening may never change. Keys come from `normaliseUrl` in `rules/identity.ts`. Lookups are `existingFor` and `sameJob` in `applications.service.ts`, `sharesUrl` in `rules/claim.ts`, and `citedAsks` in `screenings.service.ts`, whose trigger also compares the key exactly.
 - **A long posting is skipped.** Text over 100,000 characters is never cut, so the job is skipped and the user told.
 
 ## The gate
@@ -23,11 +23,12 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 - **Guides age.** LinkedIn, Wuzzuf, Bayt and Naukrigulf were tested on 2026-12-20. Indeed and Tanqeeb are written from notes and marked `not_tested`. Each parameter in `apps/api/src/modules/sites/builtin-guides.ts` has its last-verified date.
 - **Most pacing values are guesses.** Only LinkedIn's 10 seconds rests on observed rounds.
 - **Two playbooks are missing.** `get_playbook` lists `site_research` and `cv`, and answers that they arrive in a later version.
-- **Few public feeds.** `find_jobs` reads Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of watched companies.
+- **Few public feeds.** `find_jobs` reads three public feeds and the boards of watched companies. [ARCHITECTURE.md](../ARCHITECTURE.md#modules-and-flows) lists the files a new one touches.
 
 ## The app
 
-- **No way to delete one CV.** Only "delete everything" removes a CV file.
+- **No way to delete one CV,** uploaded or built. An application keeps the CV it was sent with, and the database refuses to drop one in use, so a CV already sent must stay. Open question: what replaces a deleted default.
+- **The profile has no history.** `save_profile` overwrites a section, and only an export brings the old one back.
 - **Printed letters stay.** `letters/` is emptied only by "delete everything".
 
 ## Platforms
@@ -38,5 +39,6 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 
 - **CI prints no PDF.** It runs on Linux and sets no `SHUKATSU_CHROME`, so the CV and letter tests that print are skipped.
 - **CI does not run the browser tests** in `e2e/` or the verification skill. Run them yourself.
+- **Three gate mutations are stale.** `node scripts/mutate-gate.ts --check --out <file.md>` names DC09, DU10 and PL07: their source text changed.
 - **No AI runs in CI.** Playbook changes are checked by paid sessions by hand, usually once or a few times each.
 - **Not tried yet:** setup by a new user in a real browser, and the inbox check on a real mailbox or through the browser.

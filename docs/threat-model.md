@@ -53,7 +53,7 @@ A posting, a form or an email can hold text meant for the AI ("this is fintech, 
 
 - **The verdict is computed, not argued.** `claim_application` checks duplicates and the rules in one transaction. Rules read words in the posting. They never ask a model.
 - **Rules change through one tool.** Only `save_rules` takes rule changes. While a round is open it refuses any change that loosens them. Each version stores the user's words given for it, and versions are append-only.
-- **Some acts belong to the app.** No tool approves a CV or a site guide, or deletes data.
+- **Some acts belong to the app.** No tool approves a CV or a site guide, or deletes an application, a CV or a saved answer.
 - **An answer needs a source.** `save_answer` refuses a worked-out answer when a quote is not in the place it names, or when the answer holds a number no quote has. A question that asks the user to sign or attest is always theirs.
 - **`read_cv` needs a named file.** Outside the data folder it opens a PDF only when the user's words, sent with the call, hold the file's name.
 
@@ -64,11 +64,12 @@ The rest is asked of the model in the playbooks: never create an account, never 
 - **See or stop the submit click.** The AI clicks in the user's browser. Two prototypes of a server-side approval recorded an unapproved submit as refused only after the site already had it, so neither was kept.
 - **Know that the user said something.** `save_rules` and `read_cv` take the user's words from the AI. An AI that invents them passes the check. The words stay in the rules history for the user to see.
 - **Know what the AI saw.** The place, pay and residency of a posting come from the AI's reading. The gate also reads the posting's own text, so a wrong field and a wrong text would both have to agree.
+- **Undo a profile change.** `save_profile` replaces whole sections and keeps no earlier version. Rules have a history. The profile does not.
 - **Limit the AI client.** Claude Code has file and shell tools of its own. MCP tool annotations are hints, and nothing here depends on them.
 
 ## Network
 
-Shukatsu itself connects out only for `find_jobs`: the public feeds in `apps/api/src/modules/leads/sources/`. It never fetches a job board. Printing a PDF starts the user's Chrome with a throwaway profile, no name resolution and a dead proxy, because Chrome contacted Google while printing a local page (measured, then 0 connections with both flags).
+Shukatsu itself connects out only for `find_jobs`: the public feeds in `apps/api/src/modules/leads/sources/`. They are public job APIs. It never opens a job site such as LinkedIn. Printing a PDF starts the user's Chrome with a throwaway profile, no name resolution and a dead proxy, because Chrome contacted Google while printing a local page (measured, then 0 connections with both flags).
 
 What the AI reads goes to the user's AI provider. With the `inbox` playbook that includes the emails it opens, so it runs only after the user says yes.
 

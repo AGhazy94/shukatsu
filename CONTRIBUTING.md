@@ -22,14 +22,14 @@ The build gives `shukatsu open` a web app to serve. Chromium is for the browser 
 
 Always point `SHUKATSU_HOME` at a scratch folder while you develop, so your own data folder is never touched.
 
-To try your checkout in an AI client, point the client at the checkout's bin, not at `pnpm`:
+To try your checkout in an AI client, point the client at the checkout's bin, not at `pnpm`. Name the scratch folder in the command. A variable you export does not reach the server in every client, and without it the server opens your real `~/Shukatsu`.
 
 ```sh
-claude mcp add shukatsu -- node /path/to/checkout/apps/api/bin/shukatsu.js mcp
-codex mcp add shukatsu -- node /path/to/checkout/apps/api/bin/shukatsu.js mcp
+claude mcp add shukatsu -e SHUKATSU_HOME=/path/to/scratch -- node /path/to/checkout/apps/api/bin/shukatsu.js mcp
+codex mcp add shukatsu --env SHUKATSU_HOME=/path/to/scratch -- node /path/to/checkout/apps/api/bin/shukatsu.js mcp
 ```
 
-To work on the web app, run `SHUKATSU_PORT=4318 node apps/api/bin/shukatsu.js open` in one terminal and `pnpm dev:web` in another. Vite serves the app on :5173 and proxies `/api` to the server.
+To work on the web app, run `SHUKATSU_NO_BROWSER=1 SHUKATSU_PORT=4318 node apps/api/bin/shukatsu.js open` in one terminal and `pnpm dev:web` in another. Vite serves the app on :5173 and proxies `/api` to the server. The page needs the launch key: read `key` from `$SHUKATSU_HOME/run.json` and open `http://localhost:5173/#k=<key>`.
 
 These settings help while you develop:
 
@@ -50,7 +50,7 @@ CI runs these four commands. Run them before you push.
 
 | Check | Command |
 | --- | --- |
-| Tests: Vitest for each package, then `node --test` for the fake board, the hooks and the packed package | `pnpm test` |
+| Tests: Vitest for `apps/api` and `packages/shared`, then `node --test` for the fake board, the hooks, two processes at once and the packed package | `pnpm test` |
 | Types | `pnpm typecheck` |
 | Biome, then `scripts/check-*.ts` (comments, retired behaviour, browsers, agent files) | `pnpm check` |
 | The generated playbooks and plugin files match their source | `pnpm plugin:check` |
@@ -59,7 +59,7 @@ CI runs these four commands. Run them before you push.
 
 ## Write the test first
 
-Write the test, run it, and watch it fail for the reason you expect. Then write the code. Test what a caller can see: a tool's result, a stored row, a screen. A test of a pure rule lives next to the rule in `packages/shared/src/rules/`. A test that needs two processes uses the seams in `apps/api/src/lib/db/testing.ts`.
+Write the test, run it, and watch it fail for the reason you expect. Then write the code. Test what a caller can see: a tool's result, a stored row, a screen. A test of a pure rule lives next to the rule in `packages/shared/src/rules/`. `apps/web` has no unit tests: a screen is tested in `e2e/tests/` and in the verification skill, whose steps live in `.claude/skills/verify-shukatsu/`. A test that needs two processes uses the seams in `apps/api/src/lib/db/testing.ts`.
 
 For a bug, first write a test that fails because of the bug. Fix the cause where the state first went wrong. Then break your fix on purpose once and check that the test catches it.
 
@@ -71,7 +71,7 @@ After any change to `apps/web`, `apps/api` or `packages/shared`, run the verific
 node .claude/skills/verify-shukatsu/verify.mjs
 ```
 
-It starts `shukatsu open` on a scratch data folder, drives the app in Playwright's Chromium, writes data through `shukatsu mcp`, and prints `PASS` or `FAIL` per feature. Screenshots and a report land in `.verify-runs/`. Add `--viewport=375x812` for a phone and `--theme=dark` for dark mode. Look at the screenshots of the screens you changed.
+It starts `shukatsu open` on a scratch data folder, drives the app in Playwright's Chromium, writes data through `shukatsu mcp`, and prints `PASS` or `FAIL` per feature. Screenshots and a report land in `.verify-runs/`. Add `--viewport=375x812` for a phone and `--theme=dark` for dark mode. Look at the screenshots of the screens you changed. The `cvs` feature prints a CV, so it needs Google Chrome.
 
 Never open your own browser from a test or script. Use Playwright's bundled Chromium, and start Shukatsu with `SHUKATSU_NO_BROWSER=1` or `SHUKATSU_OPENER`.
 
@@ -100,6 +100,8 @@ kill %1
 This dry run claims three jobs without an AI. It proves the board, the seed and the scorer agree.
 
 `score.mjs` prints the four round numbers: duplicate applications, rule breaks, applications without a saved posting, and the share of jobs that needed the user, per site. It exits 1 when any of the first three is above zero.
+
+To check that the tests would notice a broken gate, `scripts/mutate-gate.ts` breaks one guard at a time and runs the tests. It matches exact source text, so after you edit the gate run `node scripts/mutate-gate.ts --check --out <file.md>`, which only checks that every mutation still finds its text.
 
 ## Rules and what enforces them
 

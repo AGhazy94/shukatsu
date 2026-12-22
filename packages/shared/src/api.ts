@@ -144,7 +144,7 @@ export const apiRoutes = {
       413: ErrorSchema,
     },
   }),
-  /** Replaces the database with an empty one, then deletes the files in resumes/, cvs/ and postings/. */
+  /** Replaces the database with an empty one, then deletes the files in resumes/, cvs/, letters/ and postings/. */
   deleteEverything: route({
     method: "POST",
     path: "/delete-everything",

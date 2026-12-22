@@ -47,7 +47,7 @@ Shukatsu is one Node program, `apps/api/bin/shukatsu.js`, with three commands.
 
 - `shukatsu mcp` is a stdio MCP server. The user's AI client (Claude Code, Codex, the Claude desktop app) starts it as a child process. It opens no port. stdout carries only MCP messages: `bin/shukatsu.js` points `console` at stderr before anything else loads.
 - `shukatsu open` serves the web app on `127.0.0.1` and stays in the foreground until Ctrl+C.
-- `shukatsu doctor` checks the Node version, the data folder and the database, and prints a fix for each failure.
+- `shukatsu doctor` checks the Node version, Chrome, the data folder and the database, and prints a fix for each failure.
 
 The web server runs inside whichever process asks for it. The `open_app` tool starts it inside the MCP process, because the Claude desktop app runs extensions on its own Node and does not let them start another Node process. `shukatsu open` starts the same server on its own.
 
@@ -90,9 +90,9 @@ Export, import and "delete everything" go through the live database (SQLite's ba
 `apps/api/src/services.ts` builds one services object per process with `createServices({ db, folder, fetch })`. `.as(actor)` returns one handler per tool in `packages/shared/src/tools.ts`, and each handler returns `{ result }` or `{ error }`.
 
 - The MCP door is `apps/api/src/mcp/server.ts`. It lists every tool with its input and output schemas, shortened by `compact-schema.ts` without changing what they accept, and calls `services.as("ai")`. The full schema still checks every call. An error goes out as `isError: true` with the error envelope as text and no `structuredContent`. Input that fails the tool's schema gets the same envelope with `invalid_input`.
-- The web door is `apps/api/src/web/routes.ts`. It mounts `POST /api/tools/:name` on `services.as("user")`, plus the routes in `packages/shared/src/api.ts` that only the user may call: approve a site guide, approve a CV, settle an unconfirmed claim, upload a CV, export, import and delete everything.
+- The web door is `apps/api/src/web/routes.ts`. It mounts `POST /api/tools/:name` on `services.as("user")`, plus the routes in `packages/shared/src/api.ts` that only the user may call: approve a site guide, turn a site on or off, approve a CV, upload a CV, settle an unconfirmed claim, delete a saved answer, show the data folder, export, import and delete everything. The tools in `AI_ONLY` in `services.ts` (the round, the gate, `read_cv`, `make_letter`) are not served there.
 
-The actor is the only difference between the doors. It records who made each stage change and each rules version, and it lets the user loosen rules while a round is open, which the AI may not do. Neither door touches SQL or files directly.
+A tool both doors serve runs the same code. Only the actor differs. It records who made each stage change and each rules version, and it lets the user loosen rules while a round is open, which the AI may not do. Neither door touches SQL, and the web door touches files only for the temporary copy of an export or import.
 
 ## The submit gate
 
@@ -148,7 +148,7 @@ apps/api/src/
 
 An answer goes when what it rests on goes: a wording with its original, a worked-out answer when the answer it quotes is replaced or deleted, or when the profile or rules no longer hold its quote. Neither counts as the user's help, `finish_round` lists both, and the Answers screen marks both.
 
-The only network calls Shukatsu makes are in `modules/leads/sources/`, when the AI calls `find_jobs`: the public feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies the user watches. Shukatsu never fetches a job board. The AI reads postings in the user's own browser.
+The only network calls Shukatsu makes are in `modules/leads/sources/`, when the AI calls `find_jobs`: the public feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies the user watches. These are public job APIs. To add one, use an API whose terms allow this and keep its attribution, then edit `LEAD_FEEDS` in `domain.ts`, `FeedName` in `feed-types.ts`, `SOURCES` in `sources/index.ts` and `tasks()` in `leads.service.ts`, with a fixture and a case in `sources.test.ts`. Shukatsu never opens a job site such as LinkedIn. The AI reads postings in the user's own browser.
 
 ## Playbooks and the plugin
 

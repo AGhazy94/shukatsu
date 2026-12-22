@@ -27,7 +27,7 @@ Say these to your AI after you install it:
 > [!NOTE]
 > Your profile, rules, saved answers, CVs and every application live in one folder on your computer, `~/Shukatsu`, readable only by you. Shukatsu has no account, no server of its own and no telemetry.
 >
-> Shukatsu makes network calls in one case. When your AI asks it to find jobs (`find_jobs`), it reads the public job feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies you choose to watch. It never fetches LinkedIn or any other job board. Your AI reads those pages in your own browser.
+> Shukatsu makes network calls in one case. When your AI asks it to find jobs (`find_jobs`), it reads the public job feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies you choose to watch. It never opens LinkedIn or any other job site. Your AI reads those pages in your own browser.
 >
 > The exception is your AI provider. Whatever your AI reads, including your profile, your CV, the postings and any email it opens for you, is sent to that provider (Anthropic or OpenAI) under its own terms. Shukatsu cannot change that.
 
@@ -76,7 +76,7 @@ In the Codex TUI, `/plugins` opens the same catalog. Codex passes the server onl
 1. Download `shukatsu-<version>.mcpb` from the [Releases](../../releases) page.
 2. Double-click the file, or open **Settings > Extensions > Advanced settings > Install Extension** in Claude.
 
-Claude warns that an extension can reach everything on your computer. Shukatsu reads and writes only its data folder, and makes network calls only as described in [Privacy at a glance](#privacy-at-a-glance). The extension sets no `SHUKATSU_HOME`, so the data folder is `~/Shukatsu`.
+Claude warns that an extension can reach everything on your computer. Shukatsu keeps everything in its data folder. Outside it, it reads only a CV you name and uses a temporary folder to print a PDF. It makes network calls only as described in [Privacy at a glance](#privacy-at-a-glance). The extension sets no `SHUKATSU_HOME`, so the data folder is `~/Shukatsu`.
 
 <details>
 <summary>Any other MCP client</summary>

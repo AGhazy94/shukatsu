@@ -25,7 +25,7 @@ This file is the one instruction file for every coding agent. `CLAUDE.md` only i
 ## Run
 
 - `node apps/api/bin/shukatsu.js mcp` runs the stdio MCP server. Point an MCP client's command at this file, not at `pnpm`, because pnpm's banner would land on stdout.
-- `node apps/api/bin/shukatsu.js open` serves the web app. `node apps/api/bin/shukatsu.js doctor` checks Node 24.15.0 or later, the data folder and the database.
+- `node apps/api/bin/shukatsu.js open` serves the web app. `node apps/api/bin/shukatsu.js doctor` checks Node 24.15.0 or later, Chrome, the data folder and the database.
 - The data folder is `$SHUKATSU_HOME`, or `~/Shukatsu`. The folder is `0700` and its files are `0600`. Point `SHUKATSU_HOME` at a scratch folder while you develop, never at your own data.
 - `pnpm dev:web` runs Vite on :5173 and proxies `/api` to a server on `SHUKATSU_PORT` (default 4318). `.claude/launch.json` starts both for the browser pane.
 - `pnpm package` builds the npm package into `dist/shukatsu/`. `pnpm package:mcpb` wraps it as the Claude desktop extension. `pnpm plugin:build` regenerates the playbooks and the plugin skills from `packages/shared/playbooks/*.md`.
@@ -38,7 +38,7 @@ pnpm monorepo: `apps/api` (the published `shukatsu` package), `apps/web`, `packa
 - `packages/shared` holds the contracts. `domain.ts` has the Zod schemas, `tools.ts` every MCP tool's input, output, annotations and error codes, and `rules/*.ts` the pure rules. A pure rule reads no clock, database or network, so the web app runs the same rule to preview a verdict.
 - `apps/api/src` is a modular monolith. Imports go one way: `lib` → `modules` → `flows` → `services.ts` → `mcp` and `web` → `cli.ts`. `lib/db/database.ts` is the only file that imports `node:sqlite`. Each folder in `modules/` owns its tables. Modules never import each other. A task that needs two modules is a file in `flows/`.
 - `apps/web/src` follows bulletproof-react. Imports go shared → `features` → `app`. Features never import each other, and there are no barrel files.
-- Biome's `noRestrictedImports` in `apps/api/biome.json` and `apps/web/biome.json` enforces both import rules. A new module or feature needs its own override there.
+- Biome's `noRestrictedImports` in `apps/api/biome.json` and `apps/web/biome.json` enforces both import rules. A new module or feature needs its own override there, and a new module lists its tables in `OWNS` in `apps/api/src/modules/ownership.test.ts`.
 - Components use the role classes from `apps/web/src/styles/tokens.css` (`bg-primary`, `text-muted-foreground`), never raw hex.
 
 ## How to work
@@ -75,7 +75,7 @@ No test, script or experiment opens Safari, Chrome or the default browser. Drive
 1. Change the contract first: the schema in `domain.ts`, the tool in `tools.ts`, or the route in `api.ts`.
 2. Write the failing test for the pure rule, the module or the flow, and run it.
 3. Write the code in the module that owns the state. Put work that spans two modules in `flows/`.
-4. Add a migration in `apps/api/src/lib/db/migrations/` for any table change. Never edit a migration that has shipped.
+4. Add a migration in `apps/api/src/lib/db/migrations/` for any table change. Register it in `migrations` in `database.ts`. Never edit a migration that has shipped.
 5. If you change a playbook in `packages/shared/playbooks/`, run `pnpm plugin:build`.
 6. Run the four checks, then the verification skill, then a scored fake-board round if the change touches a round.
 7. Update what the change makes wrong in ARCHITECTURE.md, SECURITY.md, `docs/` and the README. Delete a gap you closed from `docs/known-gaps.md`.
@@ -101,7 +101,7 @@ Shukatsu adds no dependency without the owner's approval. Before you add one, wr
 
 ## Constraints
 
-- Shukatsu never fetches a job board. LinkedIn forbids scraping and blocks bots. The user's AI reads postings in the user's own browser and sends the text.
+- Shukatsu never opens a job site such as LinkedIn or Bayt. LinkedIn forbids scraping and blocks bots. The only job data it fetches itself comes from public job APIs in `apps/api/src/modules/leads/sources/`. The user's AI reads postings in the user's own browser and sends the text.
 - Plan work in milestones, each with a "done when", never in days or weeks.
 
 ## Rules and what enforces them
@@ -116,6 +116,6 @@ When a correction repeats, add its rule here and its enforcement in the same cha
 | A number the app shows and the fake board scores has one definition. The board's job mapping (place, country, rules) lives once in `test/fake-board/rules.mjs`. | `apps/api/src/flows/claim.test.ts` "gives the same help share as the fake board's score" pins `round.ts` against `score.mjs`; `test/fake-board/help-share.test.mjs` pins `finish_round` against `ai-round.mjs`'s report builder and `score.mjs` on the same data folder. The help a not-sent reason stands for is `NOT_SUBMITTED_HELP` in `domain.ts`, recorded once by `settle`. `claim.board.test.ts`, `seed.mjs` and `dry-run.mjs` import `rules.mjs`. |
 | When behaviour is replaced, nothing still describes the old one. Add a row to `RETIRED` in `scripts/check-retired.ts` in the same change. | `scripts/check-retired.ts` (`pnpm check`). |
 | Comments are one short line that says why. No section banners, no multi-line narrative. | `scripts/check-comments.ts` (`pnpm check`): banners fail; multi-line comments may only shrink below `scripts/comment-baseline.json`. |
-| Imports: `lib` → `modules` → `flows` → `services.ts` → `mcp` → `cli.ts`; web shared → features → app. | Biome `noRestrictedImports` in `apps/api/biome.json` and `apps/web/biome.json`. |
+| Imports: `lib` → `modules` → `flows` → `services.ts` → `mcp` and `web` → `cli.ts`; web shared → features → app. | Biome `noRestrictedImports` in `apps/api/biome.json` and `apps/web/biome.json`. |
 | Search with `rg`, never `grep -r`. Edit files with an editor tool, not shell rewrites. Never format the repo root while another agent shares the checkout. | Nothing; judgment. |
 | No new dependency without the owner's approval. | Nothing; review of `pnpm-lock.yaml`. |
