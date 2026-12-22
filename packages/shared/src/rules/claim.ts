@@ -10,6 +10,7 @@ import type {
   JobPlace,
   JobSeen,
   NormalisedText,
+  OtherRoleRule,
   PayFloor,
   ProfileFacts,
   ResolvedAsk,
@@ -315,7 +316,7 @@ export type DuplicateVerdict =
   | { kind: "same_job"; matchedBy: "site_job_id" | "url"; existing: DuplicateMatch }
   /** The same normalised company and title with no shared id or URL (another site, a region copy, a repost): asks. */
   | { kind: "possible"; existing: DuplicateMatch }
-  /** Same company, a different title: asks once per company in a round. */
+  /** Same company, a different title: asks once per company in a round, unless the user's rule is to apply. */
   | { kind: "same_company_other_role"; company: NormalisedText; existing: DuplicateMatch[] };
 
 type JobKeys = { keys: readonly { siteId: SiteId; siteJobId: SiteJobId }[]; urlNorms: readonly string[] };
@@ -373,17 +374,18 @@ export type ClaimDecision =
 /** An ask a claim earlier in this round passed, with the company of the job it was about. */
 export type PassedAsk = { company: string; reasons: readonly AskReason[] };
 
-/** Joins the duplicate verdict, the rule verdict and the site's cap into the gate's answer: any block wins, and no resolved ask lifts one; else every ask reason not deep-equal to a reason in a resolved ask is asked again; else it claims, naming the resolved asks it used. `resolved` holds only asks the caller already proved are open and for this job. Another role at a company is asked once per round: a `same_company_other_role` reason passed earlier in the round at the same normalised company covers it. */
+/** Joins the duplicate verdict, the rule verdict and the site's cap into the gate's answer: any block wins, and no resolved ask lifts one; else every ask reason not deep-equal to a reason in a resolved ask is asked again; else it claims, naming the resolved asks it used. `resolved` holds only asks the caller already proved are open and for this job. Another role at a company is never asked when `otherRoleAtCompany` is `apply`, and otherwise once per round: a `same_company_other_role` reason passed earlier in the round at the same normalised company covers it. */
 export function decideClaim(input: {
   duplicate: DuplicateVerdict;
   rules: RuleVerdict;
   cap: { kind: "under" } | { kind: "reached"; reason: Extract<BlockReason, { code: "daily_cap" }> };
   resolved: readonly ResolvedAsk[];
   passedInRound: readonly PassedAsk[];
+  otherRoleAtCompany: OtherRoleRule;
   /** The saved row of this job that a claim of this round handed to the user. */
   leftForUser?: ApplicationId | undefined;
 }): ClaimDecision {
-  const { duplicate, rules, cap, resolved, passedInRound, leftForUser } = input;
+  const { duplicate, rules, cap, resolved, passedInRound, otherRoleAtCompany, leftForUser } = input;
   if (duplicate.kind === "same_job") {
     const { matchedBy, existing } = duplicate;
     const code = existing.stage === "submitting" ? "submitted_unconfirmed" : "already_applied";
@@ -402,7 +404,7 @@ export function decideClaim(input: {
   const asked: AskReason[] = [
     ...(leftForUser ? [{ code: "left_for_user" as const, applicationId: leftForUser }] : []),
     ...(duplicate.kind === "possible" ? [{ code: "possible_duplicate" as const, existing: duplicate.existing }] : []),
-    ...(duplicate.kind === "same_company_other_role" && !companyPassed
+    ...(duplicate.kind === "same_company_other_role" && otherRoleAtCompany === "ask" && !companyPassed
       ? [{ code: "same_company_other_role" as const, existing: duplicate.existing }]
       : []),
     ...(rules.verdict === "ask" ? rules.reasons : []),

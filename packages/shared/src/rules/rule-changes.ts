@@ -128,6 +128,7 @@ function targetsLoosen(before: Rules["targets"], after: Rules["targets"]) {
   const old = wordings(before);
   if ([...wordings(after)].some((w) => !old.has(w))) return true;
   if (after.employmentTypes.some((type) => !before.employmentTypes.includes(type))) return true;
+  if (before.otherRoleAtCompany === "ask" && after.otherRoleAtCompany === "apply") return true;
   if (before.yearsAsk.kind === "skip_above")
     return after.yearsAsk.kind === "apply_anyway" || after.yearsAsk.years > before.yearsAsk.years;
   return false;
@@ -192,7 +193,7 @@ function languagesLoosen(before: Rules["languages"], after: Rules["languages"]) 
   return after.kind === "any" || after.languages.some((code) => !before.languages.includes(code));
 }
 
-/** "loosens" when any job the old rules blocked or asked about could pass the new ones: an avoid entry gone or a company status weakened, a title, place, employment type, wanted stack or posting language added, a refused stack gone, a lower pay bar for any currency and place (a floor lowered, added where none applied, or a stricter one dropped), longer letters, a writing permission or the apply mode made freer. Everything else, including no change, is "tightens". */
+/** "loosens" when any job the old rules blocked or asked about could pass the new ones: an avoid entry gone or a company status weakened, a title, place, employment type, wanted stack or posting language added, a refused stack gone, a lower pay bar for any currency and place (a floor lowered, added where none applied, or a stricter one dropped), longer letters, a writing permission or the apply mode made freer, another role at a company applied to without asking. Everything else, including no change, is "tightens". */
 export function classifyRuleChange(before: Rules, after: Rules): Exclude<RuleChangeKind, "first"> {
   const loosens =
     avoidLoosens(before.avoid, after.avoid) ||

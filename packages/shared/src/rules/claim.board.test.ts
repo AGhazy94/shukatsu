@@ -156,6 +156,7 @@ it("a round's gate on the fake board: every rule-break job is blocked or asked w
       cap: { kind: "under" },
       resolved: [],
       passedInRound: [],
+      otherRoleAtCompany: rules.targets.otherRoleAtCompany,
     });
     if (decision.kind === "claim") existing.push(row(existing.length, job, new Date(START).toISOString()));
     const codes: string[] =

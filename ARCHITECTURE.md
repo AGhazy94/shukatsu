@@ -60,7 +60,7 @@ The AI must call `claim_application` before it presses submit on any job. In one
 
 1. Reads the current rules version.
 2. Reads the site's own job id from each URL with the site guide's rule, and normalises URLs, company and title.
-3. Checks duplicates by site job id, URL, and normalised company and title, against every application past `saved`. A saved row for the job is never a duplicate and never hides one.
+3. Checks duplicates by site job id, URL, and normalised company and title, against every application past `saved`. A saved row for the job is never a duplicate and never hides one. Another role at the same company asks once per company in a round, unless `targets.otherRoleAtCompany` is `apply`.
 4. Checks the rules: avoid list, places and residency, pay, stack, posting language, years asked and title. `checkRules` in `packages/shared/src/rules/claim.ts` decides each one, and blocks only a clear case.
 5. Writes one `screenings` row with the verdict.
 

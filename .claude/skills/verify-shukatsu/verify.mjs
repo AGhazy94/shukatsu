@@ -302,7 +302,7 @@ function query(home, sql, ...params) {
 
 const FIRST_RULES = firstRulesInput(
   sampleRules({
-    targets: { titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }], employmentTypes: ["full_time"], yearsAsk: { kind: "apply_anyway" } },
+    targets: { titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }], employmentTypes: ["full_time"], yearsAsk: { kind: "apply_anyway" }, otherRoleAtCompany: "ask" },
     places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
   }),
   "Frontend roles, remote anywhere.",
@@ -983,7 +983,7 @@ const FEATURES = {
     const versions = () => query(app.home, "SELECT version, source, note, change_kind, rules FROM rules_versions ORDER BY version");
     const latest = () => JSON.parse(versions().at(-1).rules);
     const rules = sampleRules({
-      targets: { titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }, { name: "مهندس واجهات أمامية", wordings: [], searchAlone: true }], employmentTypes: ["full_time"], yearsAsk: { kind: "apply_anyway" } },
+      targets: { titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }, { name: "مهندس واجهات أمامية", wordings: [], searchAlone: true }], employmentTypes: ["full_time"], yearsAsk: { kind: "apply_anyway" }, otherRoleAtCompany: "ask" },
       avoid: { titles: [], fields: [], keywords: [], companies: [{ name: "Cedar Analytics", status: { kind: "never" }, note: "", addedOn: "2026-12-01" }] },
       places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
       pay: { floors: [{ currency: "AED", period: "month", scope: { kind: "any" }, floor: 15000, ask: 18000 }], belowFloor: "skip", optionalSalaryFields: "leave_blank", currentSalary: { state: "unanswered" } },
@@ -1233,7 +1233,7 @@ const FEATURES = {
     await step("the-round-sends-what-the-page-says", async () => {
       const titles = ["AI Engineer", "LLM Engineer", "Data Engineer", "Backend Engineer", "Product Designer"];
       const rules = sampleRules({
-        targets: { titles: titles.map((name) => ({ name, wordings: [], searchAlone: true })), employmentTypes: ["full_time"], yearsAsk: { kind: "apply_anyway" } },
+        targets: { titles: titles.map((name) => ({ name, wordings: [], searchAlone: true })), employmentTypes: ["full_time"], yearsAsk: { kind: "apply_anyway" }, otherRoleAtCompany: "ask" },
         places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
       });
       const saved = await app.mcp.call("save_rules", firstRulesInput(rules, "Remote anywhere."));
@@ -1491,6 +1491,30 @@ const FEATURES = {
       await expect(history.getByText("Posting languages changed to ar, en")).toBeVisible();
       check("languages stored", JSON.stringify(latest().languages) === '{"kind":"only","languages":["ar","en"]}', JSON.stringify(latest().languages));
     });
+    await step("repeat-companies", async (shot) => {
+      const section = page.getByRole("region", { name: "Repeat companies" });
+      await expect(section.getByText("Ask me once per company in a round.")).toBeVisible();
+      const verdict = async (n, title) => {
+        const { result } = await app.mcp.call("claim_application", {
+          origin: { kind: "elsewhere" },
+          job: seen("Lumen Grid", title, `https://jobs.example/lumen/${n}`),
+          resolvedAsks: [],
+        });
+        return result.kind === "ask" ? result.reasons.map((r) => r.code).join() : result.kind;
+      };
+      const before = [await verdict(1, "Frontend Engineer"), await verdict(2, "Senior Frontend Engineer")];
+      check("the gate asks about another role", before.join() === "claimed,same_company_other_role", before.join());
+      await page.getByRole("button", { name: "Edit repeat companies" }).click();
+      await section.getByLabel("Apply without asking").check();
+      await page.screenshot({ path: shot.replace(/\.png$/, "-open.png"), fullPage: true, animations: "disabled" });
+      await page.getByRole("button", { name: "Save repeat companies" }).click();
+      await expect(page.getByText("Saved as rules version 7.")).toBeVisible();
+      await expect(section.getByText("Apply without asking.")).toBeVisible();
+      await expect(history.getByText("Another role at a company you applied to: apply without asking")).toBeVisible();
+      check("stored as apply", latest().targets.otherRoleAtCompany === "apply", latest().targets.otherRoleAtCompany);
+      const after = [await verdict(2, "Senior Frontend Engineer"), await verdict(3, "Frontend Engineer")];
+      check("the gate claims it, and still asks about the same title", after.join() === "claimed,possible_duplicate", after.join());
+    });
   },
   async viewports({ page, browser, app, step, check, evidence }) {
     const dir = join(evidence, "sizes");
@@ -1629,6 +1653,10 @@ const FEATURES = {
       await shoot("rules");
       await page.getByRole("button", { name: "Edit titles" }).click();
       await shoot("rules-edit-titles");
+      await page.reload();
+      await page.getByRole("button", { name: "Edit repeat companies" }).click();
+      await page.getByLabel("Apply without asking").check();
+      await shoot("rules-edit-repeat-companies");
       await page.reload();
       await page.getByRole("button", { name: "Edit posting language" }).click();
       await page.getByLabel("Only these languages").check();

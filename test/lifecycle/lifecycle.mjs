@@ -34,6 +34,7 @@ export const rules = sampleRules({
     titles: [{ name: "Frontend Engineer", wordings: ["Frontend Developer"], searchAlone: true }],
     employmentTypes: ["full_time", "contract"],
     yearsAsk: { kind: "apply_anyway" },
+    otherRoleAtCompany: "ask",
   },
   places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
   applyMode: "submit_when_rules_match",

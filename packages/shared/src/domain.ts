@@ -398,6 +398,10 @@ export const TitleCheckSchema = z.object({
 });
 export type TitleCheck = z.infer<typeof TitleCheckSchema>;
 
+export const OTHER_ROLE_RULES = ["ask", "apply"] as const;
+export const OtherRoleRuleSchema = z.enum(OTHER_ROLE_RULES);
+export type OtherRoleRule = z.infer<typeof OtherRoleRuleSchema>;
+
 export const TargetsSchema = z.object({
   titles: list(TargetTitleSchema, 20),
   employmentTypes: list(EmploymentTypeSchema, 6).min(1),
@@ -406,6 +410,8 @@ export const TargetsSchema = z.object({
     z.object({ kind: z.literal("apply_anyway") }),
     z.object({ kind: z.literal("skip_above"), years: z.number().int().min(1).max(40) }),
   ]),
+  /** Another role at a company already applied to: `ask` once per company in a round, or `apply` without asking. */
+  otherRoleAtCompany: OtherRoleRuleSchema.default("ask"),
 });
 export type Targets = z.infer<typeof TargetsSchema>;
 
@@ -618,7 +624,11 @@ export type Rules = z.infer<typeof RulesSchema>;
 
 /** One edit to the rules. Avoid-list edits are single entries, so adding one never resends, or drops, the rest. */
 export const RuleChangeSchema = z.discriminatedUnion("change", [
-  z.object({ change: z.literal("set_targets"), value: TargetsSchema }),
+  // Required here, so an edit that leaves it out is refused instead of turning the user's "apply" back to "ask".
+  z.object({
+    change: z.literal("set_targets"),
+    value: TargetsSchema.extend({ otherRoleAtCompany: OtherRoleRuleSchema }),
+  }),
   z.object({ change: z.literal("set_avoid"), value: AvoidListSchema }),
   z.object({ change: z.literal("set_places"), value: PlacesSchema }),
   z.object({ change: z.literal("set_pay"), value: PaySchema }),
@@ -1259,7 +1269,7 @@ export const ASK_REASONS_MAX = 500;
 export const AskReasonSchema = z.discriminatedUnion("code", [
   /** Same normalised company and title on another site or URL. */
   z.object({ code: z.literal("possible_duplicate"), existing: DuplicateMatchSchema }),
-  /** Another role at a company already applied to; once passed in a round, that company's other roles are not asked again until the round ends. */
+  /** Another role at a company already applied to, when `targets.otherRoleAtCompany` is `ask`; once passed in a round, that company's other roles are not asked again until the round ends. */
   z.object({ code: z.literal("same_company_other_role"), existing: list(DuplicateMatchSchema, 10).min(1) }),
   /** Handed to the user earlier in this round; they may be sending it by hand right now. */
   z.object({ code: z.literal("left_for_user"), applicationId: ApplicationIdSchema }),

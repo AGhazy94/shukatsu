@@ -20,6 +20,7 @@ import {
   AvoidSection,
   EmploymentSection,
   LanguagesSection,
+  OtherRoleSection,
   PaySection,
   PlacesSection,
   StackSection,
@@ -208,6 +209,7 @@ export function RulesPage() {
             <TitlesSection rules={set.rules} version={set.version} />
             <EmploymentSection rules={set.rules} version={set.version} />
             <YearsSection rules={set.rules} version={set.version} />
+            <OtherRoleSection rules={set.rules} version={set.version} />
             <StackSection rules={set.rules} version={set.version} />
             <LanguagesSection rules={set.rules} version={set.version} />
             <PlacesSection rules={set.rules} version={set.version} />

@@ -23,6 +23,7 @@ const rules = (over: Partial<Rules> = {}): Rules =>
       ],
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "skip_above", years: 6 },
+      otherRoleAtCompany: "ask",
     },
     places: {
       remote: { kind: "open_to", countries: [EG] },

@@ -10,6 +10,8 @@ import {
   type EmploymentType,
   type IsoDate,
   type LanguageCode,
+  OTHER_ROLE_RULES,
+  type OtherRoleRule,
   type PayFloor,
   type PayPeriod,
   type Places,
@@ -798,6 +800,11 @@ export function LanguagesSection({ rules, version }: Props) {
   );
 }
 
+const OTHER_ROLE_TEXT: Record<OtherRoleRule, string> = {
+  ask: "Ask me once per company in a round",
+  apply: "Apply without asking",
+};
+
 export function YearsSection({ rules, version }: Props) {
   const editor = useRuleEditor(version);
   const yearsAsk = rules.targets.yearsAsk;
@@ -865,6 +872,40 @@ export function YearsSection({ rules, version }: Props) {
           same(next, yearsAsk) ? [] : [{ change: "set_targets", value: { ...rules.targets, yearsAsk: next } }],
         );
       }}
+    />
+  );
+}
+
+export function OtherRoleSection({ rules, version }: Props) {
+  const editor = useRuleEditor(version);
+  const rule = rules.targets.otherRoleAtCompany;
+  const [draft, setDraft] = useState<OtherRoleRule>(rule);
+  return (
+    <RuleSection
+      title="Repeat companies"
+      hint="What to do with another role at a company you already applied to. A job with the same title there still asks you."
+      editor={editor}
+      onStart={() => setDraft(rule)}
+      view={<p>{OTHER_ROLE_TEXT[rule]}.</p>}
+      edit={
+        <fieldset className="grid gap-1">
+          <legend className="mb-1 font-semibold">Another role at the same company</legend>
+          {OTHER_ROLE_RULES.map((value) => (
+            <Choice
+              key={value}
+              name="other-role"
+              checked={draft === value}
+              onChange={() => setDraft(value)}
+              label={OTHER_ROLE_TEXT[value]}
+            />
+          ))}
+        </fieldset>
+      }
+      onSave={() =>
+        editor.commit(
+          draft === rule ? [] : [{ change: "set_targets", value: { ...rules.targets, otherRoleAtCompany: draft } }],
+        )
+      }
     />
   );
 }

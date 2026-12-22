@@ -6,6 +6,7 @@ const rules = sampleRules({
     titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }],
     employmentTypes: ["full_time"],
     yearsAsk: { kind: "apply_anyway" },
+    otherRoleAtCompany: "ask",
   },
   places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
 });
@@ -36,6 +37,30 @@ test("the user edits the avoid list, checks a posting against it, and sees the c
   const history = page.getByRole("region", { name: /History of changes/ });
   await expect(history.getByText("“casino” added to avoided fields and industries")).toBeVisible();
   await expect(history.getByText("Changed by you in the app")).toHaveCount(2);
+});
+
+test("the user lets a round apply to another role at a company without asking, and back", async ({ page, app }) => {
+  await launch(page, app);
+  await skipOnboarding(page);
+  await callTool(page, "save_rules", firstRulesInput(rules));
+  await goTo(page, "Rules");
+  const section = page.getByRole("region", { name: "Repeat companies" });
+  const history = page.getByRole("region", { name: /History of changes/ });
+  await expect(section.getByText("Ask me once per company in a round.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit repeat companies" }).click();
+  await section.getByLabel("Apply without asking").check();
+  await page.getByRole("button", { name: "Save repeat companies" }).click();
+  await expect(page.getByText("Saved as rules version 2.")).toBeVisible();
+  await expect(section.getByText("Apply without asking.")).toBeVisible();
+  await expect(history.getByText("Another role at a company you applied to: apply without asking")).toBeVisible();
+  await expect(history.getByText("loosens the rules")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Edit repeat companies" }).click();
+  await section.getByLabel("Ask me once per company in a round").check();
+  await page.getByRole("button", { name: "Save repeat companies" }).click();
+  await expect(page.getByText("Saved as rules version 3.")).toBeVisible();
+  await expect(history.getByText("loosens the rules")).toHaveCount(1);
 });
 
 test("the user sets years asked, stacks and posting languages, each a new version with its history line", async ({

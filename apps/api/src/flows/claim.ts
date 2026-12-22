@@ -141,6 +141,7 @@ export function claimApplication(
         cap: dailyCap(w, siteId, now),
         resolved: cited.asks,
         passedInRound: roundId ? passedInRound(w, roundId) : [],
+        otherRoleAtCompany: current.rules.targets.otherRoleAtCompany,
         leftForUser: roundId ? leftInRound(w, savedRowsFor(identity, existing), roundId) : undefined,
       });
 

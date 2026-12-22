@@ -273,6 +273,44 @@ describe("claim_application", () => {
     });
   });
 
+  it("applies to another role at the company without asking once the user's rule says so", async () => {
+    const role = (roundId: RoundId, n: number, title: string) =>
+      h.ai.claim_application({
+        origin: { kind: "round", roundId, siteId: linkedin },
+        job: job([`https://www.linkedin.com/jobs/view/40123456${n}0/`], "Lumen Labs", title),
+        resolvedAsks: [],
+      });
+    ok(
+      await h.ai.save_rules({
+        base: { kind: "version", version: 1 as never },
+        changes: [{ change: "set_targets", value: { ...rules.targets, otherRoleAtCompany: "apply" } }],
+        userSaid: "Apply to other roles at the same company without asking.",
+      }),
+    );
+    const roundId = await round(linkedin);
+    expect(ok(await role(roundId, 1, "Frontend Engineer"))).toMatchObject({ kind: "claimed" });
+    expect(ok(await role(roundId, 2, "Senior Frontend Engineer"))).toMatchObject({ kind: "claimed", rulesVersion: 2 });
+    expect(ok(await role(roundId, 3, "Frontend Engineer"))).toMatchObject({
+      kind: "ask",
+      reasons: [{ code: "possible_duplicate" }],
+    });
+    expect(ok(await role(roundId, 1, "Frontend Engineer"))).toMatchObject({ kind: "blocked" });
+  });
+
+  it("reads a rules version saved before another role had a rule as ask", async () => {
+    const { otherRoleAtCompany: _left, ...targets } = rules.targets;
+    h.db.write((w) =>
+      w.run(
+        "INSERT INTO rules_versions (version, created_at, source, note, change_kind, rules) VALUES (2, ?, 'ai', '', 'tightens', ?)",
+        T0,
+        JSON.stringify({ ...rules, targets }),
+      ),
+    );
+    expect(ok(await h.ai.get_profile({ parts: ["rules"] })).parts[0]).toMatchObject({
+      rules: { version: 2, rules: { targets: { otherRoleAtCompany: "ask" } } },
+    });
+  });
+
   it("keeps one application per site job id even when a writer skips the duplicate check", async () => {
     const roundId = await round(linkedin);
     ok(await claim(roundId, linkedin, [LINKEDIN.view]));

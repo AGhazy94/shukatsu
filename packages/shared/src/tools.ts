@@ -525,7 +525,7 @@ export const already_applied = tool({
  *   2. read each URL's site job id with the site guides' rules, and normalise URLs, company, title;
  *   3. check every `resolvedAsks` id: an open ask for this same job, else `ask_not_for_this_job`;
  *   4. duplicates: same site job id or URL in `submitting` or later → blocked; same company and
- *      title elsewhere, or same company with another title → ask;
+ *      title elsewhere, or same company with another title → ask, unless `targets.otherRoleAtCompany` is `apply`;
  *   5. rules, from the typed profile only: avoid list and company status, place and residency,
  *      pay, apply mode, title;
  *   6. the site's daily cap;

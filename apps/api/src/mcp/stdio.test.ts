@@ -90,6 +90,21 @@ describe("shukatsu mcp over stdio", () => {
     expect(missing).toMatchObject({ code: "invalid_input", issues: [expect.objectContaining({ path: "question" })] });
   });
 
+  it("refuses new targets that leave out what to do with another role, so an edit never resets the user's choice", async () => {
+    const { otherRoleAtCompany: _left, ...value } = sampleRules().targets;
+    const refused = errorOf(
+      await call("save_rules", {
+        base: { kind: "version", version: 1 },
+        changes: [{ change: "set_targets", value }],
+        userSaid: "Same titles.",
+      }),
+    );
+    expect(refused).toMatchObject({
+      code: "invalid_input",
+      issues: [expect.objectContaining({ path: expect.stringMatching(/otherRoleAtCompany$/) })],
+    });
+  });
+
   it("asks for a topic when a find_answer question reads as a typed fact that needs one", async () => {
     const typed = errorOf(
       await call("find_answer", { question: "Expected monthly salary (AED)", fieldKind: "number" }),

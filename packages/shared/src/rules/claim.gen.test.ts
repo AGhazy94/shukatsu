@@ -97,6 +97,7 @@ const open = (over: Partial<Rules> = {}): Rules =>
       titles: [{ name: "Frontend Developer", wordings: [], searchAlone: true }],
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "apply_anyway" },
+      otherRoleAtCompany: "ask",
     },
     places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "block", remoteSearchIn: [] },
     ...over,
@@ -491,7 +492,9 @@ describe("decideClaim, generated", () => {
         const companyYes =
           duplicate.kind === "same_company_other_role" &&
           passedInRound.some((p) => p.company !== "Beta" && p.reasons.includes(companyAsk));
-        const all = [...(companyYes ? [] : dupAsk(duplicate)), ...ruleAsks];
+        const otherRoleAtCompany = r.pick(["ask", "apply"] as const);
+        const companyFree = duplicate.kind === "same_company_other_role" && otherRoleAtCompany === "apply";
+        const all = [...(companyYes || companyFree ? [] : dupAsk(duplicate)), ...ruleAsks];
         const resolved: ResolvedAsk[] = Array.from({ length: r.int(4) }, (_, i) => ({
           screeningId: `scr_${String(i).padStart(8, "0")}` as ScreeningId,
           reasons: [r.pick([...ASKS, ...all])],
@@ -502,10 +505,10 @@ describe("decideClaim, generated", () => {
               reason: { code: "daily_cap", siteId: "bayt" as SiteId, cap: 5, freeAt: since },
             } as const)
           : ({ kind: "under" } as const);
-        return { duplicate, rules, cap, resolved, passedInRound, all };
+        return { duplicate, rules, cap, resolved, passedInRound, otherRoleAtCompany, all };
       },
-      ({ duplicate, rules, cap, resolved, passedInRound, all }) => {
-        const decision = decideClaim({ duplicate, rules, cap, resolved, passedInRound });
+      ({ duplicate, rules, cap, resolved, passedInRound, otherRoleAtCompany, all }) => {
+        const decision = decideClaim({ duplicate, rules, cap, resolved, passedInRound, otherRoleAtCompany });
         const passed = (a: AskReason) =>
           resolved.some((x) => x.reasons.some((y) => JSON.stringify(y) === JSON.stringify(a)));
         if (duplicate.kind === "same_job")
@@ -564,6 +567,7 @@ describe("decideClaim, generated", () => {
           cap: { kind: "under" },
           resolved: [],
           passedInRound: [{ company: asked, reasons: [companyAsk] }],
+          otherRoleAtCompany: "ask",
         });
         expect(decision.kind).toBe(same ? "claim" : "ask");
       },

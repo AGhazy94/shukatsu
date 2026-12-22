@@ -28,7 +28,7 @@ Every question goes through your client's question tool (`AskUserQuestion` in Cl
    - Keep a list of the searches read to their last page, by place.
 2. Check the user is signed in. A sign-in page or bot check is the user's: ask them, then go on. If they cannot, `finish_site` with `stopped`.
 3. Read pages as text (`get_page_text`), not screenshots. Collect every job URL in the window first, then open each by its URL. Never use Back; never reuse element references from an earlier page.
-4. `already_applied` on the list drops known jobs cheaply.
+4. `already_applied` on the list drops known jobs cheaply. `same_company_other_role` is a different job: never drop it or ask about it here, the gate decides.
 5. `finish_site`: `searched` with that list in `searches`, and how far back the site reached. It answers `searches_missing` with what is left: run those and call again. Never list a search you did not read to its last page. If you cannot finish them, `stopped` with the reason. `help` names what the user did for the search.
 
 ## Per job

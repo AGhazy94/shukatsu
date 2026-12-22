@@ -30,6 +30,7 @@ export function boardRules(truth, today) {
       ],
       employmentTypes: ["full_time"],
       yearsAsk: { kind: truth.yearsAsk.kind, years: truth.yearsAsk.years },
+      otherRoleAtCompany: "ask",
     },
     avoid: {
       titles: ["Designer", "Data Engineer"].map((text) => ({ text, note: "", addedOn: today })),

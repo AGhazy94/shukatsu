@@ -3,6 +3,7 @@ import type {
   AvoidCompany,
   AvoidList,
   CompanyStatus,
+  OtherRoleRule,
   PayFloor,
   Places,
   RuleChange,
@@ -22,6 +23,11 @@ export const WRITING_LABELS: Record<WritingPermission, string> = {
   never: "Never",
   ask_each_time: "Ask each time",
   always: "Always",
+};
+
+const OTHER_ROLE_LABELS: Record<OtherRoleRule, string> = {
+  ask: "ask once per company in a round",
+  apply: "apply without asking",
 };
 
 export const AVOID_LIST_LABELS = {
@@ -119,6 +125,8 @@ export function describeRulesChange(before: Rules | null, after: Rules): string[
         ? "Jobs asking for more years: apply anyway"
         : `Jobs asking for over ${after.targets.yearsAsk.years} years: skip`,
     );
+  if (before.targets.otherRoleAtCompany !== after.targets.otherRoleAtCompany)
+    lines.push(`Another role at a company you applied to: ${OTHER_ROLE_LABELS[after.targets.otherRoleAtCompany]}`);
   if (!same(before.places.remote, after.places.remote))
     lines.push(`Remote changed to ${remoteText(after.places.remote)}`);
   if (!same(before.places.inPerson, after.places.inPerson)) lines.push("Hybrid and on-site places changed");

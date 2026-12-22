@@ -10,6 +10,7 @@ const base: Rules = {
     titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }],
     employmentTypes: ["full_time"],
     yearsAsk: { kind: "apply_anyway" },
+    otherRoleAtCompany: "ask",
   },
   avoid: {
     titles: [{ text: "Intern", note: "", addedOn: DAY }],
@@ -100,6 +101,18 @@ describe("describeRulesChange", () => {
       r.languages = { kind: "any" };
     });
     expect(describeRulesChange(after, anyLanguage)).toContain("Posting languages: any");
+  });
+
+  it("says what a round does with another role at a company applied to", () => {
+    const apply = edit((r) => {
+      r.targets.otherRoleAtCompany = "apply";
+    });
+    expect(describeRulesChange(base, apply)).toEqual([
+      "Another role at a company you applied to: apply without asking",
+    ]);
+    expect(describeRulesChange(apply, base)).toEqual([
+      "Another role at a company you applied to: ask once per company in a round",
+    ]);
   });
 
   it("says so when a version changed nothing", () => {

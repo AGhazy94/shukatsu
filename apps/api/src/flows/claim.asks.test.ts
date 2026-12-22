@@ -29,6 +29,7 @@ const onboard = async (over: Partial<Rules>) =>
             titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }],
             employmentTypes: ["full_time"],
             yearsAsk: { kind: "apply_anyway" },
+            otherRoleAtCompany: "ask",
           },
           places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
           ...over,
@@ -85,6 +86,7 @@ describe("asks past the tenth", () => {
         titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }],
         employmentTypes: ["full_time"],
         yearsAsk: { kind: "skip_above", years: 3 },
+        otherRoleAtCompany: "ask",
       },
     });
     const seen = {

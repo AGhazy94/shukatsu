@@ -70,6 +70,7 @@ export const FIRST_RULES = firstRulesInput(
       titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }],
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "apply_anyway" },
+      otherRoleAtCompany: "ask",
     },
     places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
   }),

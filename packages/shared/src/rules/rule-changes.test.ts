@@ -166,6 +166,11 @@ describe("classifyRuleChange", () => {
       { ...base, targets: { ...base.targets, yearsAsk: { kind: "skip_above", years: 7 } } },
     ],
     [
+      "another role at a company applied to without asking",
+      base,
+      { ...base, targets: { ...base.targets, otherRoleAtCompany: "apply" } },
+    ],
+    [
       "remote open to one more country",
       places({ remote: { kind: "open_to", countries: EGYPT } }),
       places({ remote: { kind: "open_to", countries: [...EGYPT, "AE" as CountryCode] } }),

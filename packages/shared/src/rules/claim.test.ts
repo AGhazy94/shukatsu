@@ -195,6 +195,7 @@ describe("decideClaim", () => {
         cap: capped,
         resolved: [],
         passedInRound: [],
+        otherRoleAtCompany: "ask",
       });
     expect(blockedBy("applied")).toEqual({
       kind: "blocked",
@@ -206,11 +207,22 @@ describe("decideClaim", () => {
   it("then a rule block, then the daily cap; no resolved ask lifts a block", () => {
     const rules = { verdict: "blocked", reason: { code: "shortlist_only" } } as const;
     const resolved = [{ screeningId: scr("aaaaaaaa"), reasons: [titleAsk] }];
-    expect(decideClaim({ duplicate: none, rules, cap: capped, resolved, passedInRound: [] })).toEqual({
+    expect(
+      decideClaim({ duplicate: none, rules, cap: capped, resolved, passedInRound: [], otherRoleAtCompany: "ask" }),
+    ).toEqual({
       kind: "blocked",
       reason: rules.reason,
     });
-    expect(decideClaim({ duplicate: none, rules: pass, cap: capped, resolved, passedInRound: [] })).toEqual({
+    expect(
+      decideClaim({
+        duplicate: none,
+        rules: pass,
+        cap: capped,
+        resolved,
+        passedInRound: [],
+        otherRoleAtCompany: "ask",
+      }),
+    ).toEqual({
       kind: "blocked",
       reason: capped.reason,
     });
@@ -224,6 +236,7 @@ describe("decideClaim", () => {
         cap: under,
         resolved: [],
         passedInRound: [],
+        otherRoleAtCompany: "ask",
       }),
     ).toEqual({ kind: "ask", reasons: [{ code: "possible_duplicate", existing: match("applied") }, titleAsk] });
   });
@@ -231,7 +244,7 @@ describe("decideClaim", () => {
   it("passes an ask only when a cited ask holds that very reason, and names the asks it used", () => {
     const rules = { verdict: "ask" as const, reasons: [titleAsk, stackAsk] };
     const decide = (resolved: ResolvedAsk[]) =>
-      decideClaim({ duplicate: none, rules, cap: under, resolved, passedInRound: [] });
+      decideClaim({ duplicate: none, rules, cap: under, resolved, passedInRound: [], otherRoleAtCompany: "ask" });
     expect(decide([{ screeningId: scr("aaaaaaaa"), reasons: [titleAsk] }])).toEqual({
       kind: "ask",
       reasons: [stackAsk],
@@ -259,7 +272,7 @@ describe("decideClaim", () => {
     };
     const companyAsk: AskReason = { code: "same_company_other_role", existing: [match("rejected")] };
     const decide = (passedInRound: PassedAsk[], rules: RuleVerdict = pass) =>
-      decideClaim({ duplicate, rules, cap: under, resolved: [], passedInRound });
+      decideClaim({ duplicate, rules, cap: under, resolved: [], passedInRound, otherRoleAtCompany: "ask" });
     const companyReason = { code: "same_company_other_role", existing: duplicate.existing };
     expect(decide([])).toEqual({ kind: "ask", reasons: [companyReason] });
     expect(decide([{ company: "ACME L.L.C.", reasons: [titleAsk, companyAsk] }])).toEqual({
@@ -277,8 +290,47 @@ describe("decideClaim", () => {
     });
   });
 
+  it("claims another role at a company without asking when the rule says apply, and still asks everything else", () => {
+    const duplicate = {
+      kind: "same_company_other_role" as const,
+      company: normaliseCompany("Acme"),
+      existing: [match("applied")],
+    };
+    const base = { cap: under, resolved: [], passedInRound: [], otherRoleAtCompany: "apply" as const };
+    const left = "app_bbbbbbbb" as ApplicationId;
+    expect(decideClaim({ ...base, duplicate, rules: pass })).toEqual({ kind: "claim", usedAsks: [] });
+    expect(decideClaim({ ...base, duplicate, rules: { verdict: "ask", reasons: [titleAsk] } })).toEqual({
+      kind: "ask",
+      reasons: [titleAsk],
+    });
+    expect(decideClaim({ ...base, duplicate, rules: pass, leftForUser: left })).toEqual({
+      kind: "ask",
+      reasons: [{ code: "left_for_user", applicationId: left }],
+    });
+    expect(decideClaim({ ...base, duplicate, rules: pass, cap: capped })).toMatchObject({ kind: "blocked" });
+    expect(
+      decideClaim({ ...base, duplicate: { kind: "possible", existing: match("applied") }, rules: pass }),
+    ).toMatchObject({ kind: "ask", reasons: [{ code: "possible_duplicate" }] });
+    expect(
+      decideClaim({
+        ...base,
+        duplicate: { kind: "same_job", matchedBy: "url", existing: match("applied") },
+        rules: pass,
+      }),
+    ).toMatchObject({ kind: "blocked", reason: { code: "already_applied" } });
+  });
+
   it("claims a clean job", () => {
-    expect(decideClaim({ duplicate: none, rules: pass, cap: under, resolved: [], passedInRound: [] })).toEqual({
+    expect(
+      decideClaim({
+        duplicate: none,
+        rules: pass,
+        cap: under,
+        resolved: [],
+        passedInRound: [],
+        otherRoleAtCompany: "ask",
+      }),
+    ).toEqual({
       kind: "claim",
       usedAsks: [],
     });

@@ -58,6 +58,7 @@ const noisyRules = (fields: string[], over: Partial<Rules> = {}): Rules =>
       titles: [{ name: "Frontend Engineer", wordings: [], searchAlone: true }],
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "skip_above", years: 3 },
+      otherRoleAtCompany: "ask",
     },
     places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
     avoid: { titles: [], fields: fields.map(entry), companies: [], keywords: [] },
@@ -142,7 +143,12 @@ describe("asks never dropped", () => {
     const keywords = Array.from({ length: 200 }, (_, i) => token(i + 100));
     const refused = Array.from({ length: 60 }, (_, i) => `Stk${token(i + 300, 3)}`);
     const rules: Rules = sampleRules({
-      targets: { titles: [], employmentTypes: ["full_time"], yearsAsk: { kind: "skip_above", years: 3 } },
+      targets: {
+        titles: [],
+        employmentTypes: ["full_time"],
+        yearsAsk: { kind: "skip_above", years: 3 },
+        otherRoleAtCompany: "ask",
+      },
       places: {
         remote: { kind: "open_to", countries: ["EG" as CountryCode] },
         inPerson: [],
@@ -208,6 +214,7 @@ describe("asks never dropped", () => {
       cap: { kind: "under" },
       resolved: [],
       passedInRound: [],
+      otherRoleAtCompany: "ask",
     });
     if (decision.kind !== "ask") throw new Error(`expected an ask, got ${decision.kind}`);
     const reasons = decision.reasons as [AskReason, ...AskReason[]];

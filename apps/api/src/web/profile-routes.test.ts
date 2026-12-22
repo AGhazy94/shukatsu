@@ -115,6 +115,7 @@ describe("GET /api/rules/history", () => {
       titles: [{ name: "Design Lead", wordings: [], searchAlone: true }],
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "apply_anyway" },
+      otherRoleAtCompany: "ask",
     },
     places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
   });

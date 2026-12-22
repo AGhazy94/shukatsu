@@ -55,6 +55,7 @@ const rules: Rules = sampleRules({
     titles: [{ name: "Design Lead", wordings: [], searchAlone: true }],
     employmentTypes: ["full_time", "contract"],
     yearsAsk: { kind: "apply_anyway" },
+    otherRoleAtCompany: "ask",
   },
   places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask", remoteSearchIn: [] },
 });

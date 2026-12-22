@@ -22,6 +22,7 @@ export function sampleRules(overrides: Partial<Rules> = {}): Rules {
       titles: [{ name: "Frontend Engineer", wordings: ["React Developer"], searchAlone: true }],
       employmentTypes: ["full_time"],
       yearsAsk: { kind: "apply_anyway" },
+      otherRoleAtCompany: "ask",
     },
     avoid: { titles: [], fields: [], companies: [], keywords: [] },
     places: {
