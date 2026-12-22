@@ -1,5 +1,5 @@
-import { normaliseTitle } from "./identity.js";
-import { normaliseForMatch, phraseAt } from "./text.js";
+import { normaliseTitle, titleReadings } from "./identity.js";
+import { phraseAt } from "./text.js";
 
 export type LinkedCv = { titles: readonly string[]; isDefault: boolean };
 export type ResumeReason = { kind: "title"; words: string } | { kind: "default" };
@@ -10,7 +10,7 @@ export function resumeForTitle<T extends LinkedCv>(
   cvs: readonly T[],
 ): { cv: T; because: ResumeReason } | null {
   // The title without its brackets and tails first, then all of it: "Specialist (LLM)".
-  for (const title of [normaliseTitle(jobTitle), normaliseForMatch(jobTitle)]) {
+  for (const title of titleReadings(jobTitle)) {
     const words = title.split(" ");
     const [best] = cvs
       .flatMap((cv) =>

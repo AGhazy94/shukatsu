@@ -106,9 +106,15 @@ export function normaliseTitle(title: string): NormalisedText {
     .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
     .replace(/\s[-–—|:@،]\s.*$/u, " ")
     .replace(/\s\|.*$/, " ");
-  let words: string = normaliseForMatch(core) || normaliseForMatch(t);
-  for (const [pattern, word] of WORD_VARIANTS) words = words.replace(pattern, word);
-  return words as NormalisedText;
+  return unifyWords(normaliseForMatch(core) || normaliseForMatch(t));
+}
+
+const unifyWords = (words: string) =>
+  WORD_VARIANTS.reduce((text, [pattern, word]) => text.replace(pattern, word), words) as NormalisedText;
+
+/** A title as `normaliseTitle` reads it, then with its brackets and tails kept: the role can sit there ("Senior Engineer - Frontend"). */
+export function titleReadings(title: string): [core: NormalisedText, whole: NormalisedText] {
+  return [normaliseTitle(title), unifyWords(normaliseForMatch(title))];
 }
 
 const TRACKING = new Set(["trk", "ref", "refid", "trackingid", "from", "src"]);

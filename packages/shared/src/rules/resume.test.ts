@@ -29,6 +29,7 @@ describe("the résumé for a job title", () => {
   });
 
   it("reads the brackets only when nothing outside them is linked", () => {
+    expect(pick("Senior Engineer - Front End")).toEqual(["front", { kind: "title", words: "Frontend" }]);
     expect(pick("Specialist (LLM)")).toEqual(["ai", { kind: "title", words: "LLM" }]);
     expect(pick("Frontend Engineer (AI team)")?.[0]).toBe("front");
   });

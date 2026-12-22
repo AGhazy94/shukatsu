@@ -25,23 +25,25 @@ import type {
 } from "../domain.js";
 import { matchAvoidList } from "./avoid.js";
 import { employmentTypesIn } from "./employment.js";
-import { isHiddenEmployer, normaliseCompany, normaliseTitle } from "./identity.js";
+import { isHiddenEmployer, normaliseCompany, normaliseTitle, titleReadings } from "./identity.js";
 import { matchLanguages } from "./language.js";
 import { remoteScopeFromText, residencyLocks } from "./places.js";
 import { matchStack } from "./stack.js";
 import { containsWholeWords, normaliseForMatch } from "./text.js";
 import { yearsAsked } from "./years.js";
 
-/** The target title whose name or one of whose wordings is contained, as whole words after `normaliseTitle`, in the job title; "none" when no target fits. */
+/** The target title whose name or one of whose wordings the job title contains as whole words, its brackets and tails read last; "none" when no target fits. */
 export function matchTargetTitle(
   titles: readonly TargetTitle[],
   jobTitle: string,
 ): { kind: "none" } | { kind: "matched"; target: TargetTitle } {
-  const job = normaliseTitle(jobTitle);
-  const target = titles.find((t) =>
-    [t.name, ...t.wordings].some((wording) => containsWholeWords(job, normaliseTitle(wording))),
-  );
-  return target ? { kind: "matched", target } : { kind: "none" };
+  for (const job of titleReadings(jobTitle)) {
+    const target = titles.find((t) =>
+      [t.name, ...t.wordings].some((wording) => containsWholeWords(job, normaliseTitle(wording))),
+    );
+    if (target) return { kind: "matched", target };
+  }
+  return { kind: "none" };
 }
 
 /** The one floor that applies to a job in this currency and period: the most specific scope wins (country + mode, then mode, then any). "none" when no entry has that currency and period; nothing is ever converted. */

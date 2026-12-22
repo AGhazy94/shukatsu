@@ -90,6 +90,17 @@ describe("matchTargetTitle", () => {
     expect(matchTargetTitle(engineer, "Frontend Engineering Lead")).toEqual({ kind: "none" });
   });
 
+  it.each([
+    ["Senior Engineer - Frontend", "Frontend"],
+    ["Engineer – Front End", "Frontend"],
+    ["Lead - Artificial Intelligence Engineer", "Artificial Intelligence Engineer"],
+    ["Principal Engineer | Forward Deployment", "Forward Deployment"],
+    ["Specialist (LLM Engineer)", "LLM Engineer"],
+  ])("finds the role after a dash or in brackets: %s", (title, wording) => {
+    const target = [{ name: wording, wordings: [], searchAlone: true }];
+    expect(matchTargetTitle(target, title).kind).toBe("matched");
+  });
+
   it("keeps level words: senior is not junior, and a missing word is no match", () => {
     expect(matchTargetTitle(titles, "Senior Backend Engineer")).toEqual({ kind: "none" });
     expect(matchTargetTitle(titles, "Backend Engineer")).toEqual({ kind: "none" });
