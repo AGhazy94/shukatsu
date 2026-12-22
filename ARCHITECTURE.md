@@ -90,7 +90,7 @@ Export, import and "delete everything" go through the live database (SQLite's ba
 `apps/api/src/services.ts` builds one services object per process with `createServices({ db, folder, fetch })`. `.as(actor)` returns one handler per tool in `packages/shared/src/tools.ts`, and each handler returns `{ result }` or `{ error }`.
 
 - The MCP door is `apps/api/src/mcp/server.ts`. It lists every tool with its input and output schemas, shortened by `compact-schema.ts` without changing what they accept, and calls `services.as("ai")`. The full schema still checks every call. An error goes out as `isError: true` with the error envelope as text and no `structuredContent`. Input that fails the tool's schema gets the same envelope with `invalid_input`.
-- The web door is `apps/api/src/web/routes.ts`. It mounts `POST /api/tools/:name` on `services.as("user")`, plus the routes in `packages/shared/src/api.ts` that only the user may call: approve a site guide, turn a site on or off, approve a CV, upload a CV, settle an unconfirmed claim, delete a saved answer, show the data folder, export, import and delete everything. The tools in `AI_ONLY` in `services.ts` (the round, the gate, `read_cv`, `make_letter`) are not served there.
+- The web door is `apps/api/src/web/routes.ts`. It mounts `POST /api/tools/:name` on `services.as("user")`, plus the routes in `packages/shared/src/api.ts` that only the user may call: approve a site guide, turn a site on or off, approve a CV, upload a CV, settle an unconfirmed claim, delete a saved answer, show the data folder, export, import and delete everything. A CV uploaded in the app becomes the default file, unless `X-Job-Titles` names the jobs it is for. The tools in `AI_ONLY` in `services.ts` (the round, the gate, `read_cv`, `make_letter`) are not served there.
 
 A tool both doors serve runs the same code. Only the actor differs. It records who made each stage change and each rules version, and it lets the user loosen rules while a round is open, which the AI may not do. Neither door touches SQL, and the web door touches files only for the temporary copy of an export or import.
 
@@ -161,5 +161,7 @@ The AI's instructions live in `packages/shared/playbooks/*.md`: `setup` for a ne
 - `pnpm package:mcpb` (`scripts/build-mcpb.ts`) wraps the npm package as the Claude desktop extension `dist/shukatsu-<version>.mcpb`. It runs on the desktop app's built-in Node.
 
 ## The web app
+
+The app can do the whole setup without the AI, except turn a CV into work history: onboarding takes the CVs and the job sites, `/profile` edits every other profile section, and `/rules` sets the first rules from a draft that is stored in one save.
 
 `apps/web` is a React app built with Vite and served by the web server as static files. It follows bulletproof-react: `app/` (provider, router, routes), `features/<domain>/`, and shared `components/`, `lib/` and `utils/`. Data fetching is TanStack Query over the typed `api()` helper in `lib/api-client.ts`. The design rules are in `apps/web/design-system/MASTER.md`, and the tokens in `apps/web/src/styles/tokens.css`.
