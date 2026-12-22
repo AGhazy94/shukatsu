@@ -42,6 +42,9 @@ test("the tarball holds the bundle, migrations, web app and licenses, and nothin
     [],
   );
   const pkg = JSON.parse(readFileSync(join(out, "package.json"), "utf8"));
+  // npm turns the README's relative links into links to this repository.
+  assert.equal(pkg.repository.url, "git+https://github.com/AGhazy94/shukatsu.git");
+  assert.match(readFileSync(join(out, "README.md"), "utf8"), /marketplace add AGhazy94\/shukatsu/);
   assert.equal(pkg.dependencies, undefined, "every dependency is inside the bundle");
 });
 

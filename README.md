@@ -46,11 +46,11 @@ Pick the client you use. Each section ends with a check.
 ### Claude Code
 
 ```sh
-claude plugin marketplace add <owner>/<repo>
+claude plugin marketplace add AGhazy94/shukatsu
 claude plugin install shukatsu@shukatsu
 ```
 
-Inside a session, the same steps are `/plugin marketplace add <owner>/<repo>` and `/plugin install shukatsu@shukatsu`. Restart open sessions afterwards.
+Inside a session, the same steps are `/plugin marketplace add AGhazy94/shukatsu` and `/plugin install shukatsu@shukatsu`. Restart open sessions afterwards.
 
 You get the skills `shukatsu:setup`, `shukatsu:round` and `shukatsu:inbox` and the MCP server `plugin:shukatsu:shukatsu`.
 
@@ -65,7 +65,7 @@ In a session, run `/add-dir ~/Shukatsu` and add the allow rule `Read(~/Shukatsu/
 ### Codex
 
 ```sh
-codex plugin marketplace add <owner>/<repo>
+codex plugin marketplace add AGhazy94/shukatsu
 codex plugin add shukatsu@shukatsu
 ```
 
@@ -73,7 +73,7 @@ In the Codex TUI, `/plugins` opens the same catalog. Codex passes the server onl
 
 ### Claude desktop app
 
-1. Download `shukatsu-<version>.mcpb` from the [Releases](../../releases) page.
+1. Download `shukatsu-<version>.mcpb` from the [Releases](https://github.com/AGhazy94/shukatsu/releases) page.
 2. Double-click the file, or open **Settings > Extensions > Advanced settings > Install Extension** in Claude.
 
 Claude warns that an extension can reach everything on your computer. Shukatsu keeps everything in its data folder. Outside it, it reads only a CV you name and uses a temporary folder to print a PDF. It makes network calls only as described in [Privacy at a glance](#privacy-at-a-glance). The extension sets no `SHUKATSU_HOME`, so the data folder is `~/Shukatsu`.

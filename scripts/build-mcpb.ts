@@ -63,6 +63,9 @@ const manifest = {
     "Shukatsu keeps your job search on your own computer: your profile, rules, saved answers and every application with its posting text live in one SQLite file in ~/Shukatsu, readable only by you. Your AI finds jobs that fit your rules, applies through Shukatsu's gate in your own browser, and records each one. No account, no server, no telemetry.",
   author: { name: "Shukatsu" },
   license: pkg.license,
+  homepage: pkg.homepage,
+  repository: pkg.repository,
+  support: pkg.bugs,
   icon: "icon.png",
   keywords: ["jobs", "job search", "applications", "local-first", "sqlite"],
   server: {

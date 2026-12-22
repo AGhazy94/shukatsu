@@ -6,7 +6,8 @@ import { dirname, join } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
 const pluginDir = join(root, "plugins/shukatsu");
 const check = process.argv.includes("--check");
-const version = JSON.parse(readFileSync(join(root, "apps/api/package.json"), "utf8")).version ?? "0.0.0";
+const api = JSON.parse(readFileSync(join(root, "apps/api/package.json"), "utf8"));
+const version = api.version ?? "0.0.0";
 
 const meta = {
   name: "shukatsu",
@@ -44,6 +45,8 @@ const files: Record<string, string> = {
   [join(pluginDir, ".claude-plugin/plugin.json")]: json({
     ...meta,
     author: { name: "Shukatsu" },
+    homepage: api.homepage,
+    repository: api.repository.url.replace(/^git\+|\.git$/g, ""),
     icon: "./assets/icon.png",
   }),
   [join(pluginDir, "plugin.json")]: json({

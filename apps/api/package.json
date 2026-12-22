@@ -4,6 +4,12 @@
   "version": "0.1.0",
   "description": "Find jobs that fit your rules, apply through your own AI, and keep every application on your own computer.",
   "license": "MIT",
+  "homepage": "https://github.com/AGhazy94/shukatsu#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AGhazy94/shukatsu.git"
+  },
+  "bugs": "https://github.com/AGhazy94/shukatsu/issues",
   "type": "module",
   "engines": {
     "node": ">=24.15.0"
