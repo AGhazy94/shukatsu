@@ -10,7 +10,7 @@ description: Runs one round of job applications with Shukatsu. Searches the site
 If your client loads tools on demand, load these in one step and any other only when a step below names it: `get_profile`, `start_round`, `get_site_guide`, `already_applied`, `claim_application`, `skip_job`, `find_answer`, `save_answer`, `read_cv`, `check_text`, `make_letter`, `confirm_application`, `finish_site`, `finish_round`.
 
 1. `get_profile` with `rules`, `identity`, `workRights`, `availability`, `skills`, `workHistory`, `formHabits`, `resumeFiles` and `answers`.
-2. `start_round`. For a site in `notSearchable` as `first_search_needs_look_back`, ask the user how many days back to look, then call again. Tell the user about `unconfirmed` claims (they settle them in the app). Open `leftOver` jobs first.
+2. `start_round`. For a site in `notSearchable` as `first_search_needs_look_back`, ask the user how many days back to look, then call again. For `no_sites_chosen`, or a site they name that is `disabled`, ask which sites to search and call `save_sites` with all of them. Tell the user about `unconfirmed` claims (they settle them in the app). Open `leftOver` jobs first.
 3. Use the user's own browser tools (Claude in Chrome, a browser MCP), loaded in one step. No browser: see the end.
 
 ## Asking the user
