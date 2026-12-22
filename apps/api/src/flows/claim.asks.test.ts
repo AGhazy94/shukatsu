@@ -79,6 +79,27 @@ describe("asks past the tenth", () => {
     expect(ok(fits)).toMatchObject({ kind: "claimed" });
   });
 
+  it("warns about a company whose posting reads like AI-training work, for all its posts, until the user says yes", async () => {
+    await onboard({});
+    const at = (n: number, company: string, postingText: string) => ({
+      ...job([`https://careers.example.com/jobs/s${n}`]),
+      title: `Frontend Engineer ${n}`,
+      employer: { kind: "named" as const, name: company },
+      postingText,
+    });
+    const odd = "Build React apps.\nComplete a voice interview with the AI interviewer.";
+    const signs = [{ kind: "ai_interview", quote: "Complete a voice interview with the AI interviewer" }];
+    const warned = { kind: "ask", reasons: [{ code: "data_collection_signs", signs }] };
+    const first = ok(await claim(at(1, "Fabrikam Talent", odd)));
+    expect(first).toMatchObject(warned);
+    expect(ok(await claim(at(2, "Fabrikam Talent Ltd", "Build React apps.")))).toMatchObject(warned);
+    expect(ok(await claim(at(3, "Contoso", "Build React apps.")))).toMatchObject({ kind: "claimed" });
+    if (first.kind !== "ask") throw new Error("not asked");
+    expect(ok(await claim(at(1, "Fabrikam Talent", odd), [first.screeningId]))).toMatchObject({ kind: "claimed" });
+    const next = ok(await claim(at(4, "Fabrikam Talent", odd)));
+    expect(JSON.stringify(next)).not.toContain("data_collection_signs");
+  });
+
   it("asks about a hedged years ask beside eleven refused stacks", async () => {
     const refused = [
       "PHP",

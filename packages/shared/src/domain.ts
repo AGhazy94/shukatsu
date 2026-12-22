@@ -1292,6 +1292,10 @@ export const BlockReasonSchema = z.discriminatedUnion("code", [
 ]);
 export type BlockReason = z.infer<typeof BlockReasonSchema>;
 
+/** Wording that a listing may be paid AI-training work or a way to collect interviews and CVs. */
+export const WarningSignSchema = z.object({ kind: z.enum(["ai_interview", "ai_training_work"]), quote: text(300) });
+export type WarningSign = z.infer<typeof WarningSignSchema>;
+
 /** The most reasons one ask carries: one per avoid entry (100 titles, 100 fields, 200 keywords), refused stack (60) and named language, and one per other rule and the duplicate check. The gate never cuts the list. */
 export const ASK_REASONS_MAX = 500;
 
@@ -1318,6 +1322,8 @@ export const AskReasonSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("pay_currency_without_floor"), currency: CurrencyCodeSchema, period: PayPeriodSchema }),
   /** The posting states no pay and calls the role unpaid, equity-only or commission-only. */
   z.object({ code: z.literal("no_cash_pay"), phrase: z.string() }),
+  /** This posting, or an earlier one of the company, reads like AI-training work or interview collection. Asked until the user says yes once for the company. */
+  z.object({ code: z.literal("data_collection_signs"), signs: list(WarningSignSchema, 2).min(1) }),
   /** A refused stack only in the posting or form, or beside a wanted one in the title. */
   z.object({ code: z.literal("stack_unclear"), hit: StackHitSchema }),
   /** Another language is named, but not as a plain requirement. */

@@ -878,6 +878,14 @@ export const MUTATIONS: readonly Mutation[] = [
     tests: SHARED_CLAIM,
   },
   {
+    id: "WS01",
+    guard: "wording that reads like AI-training work or an AI interview asks (data_collection_signs)",
+    file: RULES_CLAIM,
+    find: 'return signs.length ? asks({ code: "data_collection_signs", signs }) : asks();',
+    replace: "return asks();",
+    tests: ["apps/api/src/flows/claim.asks.test.ts"],
+  },
+  {
     id: "SK09",
     guard: "a right to work is no residency lock where the user looks for on-site jobs",
     file: RULES_CLAIM,

@@ -268,7 +268,8 @@ describe("matchStack, generated", () => {
   it("blocks a refused stack named in the title as whole words, never one inside a longer word", () => {
     forAll(
       (r) => {
-        const entry = word(r, 2, 6);
+        // Ends in "q", so it is never an everyday word such as "go".
+        const entry = `${word(r, 2, 5)}q`;
         const affix = word(r, 1, 3);
         const inside = r.chance(0.5) ? `${affix}${entry}` : `${entry}${affix}`;
         const pad = () => words(r, r.int(3)).filter((w) => w !== entry);

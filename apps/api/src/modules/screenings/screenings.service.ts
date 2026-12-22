@@ -10,7 +10,9 @@ import type {
   SiteId,
   SiteJobId,
   UtcDateTime,
+  WarningSign,
 } from "@shukatsu/shared/domain";
+import { normaliseCompany } from "@shukatsu/shared/rules/identity";
 import type { Reader, Writer } from "@/lib/db/database";
 import { newId } from "@/lib/ids";
 import { fromJson } from "@/lib/json";
@@ -104,6 +106,22 @@ export function passedInRound(r: Reader, roundId: RoundId): { company: string; r
       const detail = fromJson<ScreeningDetail>(row.detail);
       return detail.outcome === "ask" ? [{ company: String(row.company), reasons: detail.reasons }] : [];
     });
+}
+
+/** What the user was asked about this company's listings as possible data collection, and whether they ever said yes. */
+export function companyWarning(r: Reader, company: string): { accepted: boolean; signs: WarningSign[] } | undefined {
+  const norm = normaliseCompany(company);
+  const asks = r
+    .all(
+      "SELECT company, detail, resolved_by FROM screenings WHERE outcome = 'ask' AND detail LIKE '%data_collection_signs%' ORDER BY created_at DESC, id DESC",
+    )
+    .filter((row) => normaliseCompany(String(row.company)) === norm);
+  const signs = asks.flatMap((row) => {
+    const detail = fromJson<ScreeningDetail>(row.detail);
+    const reasons = detail.outcome === "ask" ? detail.reasons : [];
+    return reasons.flatMap((reason) => (reason.code === "data_collection_signs" ? [reason.signs] : []));
+  })[0];
+  return signs && { accepted: asks.some((row) => row.resolved_by !== null), signs };
 }
 
 /** An application's latest claim: the rules it passed and the asks the user passed. */

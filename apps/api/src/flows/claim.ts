@@ -28,6 +28,7 @@ import { readProfile, readRules } from "@/modules/profile/profile.service";
 import { findRound, findRoundSite } from "@/modules/rounds/rounds.service";
 import {
   citedAsks,
+  companyWarning,
   passedInRound,
   recordScreening,
   resolveAsks,
@@ -142,6 +143,7 @@ export function claimApplication(
         resolved: cited.asks,
         passedInRound: roundId ? passedInRound(w, roundId) : [],
         otherRoleAtCompany: current.rules.targets.otherRoleAtCompany,
+        companyWarning: identity.employerHidden ? undefined : companyWarning(w, identity.company),
         titleFits: input.titleFits !== undefined,
         leftForUser: roundId ? leftInRound(w, savedRowsFor(identity, existing), roundId) : undefined,
       });

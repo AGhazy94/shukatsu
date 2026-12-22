@@ -22,6 +22,7 @@ import type {
   Stage,
   TargetTitle,
   UtcDateTime,
+  WarningSign,
   WorkMode,
 } from "../domain.js";
 import { matchAvoidList } from "./avoid.js";
@@ -31,6 +32,7 @@ import { matchLanguages } from "./language.js";
 import { remoteScopeFromText, residencyLocks } from "./places.js";
 import { matchStack } from "./stack.js";
 import { containsWholeWords, normaliseForMatch } from "./text.js";
+import { warningSigns } from "./warning-signs.js";
 import { yearsAsked } from "./years.js";
 
 /** The target title whose name or one of whose wordings the job title contains as whole words. The brackets and tails count only when the first part names no role; "none" when no target fits. */
@@ -225,6 +227,11 @@ function screenEmployment({ rules, job }: Context): Screen {
   return asks({ code: "employment_type_mismatch", stated: [...stated] });
 }
 
+function screenSigns({ job }: Context): Screen {
+  const signs = warningSigns([job.title, job.postingText, ...job.formQuestions].join("\n"));
+  return signs.length ? asks({ code: "data_collection_signs", signs }) : asks();
+}
+
 const SCREENS = [
   screenAvoid,
   screenTitle,
@@ -234,6 +241,7 @@ const SCREENS = [
   screenStack,
   screenLanguage,
   screenYears,
+  screenSigns,
 ];
 
 /** Key order ignored, so a reason read back from the database equals the one the gate builds. */
@@ -257,6 +265,7 @@ const ASK_ORDER: Record<AskReason["code"], number> = {
   possible_duplicate: 0,
   same_company_other_role: 0,
   left_for_user: 0,
+  data_collection_signs: 1,
   residency_locked: 1,
   place_unclear: 2,
   remote_scope_not_stated: 2,
@@ -397,10 +406,13 @@ export function decideClaim(input: {
   otherRoleAtCompany: OtherRoleRule;
   /** The saved row of this job that a claim of this round handed to the user. */
   leftForUser?: ApplicationId | undefined;
+  /** What earlier postings of this company were asked about: the user's yes, once given, holds for the company. */
+  companyWarning?: { accepted: boolean; signs: WarningSign[] } | undefined;
   /** The AI read the posting and says why the job fits though its title is not a target. */
   titleFits?: boolean;
 }): ClaimDecision {
-  const { duplicate, rules, cap, resolved, passedInRound, otherRoleAtCompany, leftForUser, titleFits } = input;
+  const { duplicate, rules, cap, resolved, passedInRound, otherRoleAtCompany, leftForUser, companyWarning, titleFits } =
+    input;
   if (duplicate.kind === "same_job") {
     const { matchedBy, existing } = duplicate;
     const code = existing.stage === "submitting" ? "submitted_unconfirmed" : "already_applied";
@@ -422,8 +434,15 @@ export function decideClaim(input: {
     ...(duplicate.kind === "same_company_other_role" && otherRoleAtCompany === "ask" && !companyPassed
       ? [{ code: "same_company_other_role" as const, existing: duplicate.existing }]
       : []),
-    ...(rules.verdict === "ask" ? rules.reasons.filter((r) => !(titleFits && r.code === "title_not_targeted")) : []),
+    ...(rules.verdict === "ask" ? rules.reasons : []).filter(
+      (r) =>
+        !(titleFits && r.code === "title_not_targeted") &&
+        !(companyWarning?.accepted && r.code === "data_collection_signs"),
+    ),
   ];
+  // Another post of a company already warned about, with none of the wording itself.
+  if (companyWarning && !companyWarning.accepted && !asked.some((r) => r.code === "data_collection_signs"))
+    asked.push({ code: "data_collection_signs", signs: companyWarning.signs });
   const passed = (reason: AskReason, ask: ResolvedAsk) => ask.reasons.some((r) => reasonKey(r) === reasonKey(reason));
   const open = asked.filter((reason) => !resolved.some((ask) => passed(reason, ask)));
   if (open.length) return { kind: "ask", reasons: open };
