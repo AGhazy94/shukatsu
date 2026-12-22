@@ -78,10 +78,10 @@ export async function settle(page: Page) {
   });
 }
 
-/** Saves a job through the app's own tool door, as the user. */
-export async function saveJob(page: Page, company: string, url: string) {
+/** Saves a job through the app's own tool door, as the user; `appliedOn` is a day they applied themselves. */
+export async function saveJob(page: Page, company: string, url: string, appliedOn?: string) {
   const status = await page.evaluate(
-    async ({ company, url }) => {
+    async ({ company, url, appliedOn }) => {
       const res = await fetch("/api/tools/save_job", {
         method: "POST",
         headers: {
@@ -99,14 +99,16 @@ export async function saveJob(page: Page, company: string, url: string) {
             postingText: `Frontend Engineer at ${company}. Build the UI.`,
             formQuestions: [],
           },
-          as: { kind: "to_apply_later" },
+          as: appliedOn
+            ? { kind: "applied_by_user", appliedOn, cvSent: { kind: "not_recorded" } }
+            : { kind: "to_apply_later" },
           deadline: { kind: "none" },
         }),
       });
       const body = await res.json();
       return body.result?.kind ?? JSON.stringify(body);
     },
-    { company, url },
+    { company, url, appliedOn },
   );
   expect(status).toBe("saved");
 }

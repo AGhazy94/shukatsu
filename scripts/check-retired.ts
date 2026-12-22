@@ -7,6 +7,11 @@ const root = new URL("..", import.meta.url).pathname;
 
 const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   {
+    pattern: /newest change first/i,
+    now: "the tracker lists by the date applied, newest first, or by the last change of a job not applied to yet",
+    decided: "2026-12-22, the tracker shows when the person applied, not when the row was saved",
+  },
+  {
     pattern: /PDF snapshots of job pages/i,
     now: "`postings/` holds a page PDF only when an AI client hands one over; the posting text is in `shukatsu.db`",
     decided: "2026-12-21, no AI browser can print a page and Shukatsu never fetches a job board",

@@ -272,7 +272,49 @@ describe("one set of services, two doors", () => {
     }
   });
 
-  it("lists applications newest change first, filtered by stage and text", async () => {
+  it("lists applications by the date applied, newest first, and by the last change before that", async () => {
+    const save = async (n: number, company: string, as: object) => {
+      const sent = job(`https://jobs.example/${n}`);
+      sent.job.employer = { kind: "named", name: company };
+      const res = await request(base)
+        .post("/api/tools/save_job")
+        .set(authed())
+        .send({ ...sent, as });
+      return res.body.result.application as { id: string; revision: number };
+    };
+    const appliedOn = (day: string) => ({
+      kind: "applied_by_user",
+      appliedOn: day,
+      cvSent: { kind: "not_recorded" },
+    });
+    await save(1, "Saved Today", { kind: "to_apply_later" });
+    await save(2, "Applied March", appliedOn("2026-03-14"));
+    const oldest = await save(3, "Applied November", appliedOn("2025-11-03"));
+    await request(base)
+      .post("/api/tools/update_stage")
+      .set(authed())
+      .send({
+        applicationId: oldest.id,
+        baseRevision: oldest.revision,
+        change: { kind: "stage", stage: "interview" },
+        deadline: { kind: "keep" },
+        note: "",
+      });
+    const list = await request(base).get("/api/applications").set(authed());
+    expect(
+      list.body.applications.map((a: { company: string; stage: string; appliedAt: string | null }) => [
+        a.company,
+        a.stage,
+        a.appliedAt,
+      ]),
+    ).toEqual([
+      ["Saved Today", "saved", null],
+      ["Applied March", "applied", "2026-03-14T00:00:00.000Z"],
+      ["Applied November", "interview", "2025-11-03T00:00:00.000Z"],
+    ]);
+  });
+
+  it("filters applications by stage and text", async () => {
     await request(base).post("/api/tools/save_job").set(authed()).send(job("https://jobs.example/1"));
     const second = job("https://jobs.example/2");
     second.job.employer = { kind: "named", name: "Globex" };

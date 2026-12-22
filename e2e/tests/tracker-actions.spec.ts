@@ -52,3 +52,33 @@ test.describe("on a touch screen", () => {
     await expect.poll(() => posting.evaluate((el) => getComputedStyle(el.parentElement as Element).opacity)).toBe("1");
   });
 });
+
+for (const timezoneId of ["America/Los_Angeles", "Asia/Tokyo"])
+  test.describe(`in ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    test("a past application shows the day the person applied, newest first; a saved job shows its last change", async ({
+      page,
+      app,
+    }) => {
+      await launch(page, app);
+      await skipOnboarding(page);
+      await saveJob(page, "Lumen Grid", "https://jobs.example/lumen/1");
+      await saveJob(page, "Nile Cloud", "https://jobs.example/nile/1", "2026-03-14");
+      await saveJob(page, "Marsa Digital", "https://jobs.example/marsa/1", "2025-11-03");
+      await goTo(page, "Tracker");
+      const rows = page
+        .locator("tr, main .group")
+        .filter({ has: page.getByRole("link", { name: "Frontend Engineer" }) })
+        .filter({ visible: true });
+      const today = await page.evaluate(() =>
+        new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+      );
+      await expect(rows).toContainText(["Lumen Grid", "Nile Cloud", "Marsa Digital"]);
+      await expect(rows).toContainText([`Updated ${today}`, "Applied 14 Mar 2026", "Applied 3 Nov 2025"]);
+
+      await rows.nth(1).getByRole("link", { name: "Frontend Engineer" }).click();
+      await expect(page.locator("main h1")).toHaveText("Frontend Engineer");
+      await expect(page.getByText("Applied 14 Mar 2026")).toBeVisible();
+    });
+  });

@@ -19,7 +19,7 @@ export function useStatus() {
 
 export type ApplicationFilter = { stage?: Stage; q?: string };
 
-/** Newest change first. */
+/** Newest first, by the date applied, or by the last change before that. */
 export function useApplications(filter: ApplicationFilter = {}) {
   return useQuery({
     queryKey: [...queryKeys.applications, filter],
