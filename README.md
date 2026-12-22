@@ -103,7 +103,7 @@ Then say "Set up my job profile" to your AI. It reads the setup playbook from Sh
 
 <img alt="First run: the app opens on 'Start from your CV', reads a CV, the user confirms identity and skills, and lands on Today." src=".github/assets/first-run.gif" width="720">
 
-The same first run as an [MP4 (263 KB)](.github/assets/first-run.mp4).
+The same first run as an [MP4 (341 KB)](.github/assets/first-run.mp4).
 
 ## Your data folder
 
