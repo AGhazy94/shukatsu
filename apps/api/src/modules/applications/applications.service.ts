@@ -351,6 +351,13 @@ export function sentJobs(r: Reader): { company: string; title: string }[] {
     .map((row) => ({ company: String(row.company), title: String(row.title) }));
 }
 
+/** The job title of every application really sent, newest first, hidden employers included. */
+export function sentTitles(r: Reader): string[] {
+  return r
+    .all("SELECT title FROM applications WHERE applied_at IS NOT NULL ORDER BY applied_at DESC, id")
+    .map((row) => String(row.title));
+}
+
 export type ApplicationQuery = { stage?: Stage; q?: string };
 
 /** The tracker's rows, newest first by the date each one shows; `q` matches company or title, case-insensitively. */

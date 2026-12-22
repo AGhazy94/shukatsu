@@ -600,6 +600,65 @@ describe("applications", () => {
   });
 });
 
+describe("check_titles", () => {
+  const target = (name: string) => ({ name, wordings: [], searchAlone: true });
+  const sent = async (n: number, title: string, employer?: ToolInput<"save_job">["job"]["employer"]) =>
+    ok(
+      await tools.save_job({
+        job: { ...job(`https://acme.example/jobs/${n}`, `Company ${n}`, title), ...(employer && { employer }) },
+        as: { kind: "applied_by_user", appliedOn: "2026-12-18" as never, cvSent: { kind: "not_recorded" } },
+        deadline: { kind: "none" },
+      }),
+    );
+
+  it("says there is nothing to compare with before the first application, not a perfect score", async () => {
+    ok(
+      await tools.save_job({
+        job: job("https://acme.example/jobs/9"),
+        as: { kind: "to_apply_later" },
+        deadline: { kind: "none" },
+      }),
+    );
+    expect(ok(await tools.check_titles({ titles: [target("Frontend Engineer")] }))).toEqual({
+      kind: "no_past_applications",
+    });
+  });
+
+  it("checks proposed titles against the applications really sent, before any rules are saved", async () => {
+    await sent(1, "Frontend Engineer");
+    await sent(2, "Product Engineer");
+    await sent(3, "Product Engineer", { kind: "hidden", shownAs: "Confidential" });
+    ok(
+      await tools.save_job({
+        job: job("https://acme.example/jobs/9", "Later Ltd", "Data Engineer"),
+        as: { kind: "to_apply_later" },
+        deadline: { kind: "none" },
+      }),
+    );
+    expect(ok(await tools.check_titles({ titles: [target("Frontend Engineer")] }))).toEqual({
+      kind: "compared",
+      pastApplications: 3,
+      matched: 1,
+      missed: 2,
+      missedTitles: [{ title: "Product Engineer", count: 2 }],
+      titlesLeftOut: 0,
+    });
+    const full = ok(await tools.check_titles({ titles: [target("Frontend Engineer"), target("Product Engineer")] }));
+    expect(full).toMatchObject({ kind: "compared", pastApplications: 3, matched: 3, missed: 0, missedTitles: [] });
+  });
+
+  it("leaves out a claim that nobody confirmed as sent", async () => {
+    ok(await tools.save_rules(firstRules));
+    const claim = await tools.claim_application({
+      origin: { kind: "elsewhere" },
+      job: job("https://acme.example/jobs/1", "Acme", "Design Lead"),
+      resolvedAsks: [],
+    });
+    expect(ok(claim).kind).toBe("claimed");
+    expect(ok(await tools.check_titles({ titles: [target("Design Lead")] })).kind).toBe("no_past_applications");
+  });
+});
+
 describe("leads", () => {
   it("needs rules first, then finds, ranks and saves leads from the public feeds", async () => {
     expect(err(await tools.find_jobs({ limit: 5 }))).toMatchObject({ code: "not_onboarded" });

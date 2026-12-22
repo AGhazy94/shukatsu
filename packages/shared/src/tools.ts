@@ -80,9 +80,11 @@ import {
   SkillsSchema,
   SkipReasonSchema,
   StageSchema,
+  TargetsSchema,
   TextCheckSchema,
   TextKindSchema,
   TextSentSchema,
+  TitleCheckSchema,
   TypedFactTopicSchema,
   UtcDateTimeSchema,
   WatchedCompanySchema,
@@ -361,6 +363,17 @@ export const save_rules = tool({
     ...DB,
   ],
   annotations: APPEND,
+});
+
+export const check_titles = tool({
+  name: "check_titles",
+  title: "Check target titles against past applications",
+  description:
+    "Compares proposed target titles with the jobs the user really applied to, by the same match claim_application uses, and lists the job titles they miss. Call it before any save_rules that sets or changes the target titles, and show the user what is missed: a round would stop to ask about each of those jobs. It saves nothing. `no_past_applications` means the titles were not checked, not that they are good. An application saved without its real job title counts as missed.",
+  input: z.object({ titles: TargetsSchema.shape.titles }),
+  ok: [ok("compared", TitleCheckSchema.shape), ok("no_past_applications", {})],
+  errors: [...DB],
+  annotations: READ,
 });
 
 export const read_cv = tool({
@@ -939,6 +952,7 @@ export const tools = {
   get_profile,
   save_profile,
   save_rules,
+  check_titles,
   read_cv,
   make_cv,
   find_answer,
