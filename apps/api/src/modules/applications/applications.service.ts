@@ -603,6 +603,12 @@ export type Settlement =
     }
   | { kind: "not_submitted"; reason: NotSubmittedReason; note: string; help: readonly HelpKind[] | null };
 
+/** When the open claim on this application was made; null when it is not waiting to be settled. */
+export function claimedSince(r: Reader, id: ApplicationId): UtcDateTime | null {
+  const row = r.get("SELECT claimed_at FROM applications WHERE id = ? AND stage = 'submitting'", id);
+  return (row?.claimed_at ?? null) as UtcDateTime | null;
+}
+
 /**
  * The one way out of `submitting`, for confirm_application and the app's settle route alike: `applied` with its proof
  * and CV, or back to `saved` with why nothing was sent. The stage history records who did it.

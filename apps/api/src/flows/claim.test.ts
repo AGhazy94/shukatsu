@@ -501,6 +501,30 @@ describe("confirm_application", () => {
     });
   });
 
+  it("records unknown_question when an answer the user gave during the claim was on the form, and not for older ones", async () => {
+    const save = async (question: string) =>
+      ok(await h.ai.save_answer({ question, answer: { kind: "yes_no", yes: true }, onExisting: { kind: "fail" } }));
+    const send = async (url: string, company: string, questions: string[], during: () => Promise<unknown>) => {
+      const claimed = ok(await claim(roundId, linkedin, [url], {}, company));
+      if (claimed.kind !== "claimed") throw new Error("not claimed");
+      h.clock.now = later(h.clock.now, HOUR);
+      await during();
+      const input = submitted(claimed.applicationId);
+      if (input.outcome.kind === "submitted") input.outcome.formQuestions = ["Email", ...questions];
+      ok(await h.ai.confirm_application(input));
+      return ok(await h.ai.get_application({ applicationId: claimed.applicationId })).application.help;
+    };
+    const roundId = await round(linkedin);
+    const nothing = async () => {};
+    const led = "Have you led a team?";
+    expect(await send(LINKEDIN.view, "Acme", ["have you led a team"], () => save(led))).toEqual(["unknown_question"]);
+    h.clock.now = later(h.clock.now, HOUR);
+    const next = "https://www.linkedin.com/jobs/view/4000000022/";
+    expect(await send(next, "Nile Cloud", [led], nothing)).toEqual([]);
+    const other = "https://www.linkedin.com/jobs/view/4000000023/";
+    expect(await send(other, "Delta Byte", ["Do you like tea?"], () => save("Can you travel?"))).toEqual([]);
+  });
+
   it("records the user's step a not-sent reason stands for when no help kind is named, and keeps named ones", async () => {
     const roundId = await round(linkedin);
     const release = async (

@@ -33,6 +33,13 @@ export function findSameQuestion(r: Reader, question: string, answer: AnswerValu
   return row ? toAnswer(row) : null;
 }
 
+/** Whether any of these form questions got its stored answer at or after `since`. */
+export function answeredSince(r: Reader, questions: readonly string[], since: UtcDateTime): boolean {
+  const saved = r.all("SELECT question_norm FROM answers WHERE updated_at >= ?", since);
+  const norms = new Set(saved.map((a) => a.question_norm));
+  return questions.some((q) => norms.has(normaliseQuestion(q)));
+}
+
 export function insertAnswer(w: Writer, question: string, answer: AnswerValue, now: UtcDateTime): SavedAnswer {
   const id = newId("ans") as AnswerId;
   w.run(

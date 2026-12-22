@@ -2,9 +2,16 @@ import type { AppSettlement } from "@shukatsu/shared/api";
 import type { Actor, ApplicationId, ApplicationRef, LocalPath, Stage, TextSent } from "@shukatsu/shared/domain";
 import type { ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
 import type { DataFolder } from "@/lib/data-folder";
-import type { Database } from "@/lib/db/database";
+import type { Database, Reader } from "@/lib/db/database";
 import { refuseFailingTexts } from "@/lib/text-rules";
-import { dropUnheldPdf, type Settlement, settle, storePagePdf } from "@/modules/applications/applications.service";
+import { answeredSince } from "@/modules/answers/answers.service";
+import {
+  claimedSince,
+  dropUnheldPdf,
+  type Settlement,
+  settle,
+  storePagePdf,
+} from "@/modules/applications/applications.service";
 import { cvProblem } from "@/modules/cv/cv.service";
 import { readRules } from "@/modules/profile/profile.service";
 
@@ -21,6 +28,14 @@ const FILE_PROBLEMS = {
   too_large: "This file is over 20 MB.",
 } as const;
 
+/** An AI that saved the user's answer forgets it had to ask, so an answer stored during the claim counts as their help. */
+function withAskedQuestions(r: Reader, id: ApplicationId, s: Settlement): Settlement {
+  if (s.kind !== "applied" || s.help?.includes("unknown_question")) return s;
+  const since = claimedSince(r, id);
+  if (!since || !answeredSince(r, s.formQuestions, since)) return s;
+  return { ...s, help: [...(s.help ?? []), "unknown_question"] };
+}
+
 /** Runs `settle` in one write; a page PDF copied for it that no posting holds afterwards is removed again. */
 function settleOnce(
   db: Database,
@@ -30,7 +45,7 @@ function settleOnce(
   actor: Actor,
 ): ReturnType<typeof settle> {
   try {
-    return db.write((w) => settle(w, id, settlement, actor, db.now()));
+    return db.write((w) => settle(w, id, withAskedQuestions(w, id, settlement), actor, db.now()));
   } finally {
     const file = settlement.kind === "applied" ? settlement.pdfFile : null;
     if (file) db.read((r) => dropUnheldPdf(r, folder.postings, file));
