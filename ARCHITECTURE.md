@@ -107,7 +107,7 @@ The round and setup instructions for the AI live in `packages/shared/playbooks/*
 
 ## Packaging
 
-- `pnpm package` (`scripts/build-package.ts`) builds the npm package `shukatsu` into `dist/shukatsu/`. Rolldown bundles `cli.ts` with every dependency inside, next to the migrations, the built web app and `THIRD-PARTY-LICENSES.txt`. The package has no dependencies of its own. `test/package/` packs it, installs the tarball offline into an empty folder and runs `doctor`, `mcp` and `open`.
+- `pnpm package` (`scripts/build-package.ts`) builds the npm package `shukatsu` into `dist/shukatsu/`. Rolldown bundles `cli.ts` with every dependency inside, next to the migrations, the server's icon, the built web app and `THIRD-PARTY-LICENSES.txt`. The package has no dependencies of its own. `test/package/` packs it, installs the tarball offline into an empty folder and runs `doctor`, `mcp` and `open`.
 - `plugins/shukatsu/` is the plugin for Claude Code and Codex. Its MCP entry runs `npx -y shukatsu@<exact version> mcp`, never a path inside the plugin, because Codex does not expand plugin-relative paths. `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` are the two marketplaces.
 - `pnpm package:mcpb` (`scripts/build-mcpb.ts`) wraps the npm package as the Claude desktop extension `dist/shukatsu-<version>.mcpb`. It runs on the desktop app's built-in Node.
 

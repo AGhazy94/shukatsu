@@ -68,6 +68,18 @@ describe("shukatsu mcp over stdio", () => {
     expect(tools.find((t) => t.name === "get_playbook")?.description).toMatch(/before/i);
   });
 
+  it("carries its icon inside the initialize answer: one small PNG as a data URI, no remote URL", () => {
+    const serverInfo = client.getServerVersion();
+    expect(serverInfo?.icons).toEqual([
+      { src: expect.stringMatching(/^data:image\/png;base64,/), mimeType: "image/png", sizes: ["64x64"] },
+    ]);
+    const png = Buffer.from(serverInfo?.icons?.[0]?.src.split(",")[1] ?? "", "base64");
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([64, 64]);
+    // Every client start pays for these bytes.
+    expect(Buffer.byteLength(JSON.stringify(serverInfo))).toBeLessThan(4096);
+  });
+
   it("answers input the schema refuses with the invalid_input envelope, not a protocol error", async () => {
     const bad = errorOf(await call("check_text", { text: "x", kind: "body", limit: { kind: "pages", max: 1 } }));
     expect(bad).toMatchObject({
