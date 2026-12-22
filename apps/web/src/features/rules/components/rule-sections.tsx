@@ -33,10 +33,11 @@ import { Label, List } from "@/components/layouts/page";
 import { Bdi } from "@/components/ui/bdi";
 import { Button } from "@/components/ui/button";
 import { ChipInput } from "@/components/ui/chip-input";
+import { Chips } from "@/components/ui/chips";
 import { Choice } from "@/components/ui/choice";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
-import { Chips, RuleSection, useRuleEditor } from "./rule-section";
+import { RuleSection, useRuleEditor } from "./rule-section";
 
 type Props = { rules: Rules; version: RulesVersion };
 

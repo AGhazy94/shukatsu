@@ -2,7 +2,6 @@ import type { RuleChange, RulesVersion } from "@shukatsu/shared/domain";
 import { type ReactNode, useState } from "react";
 import { Section } from "@/components/layouts/page";
 import { Alert } from "@/components/ui/alert";
-import { Bdi } from "@/components/ui/bdi";
 import { Button } from "@/components/ui/button";
 import { useFocusOnSwap } from "@/utils/focus-on-swap";
 import { useSaveRules } from "../api/rules";
@@ -131,19 +130,5 @@ export function RuleSection({
         </div>
       )}
     </Section>
-  );
-}
-
-/** Square outlined chips, read-only; right-to-left values keep their own direction. */
-export function Chips({ values, label, empty }: { values: readonly string[]; label: string; empty: string }) {
-  if (!values.length) return <p className="text-muted-foreground">{empty}</p>;
-  return (
-    <ul className="flex flex-wrap gap-2" aria-label={label}>
-      {values.map((value) => (
-        <li key={value} className="rounded-control border-rule-strong border px-2.5 py-1.5 text-sm">
-          <Bdi>{value}</Bdi>
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -14,6 +14,7 @@ import { LoadingBlock, Skeleton } from "@/components/ui/skeleton";
 import { plural, shortDate, stamp } from "@/lib/format";
 import { cn } from "@/utils/cn";
 import { type CvsView, useApproveCv, useCvPdf, useCvs } from "../api/cvs";
+import { ResumeFiles } from "./resume-files";
 
 const LANGUAGES = { en: "English", ar: "Arabic" } as const;
 
@@ -78,7 +79,7 @@ function printed(cv: CvVariant, history: WorkHistory, identity: Identity): Print
   ].filter((line): line is Printed => line !== null);
 }
 
-function Facts({ cv, history, identity }: { cv: CvVariant } & Omit<CvsView, "cvs">) {
+function Facts({ cv, history, identity }: { cv: CvVariant } & Pick<CvsView, "history" | "identity">) {
   const lines = printed(cv, history, identity);
   return (
     <div className="grid gap-6">
@@ -270,10 +271,10 @@ export function CvsPage() {
 
   return (
     <>
-      <PageHead title="CV variants">
+      <PageHead title="CVs">
         <p>
-          One CV per target title, built only from facts in your profile. A CV is sent to an employer only after you
-          approve it.
+          The words in a job's title decide which CV goes with it: a résumé you uploaded, or a CV your AI built from
+          your profile. A built CV is sent only after you approve it.
         </p>
       </PageHead>
       <Sheet>
@@ -281,35 +282,41 @@ export function CvsPage() {
           <LoadingBlock label="Loading your CVs" rows={3} />
         ) : cvs.isError ? (
           <Alert tone="error">Your CVs could not be loaded. Reload the page to try again.</Alert>
-        ) : cvs.data.cvs.length === 0 ? (
+        ) : cvs.data.files.length === 0 && cvs.data.cvs.length === 0 ? (
           <EmptyState title="No CVs yet">
             <p>
-              When your AI builds a CV for one of your target titles, it appears here for you to preview and approve.
+              Tell your AI where your résumé is, or ask it to build a CV for one of your target titles. Each one appears
+              here with the job titles it is sent for.
             </p>
           </EmptyState>
         ) : (
-          <Section
-            title="Variants"
-            count={cvs.data.cvs.length}
-            aside={
-              drafts > 0 && (
-                <span className="text-seal text-sm font-semibold">
-                  <SealMark />
-                  {drafts} to review
-                </span>
-              )
-            }
-          >
-            <List className="border-t-0">
-              {cvs.data.cvs.map((cv) => (
-                <CvRow key={cv.id} cv={cv} view={cvs.data} focused={cv.id === focusedId} />
-              ))}
-            </List>
-            <Note>
-              <b className="font-semibold">Default look.</b> Every CV uses one plain, one-column layout that applicant
-              tracking systems read. You can choose a different look later.
-            </Note>
-          </Section>
+          <>
+            {cvs.data.files.length > 0 && <ResumeFiles files={cvs.data.files} />}
+            {cvs.data.cvs.length > 0 && (
+              <Section
+                title="Variants"
+                count={cvs.data.cvs.length}
+                aside={
+                  drafts > 0 && (
+                    <span className="text-seal text-sm font-semibold">
+                      <SealMark />
+                      {drafts} to review
+                    </span>
+                  )
+                }
+              >
+                <List className="border-t-0">
+                  {cvs.data.cvs.map((cv) => (
+                    <CvRow key={cv.id} cv={cv} view={cvs.data} focused={cv.id === focusedId} />
+                  ))}
+                </List>
+                <Note>
+                  <b className="font-semibold">Default look.</b> Every CV uses one plain, one-column layout that
+                  applicant tracking systems read. You can choose a different look later.
+                </Note>
+              </Section>
+            )}
+          </>
         )}
       </Sheet>
     </>

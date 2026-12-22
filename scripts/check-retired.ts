@@ -7,6 +7,11 @@ const root = new URL("..", import.meta.url).pathname;
 
 const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   {
+    pattern: /"CV variants"|One CV per target title, built only/,
+    now: "the CVs page (h1 `CVs`) lists the uploaded résumé files with the titles each is sent for, then the built CVs",
+    decided: "2026-12-22, five uploaded résumés showed as `No CVs yet`",
+  },
+  {
     pattern: /newest change first/i,
     now: "the tracker lists by the date applied, newest first, or by the last change of a job not applied to yet",
     decided: "2026-12-22, the tracker shows when the person applied, not when the row was saved",

@@ -29,3 +29,18 @@ export function resumeForTitle<T extends LinkedCv>(
   const fallback = cvs.find((cv) => cv.isDefault);
   return fallback ? { cv: fallback, because: { kind: "default" } } : null;
 }
+
+/** Which of a CV's own links pick it, and which another CV wins because it holds the same words and comes first. */
+export function linksThatPick<T extends LinkedCv>(
+  cv: T,
+  cvs: readonly T[],
+): { picks: string[]; taken: { words: string; by: T }[] } {
+  const picks: string[] = [];
+  const taken: { words: string; by: T }[] = [];
+  for (const words of cv.titles) {
+    const winner = resumeForTitle(words, cvs);
+    if (winner && winner.because.kind === "title" && winner.cv !== cv) taken.push({ words, by: winner.cv });
+    else picks.push(words);
+  }
+  return { picks, taken };
+}

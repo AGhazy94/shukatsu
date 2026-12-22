@@ -421,6 +421,26 @@ async function draftCv(mcp, { title, saved, reworded }) {
   return { profile, drafted };
 }
 
+const LONG_NAME = `Mona-Ali-${"Data-Platform-and-Machine-Learning-".repeat(4)}2026.pdf`;
+
+/** Five résumé files as the user's AI keeps them; a trailing PDF comment makes each file's bytes its own. */
+async function keepResumes(mcp, dir) {
+  mkdirSync(dir, { recursive: true });
+  const pdf = readFileSync(join(REPO, "apps/api/test/fixtures/cv/one-column.pdf"));
+  for (const [name, label, titles, makeDefault] of [
+    ["Mona-Ali-Frontend.pdf", "Frontend", ["Frontend", "React", "UI Engineer"], true],
+    ["Mona-Ali-FullStack.pdf", "Full stack", ["Full Stack", "Software Engineer"], false],
+    ["Mona-Ali-AI.pdf", "AI", ["AI", "LLM", "Machine Learning"], false],
+    [LONG_NAME, "السيرة الذاتية", ["مهندس بيانات", "Data Engineer", "LLM"], false],
+    ["Mona-Ali-2021.pdf", "Old one", [], false],
+  ]) {
+    const path = join(dir, name);
+    writeFileSync(path, Buffer.concat([pdf, Buffer.from(`\n% ${label}\n`)]));
+    const kept = await mcp.call("read_cv", { path, keep: { kind: "as_resume_file", label, makeDefault, titles } });
+    if (kept?.result?.stored?.kind !== "kept") throw new Error(`read_cv did not keep ${name}: ${JSON.stringify(kept)}`);
+  }
+}
+
 const LINKEDIN_JOB = (id) => `https://www.linkedin.com/jobs/view/${id}/`;
 const WUZZUF_JOB = (slug) => `https://wuzzuf.net/jobs/p/${slug}-frontend-engineer-cairo-egypt`;
 
@@ -1195,6 +1215,42 @@ const FEATURES = {
       await expect(row.getByText(reworded)).toBeVisible();
       await page.screenshot({ path: join(evidence, "cvs-approved-view.png"), fullPage: true });
     });
+    await step("uploaded-files", async () => {
+      await keepResumes(app.mcp, join(evidence, "uploads"));
+      await launchPage(page, app, "today");
+      await goTo(page, "CVs");
+      const files = page.getByRole("region", { name: "Résumé files" });
+      const file = (label) => files.getByRole("article", { name: label, exact: true });
+      await expect(files.getByRole("article")).toHaveCount(5);
+      await expect(file("AI").getByRole("listitem")).toHaveText(["AI", "LLM", "Machine Learning"]);
+      await expect(file("AI").getByText("Mona-Ali-AI.pdf")).toBeVisible();
+      await expect(file("Frontend").getByText("Default, also sent when no title matches")).toBeVisible();
+      await expect(file("السيرة الذاتية").getByRole("listitem")).toHaveText(["مهندس بيانات", "Data Engineer"]);
+      await expect(file("السيرة الذاتية").getByText("“LLM” jobs get the résumé “AI” instead")).toBeVisible();
+      await expect(file("Old one").getByText("Never sent")).toBeVisible();
+      await expect(row.getByText("Approved", { exact: true })).toBeVisible();
+    });
+    await step("the-round-sends-what-the-page-says", async () => {
+      const titles = ["AI Engineer", "LLM Engineer", "Data Engineer", "Backend Engineer", "Product Designer"];
+      const rules = sampleRules({
+        targets: { titles: titles.map((name) => ({ name, wordings: [], searchAlone: true })), employmentTypes: ["full_time"], yearsAsk: { kind: "apply_anyway" } },
+        places: { remote: { kind: "anywhere" }, inPerson: [], residencyLocked: "ask" },
+      });
+      const saved = await app.mcp.call("save_rules", firstRulesInput(rules, "Remote anywhere."));
+      check("rules saved", saved?.result?.version === 1, JSON.stringify(saved));
+      const sent = {};
+      for (const [i, name] of titles.entries())
+        sent[name] = (await claim(app.mcp, { kind: "elsewhere" }, `Example ${i}`, name, `https://jobs.example/cv/${i}`)).resume?.name;
+      const [built] = cvRows();
+      const expected = {
+        "AI Engineer": "Mona-Ali-AI.pdf",
+        "LLM Engineer": "Mona-Ali-AI.pdf",
+        "Data Engineer": LONG_NAME,
+        "Backend Engineer": built.file,
+        "Product Designer": "Mona-Ali-Frontend.pdf",
+      };
+      check("each claim names the CV the page shows for its title", JSON.stringify(sent) === JSON.stringify(expected), JSON.stringify(sent));
+    });
   },
 
   async sites({ page, app, step, check }) {
@@ -1476,6 +1532,7 @@ const FEATURES = {
         reworded: "Moved checkout jobs to a queue, and failed orders fell to 0.3%.",
       });
       check("a CV draft to review", drafted?.result?.kind === "drafted", JSON.stringify(drafted));
+      await keepResumes(app.mcp, join(evidence, "uploads"));
       await onboardRules(app.mcp);
       const now = Date.now();
       await saveJob(app.mcp, "Nile Cloud", "React Developer", "https://jobs.example/nile/1", {

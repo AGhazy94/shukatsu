@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resumeForTitle } from "./resume";
+import { linksThatPick, resumeForTitle } from "./resume";
 
 const cv = (id: string, titles: string[], isDefault = false) => ({ id, titles, isDefault });
 const front = cv("front", ["Frontend", "React", "UI Engineer"], true);
@@ -61,5 +61,20 @@ describe("the résumé for a job title", () => {
   it("does not depend on the order of the files when the links differ", () => {
     for (const title of ["Full Stack AI Engineer", "AI Forward Deployed Engineer", "Frontend Engineer (AI)"])
       expect(pick(title, [...all].reverse())).toEqual(pick(title));
+  });
+});
+
+describe("the words that send a file", () => {
+  it("are all of its links when no other file has them", () => {
+    expect(linksThatPick(ai, all)).toEqual({ picks: ["AI", "LLM"], taken: [] });
+    expect(linksThatPick(cv("bare", []), all)).toEqual({ picks: [], taken: [] });
+  });
+
+  it("leave out a link another file wins, spelled the same way or not", () => {
+    const late = cv("late", ["Front-End", "Vue"]);
+    const files = [...all, late];
+    expect(linksThatPick(late, files)).toEqual({ picks: ["Vue"], taken: [{ words: "Front-End", by: front }] });
+    expect(linksThatPick(front, files).taken).toEqual([]);
+    expect(pick("Front-End Developer", files)?.[0]).toBe("front");
   });
 });

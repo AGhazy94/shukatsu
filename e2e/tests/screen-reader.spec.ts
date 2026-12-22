@@ -45,7 +45,7 @@ test("every screen has one banner, one main and one h1, and a dialog is named by
     ["Tracker", "Tracker"],
     ["Rules", "Rules"],
     ["Answers", "Answer bank"],
-    ["CVs", "CV variants"],
+    ["CVs", "CVs"],
     ["Sites", "Sites"],
     ["Settings", "Settings"],
   ]) {

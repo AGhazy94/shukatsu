@@ -1,5 +1,5 @@
 import { apiRoutes } from "@shukatsu/shared";
-import type { CvVariant, CvVariantId, Identity, WorkHistory } from "@shukatsu/shared/domain";
+import type { CvVariant, CvVariantId, Identity, ResumeFile, WorkHistory } from "@shukatsu/shared/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, apiFetch, callTool, UnexpectedResponse } from "@/lib/api-client";
@@ -8,25 +8,29 @@ import { ToolFailure } from "@/lib/queries";
 
 const CVS_KEY = ["cvs"] as const;
 
-export type CvsView = { cvs: CvVariant[]; history: WorkHistory; identity: Identity };
+export type CvsView = { files: ResumeFile[]; cvs: CvVariant[]; history: WorkHistory; identity: Identity };
 
-/** Every CV, newest first, with the profile its facts point into. */
+/** Every résumé file in the order the round picks by, and every built CV, newest first, with the profile its facts point into. */
 export function useCvs() {
   return useQuery({
     queryKey: CVS_KEY,
     queryFn: async (): Promise<CvsView> => {
-      const outcome = await callTool("get_profile", { parts: ["cvVariants", "workHistory", "identity"] });
+      const outcome = await callTool("get_profile", {
+        parts: ["resumeFiles", "cvVariants", "workHistory", "identity"],
+      });
       if ("error" in outcome) throw new ToolFailure(outcome.error);
+      let files: ResumeFile[] = [];
       let cvs: CvVariant[] = [];
       let history: WorkHistory | null = null;
       let identity: Identity | null = null;
       for (const part of outcome.result.parts) {
+        if (part.part === "resumeFiles") files = part.resumeFiles;
         if (part.part === "cvVariants") cvs = part.cvVariants;
         if (part.part === "workHistory") history = part.value;
         if (part.part === "identity") identity = part.value;
       }
       if (!history || !identity) throw new Error("get_profile left out a part it was asked for");
-      return { cvs: cvs.toReversed(), history, identity };
+      return { files, cvs: cvs.toReversed(), history, identity };
     },
   });
 }
