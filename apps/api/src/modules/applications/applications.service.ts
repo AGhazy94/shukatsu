@@ -120,6 +120,13 @@ export function existingFor(r: Reader, id: JobIdentity): ExistingApplication[] {
   });
 }
 
+/** The first of these saved rows that a claim of this round left for the user to finish. */
+export function leftInRound(r: Reader, ids: readonly ApplicationId[], roundId: RoundId): ApplicationId | undefined {
+  return ids.find((id) =>
+    r.get("SELECT 1 FROM applications WHERE id = ? AND round_id = ? AND not_submitted = 'left_for_user'", id, roundId),
+  );
+}
+
 /** The application holding this very job, by site job id first, then by URL, in any stage. */
 export function sameJob(
   existing: readonly ExistingApplication[],

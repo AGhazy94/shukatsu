@@ -41,7 +41,7 @@ function FileRow({ file, files }: { file: ResumeFile; files: ResumeFile[] }) {
       )}
       {taken.map(({ words, by }) => (
         <Note key={words}>
-          “<Bdi>{words}</Bdi>” jobs get the résumé “<Bdi>{by.label}</Bdi>” instead, because it was added first.
+          “<Bdi>{words}</Bdi>” jobs get the résumé “<Bdi>{by.label}</Bdi>” instead, because it was added later.
         </Note>
       ))}
       {neverSent && taken.length === 0 && <Note>No title words are linked to it, and it is not the default.</Note>}

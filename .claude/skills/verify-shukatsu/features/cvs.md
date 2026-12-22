@@ -1,6 +1,6 @@
 # CVs
 
-"Résumé files" comes first: every uploaded file in the order it was added, with its label, its file name and the title words that send it, decided by the rule `claim_application` uses. The default says "sent when no title matches". A file nothing picks says "Never sent" with the seal, and a word an earlier file also has is a note naming that file. The section says how to change the links: tell the AI, which calls `read_cv` with `titles`.
+"Résumé files" comes first: every uploaded file in the order it was added, with its label, its file name and the title words that send it, decided by the rule `claim_application` uses. The default says "sent when no title matches". A file nothing picks says "Never sent" with the seal, and a word a newer file also has is a note naming that file. The section says how to change the links: tell the AI, which calls `read_cv` with `titles`.
 
 "Variants" follows: every CV the AI drafted with `make_cv`, newest first, with its target title, language and state. A draft is marked with the seal and "Draft, waiting for your review"; it opens to the lines it prints, each under the profile section it comes from, with a reworded line showing the profile's own words. Preview fetches the PDF from `GET /api/cvs/:id/pdf` with the bearer header into a blob URL in an iframe. Approve goes through `POST /api/cvs/:id/approve` (from the row or the preview); no MCP tool can approve. An approved CV says the AI can now send it.
 

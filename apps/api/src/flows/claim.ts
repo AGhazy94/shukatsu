@@ -20,6 +20,7 @@ import {
   identify,
   insertClaim,
   keptFirst,
+  leftInRound,
 } from "@/modules/applications/applications.service";
 import { resumeForJob } from "@/modules/cv/cv.service";
 import { claimRoundLeftover, moveLeads } from "@/modules/leads/leads.service";
@@ -140,6 +141,7 @@ export function claimApplication(
         cap: dailyCap(w, siteId, now),
         resolved: cited.asks,
         passedInRound: roundId ? passedInRound(w, roundId) : [],
+        leftForUser: roundId ? leftInRound(w, savedRowsFor(identity, existing), roundId) : undefined,
       });
 
       const rulesVersion = current.version;

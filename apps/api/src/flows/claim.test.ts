@@ -161,6 +161,28 @@ describe("claim_application", () => {
     expect(claimed.resume).toMatchObject({ cv: { id: updated.id }, name: basename(updated.path) });
   });
 
+  it("asks before it claims again a job this round left for the user, who may be sending it by hand", async () => {
+    const roundId = await round(linkedin);
+    const first = ok(await claim(roundId, linkedin, [LINKEDIN.view]));
+    if (first.kind !== "claimed") throw new Error("not claimed");
+    const outcome = {
+      kind: "not_submitted" as const,
+      reason: "left_for_user" as const,
+      note: "The submit click was refused.",
+      help: ["submit_approval" as const],
+    };
+    ok(await h.ai.confirm_application({ applicationId: first.applicationId, outcome }));
+    const again = ok(await claim(roundId, linkedin, [LINKEDIN.pane]));
+    expect(again).toMatchObject({
+      kind: "ask",
+      reasons: [{ code: "left_for_user", applicationId: first.applicationId }],
+    });
+    if (again.kind !== "ask") throw new Error("not asked");
+    expect(
+      ok(await claim(roundId, linkedin, [LINKEDIN.pane], { resolvedAsks: [again.screeningId] as never })),
+    ).toMatchObject({ kind: "claimed", tookOverSavedJob: true });
+  });
+
   it("blocks the same job under another URL form: unconfirmed while submitting, applied once settled", async () => {
     const roundId = await round(linkedin);
     const first = ok(await claim(roundId, linkedin, [LINKEDIN.view]));

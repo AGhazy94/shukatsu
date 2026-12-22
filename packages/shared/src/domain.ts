@@ -1261,6 +1261,8 @@ export const AskReasonSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("possible_duplicate"), existing: DuplicateMatchSchema }),
   /** Another role at a company already applied to; once passed in a round, that company's other roles are not asked again until the round ends. */
   z.object({ code: z.literal("same_company_other_role"), existing: list(DuplicateMatchSchema, 10).min(1) }),
+  /** Handed to the user earlier in this round; they may be sending it by hand right now. */
+  z.object({ code: z.literal("left_for_user"), applicationId: ApplicationIdSchema }),
   z.object({ code: z.literal("title_not_targeted"), title: z.string() }),
   /** The job is only of types the user did not list. */
   z.object({

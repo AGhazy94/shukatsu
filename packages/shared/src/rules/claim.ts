@@ -246,6 +246,7 @@ const askKey = (reason: AskReason): string => {
 const ASK_ORDER: Record<AskReason["code"], number> = {
   possible_duplicate: 0,
   same_company_other_role: 0,
+  left_for_user: 0,
   residency_locked: 1,
   place_unclear: 2,
   remote_scope_not_stated: 2,
@@ -379,8 +380,10 @@ export function decideClaim(input: {
   cap: { kind: "under" } | { kind: "reached"; reason: Extract<BlockReason, { code: "daily_cap" }> };
   resolved: readonly ResolvedAsk[];
   passedInRound: readonly PassedAsk[];
+  /** The saved row of this job that a claim of this round handed to the user. */
+  leftForUser?: ApplicationId | undefined;
 }): ClaimDecision {
-  const { duplicate, rules, cap, resolved, passedInRound } = input;
+  const { duplicate, rules, cap, resolved, passedInRound, leftForUser } = input;
   if (duplicate.kind === "same_job") {
     const { matchedBy, existing } = duplicate;
     const code = existing.stage === "submitting" ? "submitted_unconfirmed" : "already_applied";
@@ -397,6 +400,7 @@ export function decideClaim(input: {
         ask.reasons.some((r) => r.code === "same_company_other_role"),
     );
   const asked: AskReason[] = [
+    ...(leftForUser ? [{ code: "left_for_user" as const, applicationId: leftForUser }] : []),
     ...(duplicate.kind === "possible" ? [{ code: "possible_duplicate" as const, existing: duplicate.existing }] : []),
     ...(duplicate.kind === "same_company_other_role" && !companyPassed
       ? [{ code: "same_company_other_role" as const, existing: duplicate.existing }]

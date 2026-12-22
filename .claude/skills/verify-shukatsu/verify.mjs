@@ -1222,11 +1222,11 @@ const FEATURES = {
       const files = page.getByRole("region", { name: "Résumé files" });
       const file = (label) => files.getByRole("article", { name: label, exact: true });
       await expect(files.getByRole("article")).toHaveCount(5);
-      await expect(file("AI").getByRole("listitem")).toHaveText(["AI", "LLM", "Machine Learning"]);
+      await expect(file("AI").getByRole("listitem")).toHaveText(["AI", "Machine Learning"]);
       await expect(file("AI").getByText("Mona-Ali-AI.pdf")).toBeVisible();
       await expect(file("Frontend").getByText("Default, also sent when no title matches")).toBeVisible();
-      await expect(file("السيرة الذاتية").getByRole("listitem")).toHaveText(["مهندس بيانات", "Data Engineer"]);
-      await expect(file("السيرة الذاتية").getByText("“LLM” jobs get the résumé “AI” instead")).toBeVisible();
+      await expect(file("السيرة الذاتية").getByRole("listitem")).toHaveText(["مهندس بيانات", "Data Engineer", "LLM"]);
+      await expect(file("AI").getByText("“LLM” jobs get the résumé")).toBeVisible();
       await expect(file("Old one").getByText("Never sent")).toBeVisible();
       await expect(row.getByText("Approved", { exact: true })).toBeVisible();
     });
@@ -1239,12 +1239,14 @@ const FEATURES = {
       const saved = await app.mcp.call("save_rules", firstRulesInput(rules, "Remote anywhere."));
       check("rules saved", saved?.result?.version === 1, JSON.stringify(saved));
       const sent = {};
+      // The claim names the stored file, whose name is cut at 100 characters; the page shows the uploaded one.
+      const asUploaded = (name = "") => (LONG_NAME.startsWith(name.replace(/\.pdf$/, "")) ? LONG_NAME : name);
       for (const [i, name] of titles.entries())
-        sent[name] = (await claim(app.mcp, { kind: "elsewhere" }, `Example ${i}`, name, `https://jobs.example/cv/${i}`)).resume?.name;
+        sent[name] = asUploaded((await claim(app.mcp, { kind: "elsewhere" }, `Example ${i}`, name, `https://jobs.example/cv/${i}`)).resume?.name);
       const [built] = cvRows();
       const expected = {
         "AI Engineer": "Mona-Ali-AI.pdf",
-        "LLM Engineer": "Mona-Ali-AI.pdf",
+        "LLM Engineer": LONG_NAME,
         "Data Engineer": LONG_NAME,
         "Backend Engineer": built.file,
         "Product Designer": "Mona-Ali-Frontend.pdf",

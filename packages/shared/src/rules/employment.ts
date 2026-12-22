@@ -1,14 +1,15 @@
 import { EMPLOYMENT_TYPES, type EmploymentType, type JobSeen } from "../domain.js";
 
 const WORDS: Record<EmploymentType, RegExp> = {
-  full_time: /^(full[ -]?time|permanent|دوام كامل)$/i,
+  full_time: /^(full[ -]?time|دوام كامل)$/i,
   part_time: /^(part[ -]?time|دوام جزئي)$/i,
   contract: /^(contract(or)?|fixed[ -]term( contract)?|contract to hire|عقد)$/i,
   freelance: /^(freelance(r)?|عمل حر)$/i,
   temporary: /^(temporary|temp|مؤقت)$/i,
   internship: /^(intern(ship)?|trainee(ship)?|تدريب)$/i,
 };
-const LABEL = /^\W*((employment|job|contract|position|work)[ -]?)?(type|status)\s*[:–-]\s*(.+)$/i;
+const PERMANENT = /^permanent$/i;
+const LABEL = /^\W*((employment|job|contract|position|work)[ -]?)?(types?|status)\s*[:–-]\s*(.+)$/i;
 // "This is a part-time role": the one sentence that states the type in running text.
 const STATED =
   /\b(?:this|the (?:role|position|job)) is (?:an? )?(?:[\w-]+ ){0,2}?(full[ -]?time|part[ -]?time|contract|freelance|temporary|internship)(?= (?:role|position|job|opportunity|engagement|contract)\b|[.,;]|$)/gi;
@@ -28,5 +29,8 @@ export function employmentTypesIn(job: Pick<JobSeen, "title" | "postingText">): 
     if (label) parts.push(...label.split(/[(),/|]|\b(?:or|and)\b/i));
     else parts.push(...line.split(line.length <= 60 ? /[·|•,]/ : /[·|•]/));
   }
-  return [...new Set(parts.flatMap((part) => typeOf(part) ?? []))];
+  const types = new Set(parts.flatMap((part) => (PERMANENT.test(clean(part)) ? [] : (typeOf(part) ?? []))));
+  // "Part-time, Permanent" is part-time; "Permanent" alone is full-time.
+  if (!types.size && parts.some((part) => PERMANENT.test(clean(part)))) types.add("full_time");
+  return [...types];
 }

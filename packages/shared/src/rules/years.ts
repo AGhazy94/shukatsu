@@ -25,7 +25,7 @@ export type Level = (typeof LEVELS)[number][0];
 // A level and the role it belongs to: "mid-level", "senior full-stack developer". "Senior frontend experience" is not one.
 const LEVEL_NAME = `(${LEVELS.map(([, words]) => words).join("|")})(?:[ -]+(?:level|software|web|mobile|front[ -]?end|back[ -]?end|full[ -]?stack|product|ai|react|node|engineer|developer|role|position|opening|candidate)s?){0,5}`;
 const LEVEL_BEFORE = new RegExp(
-  String.raw`(?:^|[,:(.)]|\b(?:and|or)\b)\W*${LEVEL_NAME}\s*\)?\s*[:–—(-]\s*(?:minimum|min|at least|over|more than|no less than|not less than)?\s*(?:of\s*)?$`,
+  String.raw`(?:^|[,:(.)/]|\b(?:and|or)\b)\W*${LEVEL_NAME}\s*\)?\s*[:–—(-]\s*(?:minimum|min|at least|over|more than|no less than|not less than)?\s*(?:of\s*)?$`,
 );
 const LEVEL_AFTER = new RegExp(
   String.raw`^\s*(?:[a-z]+\s+){0,3}?(?:for\s+|\()(?:an?\s+|the\s+|our\s+)?${LEVEL_NAME}\s*(?:$|[,.);:]|and\b)`,

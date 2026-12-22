@@ -278,30 +278,24 @@ function keepResumeFile(
 
 /** The CV to send for a job title: a kept file by its links, or an approved built CV by its target title. */
 export function resumeForJob(r: Reader, folder: { resumes: string; cvs: string }, jobTitle: string) {
-  // Newest first in both lists: an updated CV replaces the one it was linked beside.
-  const files = listResumeFiles(r, folder.resumes)
-    .reverse()
-    .map((f) => ({
-      cv: { kind: "resume_file" as const, id: f.id },
-      name: basename(f.path),
-      path: f.path,
-      titles: f.titles,
-      isDefault: f.isDefault,
-    }));
   const built = listCvVariants(r, folder.cvs)
     .filter((v) => v.review.state === "approved")
-    .reverse()
     .map((v) => ({
       cv: { kind: "cv_variant" as const, id: v.id },
-      name: basename(v.path),
       path: v.path,
       titles: [v.targetTitle],
       isDefault: false,
     }));
-  const found = resumeForTitle(jobTitle, [...files, ...built]);
+  const files = listResumeFiles(r, folder.resumes).map((f) => ({
+    cv: { kind: "resume_file" as const, id: f.id },
+    path: f.path,
+    titles: f.titles,
+    isDefault: f.isDefault,
+  }));
+  const found = resumeForTitle(jobTitle, [...built, ...files]);
   if (!found) return null;
-  const { cv, name, path } = found.cv;
-  return { cv, name, path, because: found.because };
+  const { cv, path } = found.cv;
+  return { cv, name: basename(path), path, because: found.because };
 }
 
 /** Why a CV named as sent cannot be recorded: unknown, or a generated CV the user never approved. */

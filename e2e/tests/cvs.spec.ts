@@ -62,12 +62,14 @@ test("every uploaded résumé shows the job titles it is sent for", async ({ pag
   await expect(words("Frontend")).toHaveText(["Frontend", "React"]);
   await expect(front.getByText("Default, also sent when no title matches")).toBeVisible();
   await expect(files.getByText(/^Default/)).toHaveCount(1);
-  await expect(words("AI")).toHaveText(["AI", "LLM"]);
+  await expect(words("AI")).toHaveText(["LLM"]);
 
-  // Two files hold "AI": only the one a round would send lists it.
+  // Two files hold "AI": only the one a round would send, the newer, lists it.
   const arabic = files.getByRole("article", { name: "السيرة الذاتية" });
-  await expect(words("السيرة الذاتية")).toHaveText(["مهندس بيانات"]);
-  await expect(arabic.getByText("“AI” jobs get the résumé “AI” instead")).toBeVisible();
+  await expect(words("السيرة الذاتية")).toHaveText(["مهندس بيانات", "AI"]);
+  await expect(
+    files.getByRole("article", { name: "AI", exact: true }).getByText("“AI” jobs get the résumé"),
+  ).toBeVisible();
   await expect(arabic.locator("bdi", { hasText: "السيرة الذاتية" })).toHaveAttribute("lang", "ar");
   await expect(arabic.getByText(long)).toBeVisible();
 

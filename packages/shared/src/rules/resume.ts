@@ -7,7 +7,7 @@ export type ResumeReason = { kind: "title"; words: string } | { kind: "default" 
 // "Full Stack" is one word once spelled one way, but outranks "AI" beside it and gives way to "Product Engineer".
 const sizeOf = (phrase: string) => phrase.split(" ").reduce((n, word) => n + (word === "fullstack" ? 1.5 : 1), 0);
 
-/** The CV to send for a job title: the longest linked words found in it win, then the ones that come first; else the default. */
+/** The CV to send for a job title: the longest linked words found in it win, then the ones that come first, then the CV later in the list (lists run oldest first, so an updated CV replaces the old one); else the default. */
 export function resumeForTitle<T extends LinkedCv>(
   jobTitle: string,
   cvs: readonly T[],
@@ -15,7 +15,8 @@ export function resumeForTitle<T extends LinkedCv>(
   // The title without its brackets and tails first, then all of it: "Specialist (LLM)".
   for (const title of titleReadings(jobTitle)) {
     const words = title.split(" ");
-    const [best] = cvs
+    const [best] = [...cvs]
+      .reverse()
       .flatMap((cv) =>
         cv.titles.flatMap((link) => {
           const phrase = wholeTitle(link);
@@ -30,7 +31,7 @@ export function resumeForTitle<T extends LinkedCv>(
   return fallback ? { cv: fallback, because: { kind: "default" } } : null;
 }
 
-/** Which of a CV's own links pick it, and which another CV wins because it holds the same words and comes first. */
+/** Which of a CV's own links pick it, and which another CV wins because it holds the same words and is newer. */
 export function linksThatPick<T extends LinkedCv>(
   cv: T,
   cvs: readonly T[],

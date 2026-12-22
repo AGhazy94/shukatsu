@@ -42,6 +42,10 @@ describe("the résumé for a job title", () => {
     expect(pick("Software Engineer - AI", odd)?.[0]).toBe("ai");
   });
 
+  it("takes the CV later in the list when two hold the same words", () => {
+    expect(pick("AI Engineer", [cv("old", ["AI"]), cv("new", ["AI"])])?.[0]).toBe("new");
+  });
+
   it("reads the brackets only when nothing outside them is linked", () => {
     expect(pick("Senior Engineer - Front End")).toEqual(["front", { kind: "title", words: "Frontend" }]);
     expect(pick("Specialist (LLM)")).toEqual(["ai", { kind: "title", words: "LLM" }]);
@@ -73,8 +77,11 @@ describe("the words that send a file", () => {
   it("leave out a link another file wins, spelled the same way or not", () => {
     const late = cv("late", ["Front-End", "Vue"]);
     const files = [...all, late];
-    expect(linksThatPick(late, files)).toEqual({ picks: ["Vue"], taken: [{ words: "Front-End", by: front }] });
-    expect(linksThatPick(front, files).taken).toEqual([]);
-    expect(pick("Front-End Developer", files)?.[0]).toBe("front");
+    expect(linksThatPick(front, files)).toEqual({
+      picks: ["React", "UI Engineer"],
+      taken: [{ words: "Frontend", by: late }],
+    });
+    expect(linksThatPick(late, files).taken).toEqual([]);
+    expect(pick("Front-End Developer", files)?.[0]).toBe("late");
   });
 });

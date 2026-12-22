@@ -439,6 +439,8 @@ describe("levels and employment type", () => {
     "Mid-level: at least 3 years of experience\nSenior: at least 8 years of experience",
     "Mid-level (3+ years)\nSenior (8+ years)",
     "3+ years for mid-level, 8+ years for senior",
+    "Senior Engineer (8+ years) / Mid Engineer (3+ years)",
+    "Experience: Mid (3+ yrs), Senior (8+ yrs)",
     "3+ years of experience for Mid-level\n8+ years of experience for Senior",
     "Mid-level: minimum 3 years, Senior: minimum 8 years",
     "Mid-level Engineer\n3+ years of experience\nSenior Engineer\n8+ years of experience",
@@ -453,6 +455,7 @@ describe("levels and employment type", () => {
     "Senior frontend development: 8+ years\nTeam lead experience: 2+ years",
     "Senior - 8+ years of React\nMentoring junior developers: 1+ years",
     "Senior: 8+ years\nLead: 2+ years",
+    "- Senior Software Engineer: 8+ years of experience\n- Team Lead: 2+ years of people management experience",
     "Senior Frontend Engineer\n8+ years of experience\nJunior developers report to you.\n2+ years as a mentor",
   ])("does not take two asks of one job for two levels: %j", (text) => {
     expect(years(text)).toMatchObject({ verdict: "blocked", reason: { asked: 8 } });
@@ -488,6 +491,9 @@ describe("levels and employment type", () => {
     [{ postingText: "Employment type: Part-time position" }, "part_time"],
     [{ postingText: "This is a part-time role, 20 hours a week." }, "part_time"],
     [{ postingText: "- Part-time, remote" }, "part_time"],
+    [{ title: "Frontend Engineer [Part-time]" }, "part_time"],
+    [{ postingText: "Job Types: Part-time" }, "part_time"],
+    [{ postingText: "Job Type: Part-time, Permanent" }, "part_time"],
   ])("finds the type in the ways postings write it: %j", (posting, stated) => {
     expect(check(posting, types("full_time"))).toEqual(mismatch(stated));
   });
