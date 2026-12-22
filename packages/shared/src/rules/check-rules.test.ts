@@ -275,6 +275,24 @@ describe("checkRules", () => {
       expect(check({ postingText: "Must be based in the UK, Germany or Egypt." })).toEqual({ verdict: "pass" });
     });
 
+    it.each([
+      "This is a full-time remote role, open to candidates based in India, Egypt or Pakistan.\nYou'll join a small team based in Dubai.",
+      "We are based in Germany and work remotely.",
+      "The company is headquartered and based in the United Kingdom.",
+      "Our client, a startup located in Dubai, ships every week.",
+      "You can work from anywhere, but we prefer candidates based in the United States.",
+    ])("reads no country lock from where the team sits or whom they would prefer: %j", (line) => {
+      expect(check({ place: remote({ kind: "anywhere" }), postingText: line })).toEqual({ verdict: "pass" });
+    });
+
+    it("keeps a lock on the applicant beside a team's place, and asks about a bare preference", () => {
+      const at = (postingText: string) => check({ place: remote({ kind: "anywhere" }), postingText });
+      expect(at("Our team is based in Dubai and you must live in the UAE.")).toEqual(blocked("residency"));
+      expect(at("Team members must be based in Poland.")).toEqual(blocked("residency"));
+      expect(at("Join our team: candidates based in Poland only.")).toEqual(blocked("residency"));
+      expect(at("We prefer candidates based in the United States.")).toEqual(asked("residency_locked"));
+    });
+
     it("blocks the AI's own residency reading too", () => {
       expect(check({ residency: { kind: "requires", countries: [GB], nationalsOnly: false } })).toEqual(
         blocked("residency"),
@@ -331,6 +349,25 @@ describe("checkRules", () => {
         reasons: [{ code: "stack_unclear", hit: { entry: "Python", foundIn: "posting" } }],
       });
       expect(check({ formQuestions: ["Years of experience with C#?"] })).toEqual(asked("stack_unclear"));
+    });
+
+    it.each([
+      "Our client Net Promoter Score is 68.",
+      "Salary: 3,000 USD net per month, paid net 30.",
+      "Apply at jobs.example.net today.",
+      "Optional Skills\nAndroid, Appian (Platform), C#.NET, Client Management",
+    ])("reads no refused .NET in: %j", (postingText) => {
+      expect(check({ postingText })).toEqual({ verdict: "pass" });
+    });
+    it.each([
+      "Services in .NET.",
+      "Built with ASP.NET.",
+      "C#.NET services.",
+      "Dotnet services.",
+      "NET Core services.",
+      "NET 8 services.",
+    ])("still asks about .NET in: %j", (postingText) => {
+      expect(check({ postingText })).toMatchObject({ verdict: "ask" });
     });
 
     const stacks = (refused: string[]) => ({ stack: { wanted: ["React", "Node.js", "TypeScript"], refused } });

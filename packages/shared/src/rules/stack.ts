@@ -30,7 +30,15 @@ function writtenAsName(text: string, entry: string): boolean {
     return starts ? AFTER_A_NAME.test(after) : !/^\s+\d{4}/.test(after);
   });
 }
+// Bare "net" is also a salary, a score and a web address.
+const DOT_NET = [
+  /(?<![\p{L}\p{N}.])(?:(?:asp|vb|c#|f#)\s?)?\.\s?net(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])dot\s?net(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])NET (?:Core|Framework|MAUI|\d)/u,
+];
 const names = (text: string, entry: string): boolean =>
+  /^\.?net$/i.test(entry.trim()) ? DOT_NET.some((written) => written.test(text)) : namesWords(text, entry);
+const namesWords = (text: string, entry: string): boolean =>
   phraseAt(stackWords(text), entryPhrase(entry)).length > 0 &&
   (!EVERYDAY.has(entry.trim().toLowerCase()) || writtenAsName(text, entry));
 
@@ -47,7 +55,7 @@ function wordsOutside(text: string, refused: readonly string[]): string[] {
 }
 
 const BONUS_HEADING =
-  /^\W*(good to have|nice to have|bonus( points| skills)?|preferred( skills| qualifications)?|a plus|pluses|desirable|optional)\W*$/i;
+  /^\W*(good to have|nice to have|bonus( points| skills)?|preferred( skills| qualifications)?|a plus|pluses|desirable|optional( skills| qualifications)?)\W*$/i;
 const HEADING =
   /^\W*(requirements?|must[- ]haves?|qualifications|responsibilities|required( skills| qualifications)?|key [a-z]+|skills( and [a-z]+)?|experience|what [^.]{2,40}|who [^.]{2,40}|about [^.]{2,40}|benefits|we offer|your [a-z]+|the role)\W*$/i;
 

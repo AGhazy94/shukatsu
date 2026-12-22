@@ -264,6 +264,13 @@ const RESIDENT_BEFORE = phrases([
   "يقيم في",
 ]);
 const PLACED_IN = phrases(["based in", "located in"]);
+// "A team based in Dubai" says where the employer sits, not where the applicant must.
+const EMPLOYER = new Set(
+  "team teams company companies startup startups studio agency firm office offices hq headquarters headquartered organisation organization business we client clients".split(
+    " ",
+  ),
+);
+const LINKS = new Set(["is", "are", "re", "was", "currently", "mainly", "and"]);
 // Words that turn "based in" into something asked of the applicant.
 const DEMAND =
   /\b(must|should|need|needs|required?|only|currently|already|you|your|you're|candidates?|applicants?|individuals?|people|talents?)\b/i;
@@ -326,6 +333,13 @@ export type ResidencyLock = {
   hedged: boolean;
 };
 
+/** Whether the words before "based in" or "located in" name the employer: "our team is based in", "we're a startup located in". */
+function employerPlaced(words: readonly string[], country: number): boolean {
+  let at = country - (words[country - 1] === "the" ? 4 : 3);
+  while (at > 0 && LINKS.has(words[at] as string)) at--;
+  return EMPLOYER.has(words[at] as string);
+}
+
 /**
  * Residency, nationals-only and right-to-work wording, one lock per sentence that has it, in
  * English and Arabic: "must already live in the United Kingdom", "UK residents only", "tax resident
@@ -362,7 +376,9 @@ export function residencyLocks(text: string): ResidencyLock[] {
       const before = (list: readonly NormalisedText[]) =>
         endsWith(words, head.start, list) || (words[head.start - 1] === "the" && endsWith(words, head.start - 1, list));
       const national = before(NATIONAL_BEFORE) || startsWith(words, tail.end, NATIONAL_AFTER);
-      const living = before(RESIDENT_BEFORE) || startsWith(words, tail.end, RESIDENT_AFTER);
+      const living =
+        (before(RESIDENT_BEFORE) && !(before(PLACED_IN) && employerPlaced(words, head.start))) ||
+        startsWith(words, tail.end, RESIDENT_AFTER);
       if (national || living || before(RIGHT_TO_WORK_BEFORE)) {
         locked = true;
         resident ||= national || living;
@@ -376,7 +392,8 @@ export function residencyLocks(text: string): ResidencyLock[] {
       for (const c of found.codes) codes.add(c);
     }
     if (!locked && has(words, NO_COUNTRY)) locked = nationalsOnly = true;
-    if (locked)
+    // "Work from anywhere, but we prefer candidates in the US" shuts nobody out.
+    if (locked && !(isHedged(sentence) && has(words, ANYWHERE)))
       locks.push({
         countries: [...codes].sort(),
         nationalsOnly,
