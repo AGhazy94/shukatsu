@@ -917,3 +917,46 @@ describe("the round report", () => {
     });
   });
 });
+
+describe("jobs the owner's round of 2026-12-22 recorded wrongly", () => {
+  it("records as applied a submit that answered an error but went through", async () => {
+    const roundId = await round(linkedin);
+    const claimed = ok(await claim(roundId, linkedin, [LINKEDIN.view]));
+    if (claimed.kind !== "claimed") throw new Error(claimed.kind);
+    const released = ok(
+      await h.ai.confirm_application({
+        applicationId: claimed.applicationId,
+        outcome: { kind: "not_submitted", reason: "site_error", note: "", help: [] },
+      }),
+    );
+    ok(
+      await h.ai.update_stage({
+        applicationId: claimed.applicationId,
+        baseRevision: released.application.revision,
+        change: { kind: "stage", stage: "applied" },
+        deadline: { kind: "keep" },
+        note: "The site lists it as applied",
+      }),
+    );
+    const detail = ok(await h.ai.get_application({ applicationId: claimed.applicationId })).application;
+    expect(detail.state).toMatchObject({ stage: "applied", proof: { kind: "user_said" } });
+  });
+
+  it("asks about a repost whose earlier title carried the city, in rows saved by an older version too", async () => {
+    const sent = ok(
+      await h.ai.save_job({
+        job: job(["https://www.linkedin.com/jobs/view/4000000001/"], "Lumen Labs", "Frontend Engineer, Dubai"),
+        as: { kind: "applied_by_user", appliedOn: "2026-12-09" as never, cvSent: { kind: "not_recorded" } },
+        deadline: { kind: "none" },
+      }),
+    );
+    h.db.write((w) =>
+      w.run("UPDATE applications SET title_norm = 'frontend engineer dubai' WHERE id = ?", sent.application.id),
+    );
+    const roundId = await round(linkedin);
+    expect(ok(await claim(roundId, linkedin, [LINKEDIN.view]))).toMatchObject({
+      kind: "ask",
+      reasons: [{ code: "possible_duplicate", existing: { applicationId: sent.application.id } }],
+    });
+  });
+});

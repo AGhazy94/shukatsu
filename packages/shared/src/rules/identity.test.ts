@@ -104,6 +104,18 @@ describe("normaliseTitle", () => {
   it("keeps level words: senior and junior are different jobs", () => {
     expect(normaliseTitle("Senior Backend Developer")).not.toBe(normaliseTitle("Junior Backend Developer"));
   });
+
+  it("drops a place or work mode after a comma, and keeps a role there", () => {
+    for (const title of [
+      "Fullstack with Automation, Dubai",
+      "Fullstack with Automation, Dubai, UAE",
+      "Fullstack with Automation, Remote",
+      "Fullstack with Automation، دبي",
+    ])
+      expect(normaliseTitle(title)).toBe("fullstack with automation");
+    expect(normaliseTitle("Software Engineer, Frontend")).toBe("software engineer frontend");
+    expect(normaliseTitle("Dubai")).toBe("dubai");
+  });
 });
 
 describe("normaliseUrl", () => {

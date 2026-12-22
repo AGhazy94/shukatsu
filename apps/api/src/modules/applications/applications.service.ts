@@ -71,9 +71,12 @@ export function identify(
     company,
     companyNorm: (employerHidden ? "" : normaliseCompany(company)) as NormalisedText,
     title,
-    titleNorm: (normaliseTitle(title) || normaliseForMatch(title) || title.toLowerCase()) as NormalisedText,
+    titleNorm: titleNorm(title),
   };
 }
+
+const titleNorm = (title: string) =>
+  (normaliseTitle(title) || normaliseForMatch(title) || title.toLowerCase()) as NormalisedText;
 
 const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");
 
@@ -107,7 +110,8 @@ export function existingFor(r: Reader, id: JobIdentity): ExistingApplication[] {
       companyNorm: row.company_norm as NormalisedText,
       employerHidden: row.employer_hidden === 1,
       title: String(row.title),
-      titleNorm: row.title_norm as NormalisedText,
+      // Read from the title: a row an older version saved holds that version's spelling.
+      titleNorm: titleNorm(String(row.title)),
       stage: row.stage as Stage,
       since: (row.applied_at ?? row.claimed_at ?? row.created_at) as UtcDateTime,
       keys: r
@@ -244,6 +248,7 @@ export function changeStage(w: Writer, change: StageChange): ApplicationRef {
        stage = ?, stage_actor = ?, stage_note = CASE WHEN ? THEN ? ELSE stage_note END,
        applied_at = CASE WHEN ? THEN ? ELSE applied_at END,
        applied_proof = CASE WHEN ? THEN 'user_said' ELSE applied_proof END,
+       not_submitted = CASE WHEN ? THEN 'none' ELSE not_submitted END,
        deadline = CASE WHEN ? THEN deadline ELSE ? END,
        deadline_note = CASE WHEN ? THEN deadline_note ELSE ? END,
        revision = revision + 1, updated_at = ?
@@ -254,6 +259,7 @@ export function changeStage(w: Writer, change: StageChange): ApplicationRef {
     change.note,
     fromSaved ? 1 : 0,
     change.now,
+    fromSaved ? 1 : 0,
     fromSaved ? 1 : 0,
     deadline.kind === "keep" ? 1 : 0,
     deadline.kind === "due" ? deadline.at : null,

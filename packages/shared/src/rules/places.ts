@@ -160,6 +160,14 @@ const normalise = (sentence: string) =>
     .split(" ")
     .filter(Boolean);
 
+const WORK_MODES = new Set(["remote", "hybrid", "onsite", "on site", "عن بعد"].map(normaliseForMatch));
+
+/** Whether the whole text names a country, city, region or work mode: "Dubai", "UAE", "Remote". */
+export function isPlaceOrMode(text: string): boolean {
+  const name = normalise(text).join(" ") as NormalisedText;
+  return WORK_MODES.has(name) || [...COUNTRIES, ...REGIONS].some((place) => place.name === name);
+}
+
 type Found = { codes: CountryCode[]; start: number; end: number };
 
 /** Every place name in the words, longest names first, never two overlapping. */

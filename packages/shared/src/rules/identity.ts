@@ -7,6 +7,7 @@ import type {
   SiteJobId,
   SiteJobIdResult,
 } from "../domain.js";
+import { isPlaceOrMode } from "./places.js";
 import { normaliseForMatch } from "./text.js";
 
 // Matched as whole words after single letters are joined, so "W.L.L." is "wll", "F.Z.-L.L.C." is "fzllc" and "ذ.م.م" is "ذمم".
@@ -95,7 +96,7 @@ const WORD_VARIANTS: [RegExp, string][] = [
   [/(?<![\p{L}\p{N}])full ?stack(?![\p{L}\p{N}])/gu, "fullstack"],
 ];
 
-/** `normaliseForMatch` plus city, country, work-mode and stack decorations dropped ("- Cairo", "(Remote)", "| React/Node") and common variants unified (sr → senior, front-end → frontend). Level words stay: senior and junior are different jobs. */
+/** `normaliseForMatch` plus city, country, work-mode and stack decorations dropped ("- Cairo", ", Dubai", "(Remote)", "| React/Node") and common variants unified (sr → senior, front-end → frontend). Level words stay: senior and junior are different jobs. */
 export function normaliseTitle(title: string): NormalisedText {
   const t = title
     .normalize("NFKC")
@@ -106,7 +107,9 @@ export function normaliseTitle(title: string): NormalisedText {
     .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
     .replace(/\s[-–—|:@،]\s.*$/u, " ")
     .replace(/\s\|.*$/, " ");
-  return unifyWords(normaliseForMatch(core) || normaliseForMatch(t));
+  const parts = core.split(/[,،]/);
+  while (parts.length > 1 && isPlaceOrMode(parts.at(-1) as string)) parts.pop();
+  return unifyWords(normaliseForMatch(parts.join(" ")) || normaliseForMatch(t));
 }
 
 const unifyWords = (words: string) =>
