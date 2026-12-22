@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev:web": "pnpm --filter @shukatsu/web dev",
-    "test": "pnpm -r --if-present test && node --test \"test/fake-board/*.test.mjs\" \"scripts/hooks/*.test.mjs\" \"test/lifecycle/*.test.mjs\" \"test/package/*.test.mjs\"",
+    "test": "pnpm -r --if-present test && node --test \"test/fake-board/*.test.mjs\" \"scripts/hooks/*.test.mjs\" \"test/lifecycle/*.test.mjs\" && node --test --test-concurrency=1 \"test/package/*.test.mjs\"",
     "typecheck": "pnpm -r typecheck",
     "check": "biome check . && node scripts/check-comments.ts && node scripts/check-retired.ts && node scripts/check-browsers.ts && node scripts/check-agents.ts",
     "fix": "biome check --write .",
