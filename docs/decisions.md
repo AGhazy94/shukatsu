@@ -130,6 +130,9 @@ The built-in sites used to start on, so a new user found sites they never named 
 ### LinkedIn search pages open 10 seconds apart
 The first value, 20 seconds, was a guess, and half of one round's time went to waiting. Rounds run at 6 to 12 seconds met no block. A round also applies place by place, so applying starts before all the searching is done.
 
+### The AI works through the gap between search pages
+One round spent 82 of its 150 working minutes asleep. The AI started scripts that paged through whole sites, then slept up to 9 minutes for each to end. The gaps stay, because a site blocks a burst of searches. The playbook now forbids any wait longer than one gap and has the AI open jobs, or search another site, meanwhile. `test/fake-board/failures.mjs` counts the waits over 15 seconds in a round's log.
+
 ### Past applications are imported only when asked
 Reading old lists is slow, and most old rows do not matter. The cost: without history, a repeat rests on the site's own "Applied" mark.
 

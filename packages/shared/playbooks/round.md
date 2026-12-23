@@ -23,13 +23,14 @@ Every question goes through your client's question tool (`AskUserQuestion` in Cl
 - Whenever you ask for a form answer, add one more question to the same call: "Save these answers to my profile?", with the options "Save to my profile" and "Just this time". On "Save to my profile", call `save_answer` for each one.
 - Do not hold up the round for an answer. Leave that form open in its tab, go on with the site's other jobs, then ask for all the waiting applications together before `finish_site`.
 
-## Per site, one at a time
+## Per site
 
 1. `get_site_guide`. Run every search in the site's `toSearch`: each of its `words` in each of its `places`, with the guide's keyword parameter, its `searchUrl` and the filter `start_round` chose. One search never stands in for another. A place's `value` is the site's own id for it; when it is null, find the id on the site (`Whole site` needs none). Tell the user about `notCovered` places and words: this site has no search for them, so do not try. For `Remote, anywhere`, also tell the user they can name regions to look in on the Rules screen.
    - Read every result page of every search; the guide's `pagination` says how. With `widest_then_read_back` or `no_filter_read_back`, sort newest and read until postings are older than `readBackTo`. Where the guide says the site ignores the sort, read every page instead.
    - Keep a list of the searches read to their last page, by place.
    - Go place by place: read one place's searches, then open, claim and apply to what fits there, then the next place. Stop searching as soon as the round has the number of applications the user asked for.
    - `pacing.secondsBetweenPages` counts from opening one search page to opening the next. Loading and reading are part of it: wait only for what is left. When the guide's reading takes longer, do not wait at all. Job pages and forms need no such wait.
+   - Never sit idle for longer than one such gap, between searches or between applications: no `sleep` command for longer than that, and no waits in a row that add up to more. Do not start a script that pages through many searches and then wait for it to end. Open the search pages one by one, read each as it loads, and use the gap: in a second tab, open the jobs found so far, claim them and fill their forms. With no job to open, search the next site in its own tab meanwhile; each site has its own gap. Only when nothing else is left, wait out the rest of this one gap.
 2. Check the user is signed in. A sign-in page or bot check is the user's: ask them, then go on. If they cannot, `finish_site` with `stopped`.
 3. Read pages as text (`get_page_text`), not screenshots. Collect a place's job URLs first, then open each by its URL. Never use Back; never reuse element references from an earlier page.
 4. `already_applied` on the list drops known jobs cheaply. `same_company_other_role` is a different job: never drop it or ask about it here, the gate decides.

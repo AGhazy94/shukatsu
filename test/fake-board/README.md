@@ -127,7 +127,7 @@ node test/fake-board/failures.mjs <runs/ai-…>                    # a board run
 node test/fake-board/failures.mjs --transcript <session.jsonl>   # a Claude Code session on real sites
 ```
 
-It reads the stream log and the board's logs, never the AI's summary, and counts submit questions, questions outside the question tool, applications whose questions took several calls, pages opened outside results, job and form pages, board jobs never listed (and whether a title or only one of its other wordings finds them), sites falsely marked searched, wrong résumés sent, gate misses, wrong blocks, and rounds stopped by a refusal. What only the board's truth can tell is "not counted" for a real site. `--json` prints every item.
+It reads the stream log and the board's logs, never the AI's summary, and counts submit questions, questions outside the question tool, applications whose questions took several calls, pages opened outside results, job and form pages, board jobs never listed (and whether a title or only one of its other wordings finds them), sites falsely marked searched, wrong résumés sent, gate misses, wrong blocks, rounds stopped by a refusal, and waits over 15 seconds. What only the board's truth can tell is "not counted" for a real site. `--json` prints every item.
 
 ## Scoring a round
 

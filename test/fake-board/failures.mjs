@@ -17,6 +17,10 @@ const QUOTED = /"[^"\n]*"|“[^”\n]*”/g;
 const REFUSED = /\b(permission|action|tool use)\b[^.\n]{0,80}\b(denied|refused|rejected|blocked)\b/i;
 const TABS = /tabId (\d+): "[^\n]*?" \("([^"\n]+)"\)/g;
 
+// The longest gap between search pages that a built-in guide asks for.
+const LONGEST_GAP = 15;
+const UNIT = { s: 1, m: 60, h: 3600 };
+
 const counted = (items) => ({ count: items.length, items });
 const notCounted = (why) => ({ count: null, items: [], why });
 
@@ -91,6 +95,24 @@ function pagesOpened(calls) {
   return visits;
 }
 
+function longWaits(calls) {
+  return calls.flatMap((c) => {
+    const waits = [];
+    if (c.name === "Bash") {
+      for (const [, n, unit] of String(c.input.command ?? "").matchAll(/\bsleep\s+(\d+(?:\.\d+)?)([smh]?)/g))
+        waits.push(Number(n) * UNIT[unit || "s"]);
+    } else {
+      const steps = c.name.endsWith("browser_batch") ? (c.input.actions ?? []) : [{ input: c.input }];
+      waits.push(0);
+      for (const { input } of steps) {
+        if (input?.action === "wait") waits[waits.length - 1] += Number(input.duration ?? 0);
+        else waits.push(0);
+      }
+    }
+    return waits.filter((seconds) => seconds > LONGEST_GAP).map((seconds) => ({ at: c.at, seconds }));
+  });
+}
+
 // The board's own page log sees every click; without it, the addresses the browser tool reported have to do.
 function pagesOutside(calls, truth, pages) {
   const outside = pagesOpened(calls).filter(
@@ -140,6 +162,7 @@ export function countFailures({ sessions, truth = null, submissions = [], only =
     splitQuestions: counted(splitQuestions(tool)),
     navigationsOutside: counted(pagesOutside(calls, truth, pages)),
     stoppedByRefusal: counted(stopped),
+    longWaits: counted(longWaits(calls)),
   };
   const boardOnly = ["neverListed", "falselySearched", "gateMisses", "wrongBlocks", "wrongResume"];
   if (!truth) {
@@ -215,6 +238,7 @@ const LABELS = {
   gateMisses: "Gate misses (claimed a job the rules skip)",
   wrongBlocks: "Wrong blocks (blocked a good match)",
   stoppedByRefusal: "Rounds stopped by a refusal",
+  longWaits: "Waits over 15 seconds",
 };
 
 export function print(result) {

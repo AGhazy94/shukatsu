@@ -292,3 +292,24 @@ test("page kinds", () => {
   ])
     assert.equal(pageKind(u), kind, u);
 });
+
+describe("waits longer than one gap between search pages", () => {
+  const batch = (...actions) => call("claude-in-chrome__browser_batch", { actions }, "ok");
+  const wait = (duration) => ({ name: "computer", input: { action: "wait", duration } });
+  const read = { name: "get_page_text", input: {} };
+  const bash = (command) =>
+    call("x", { command }, "ok").map((m) => {
+      if (m.type === "assistant") m.message.content[0].name = "Bash";
+      return m;
+    });
+  const seconds = (...session) => count(session).longWaits.items.map((i) => i.seconds);
+
+  test("a shell sleep counts, also inside a longer command or in minutes", () =>
+    assert.deepEqual(seconds(bash("sleep 540; echo ok"), bash("echo a && sleep 2m")), [540, 120]));
+  test("waits in a row in one batch count as one", () =>
+    assert.deepEqual(seconds(batch(wait(10), wait(10), wait(10), read)), [30]));
+  test("one gap, or gaps with a page read between them, is fine", () =>
+    assert.deepEqual(seconds(bash("sleep 15"), batch(wait(10), read, wait(10), read)), []));
+  test("a wait sent as its own call counts", () =>
+    assert.deepEqual(seconds(call("claude-in-chrome__computer", { action: "wait", duration: 30 }, "ok")), [30]));
+});
