@@ -133,6 +133,9 @@ The first value, 20 seconds, was a guess, and half of one round's time went to w
 ### The AI works through the gap between search pages
 One round spent 82 of its 150 working minutes asleep. The AI started scripts that paged through whole sites, then slept up to 9 minutes for each to end. The gaps stay, because a site blocks a burst of searches. The playbook now forbids any wait longer than one gap and has the AI open jobs, or search another site, meanwhile. `test/fake-board/failures.mjs` counts the waits over 15 seconds in a round's log.
 
+### A blocked page is asked about at once
+One round reached a company's login page, recorded that the job needed an account, and told the user only in the report. The user can clear a CAPTCHA or create an account in a minute while the form is still open, so the round now stops and asks. The cost: the round waits while the user is away. Other questions still wait until the end of the site.
+
 ### Past applications are imported only when asked
 Reading old lists is slow, and most old rows do not matter. The cost: without history, a repeat rests on the site's own "Applied" mark.
 

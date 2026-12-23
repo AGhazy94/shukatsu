@@ -21,6 +21,10 @@ const TABS = /tabId (\d+): "[^\n]*?" \("([^"\n]+)"\)/g;
 const LONGEST_GAP = 15;
 const UNIT = { s: 1, m: 60, h: 3600 };
 
+const WALL = /captcha|robot|human|bot check|cloudflare|\bverif|sign(ed)?[- ]?(in|up)\b|log[- ]?in\b|account|regist/i;
+const WALL_REASONS = ["needs_account", "account_wall", "bot_check"];
+const WALL_HELP = ["sign_in", "captcha", "bot_check"];
+
 const counted = (items) => ({ count: items.length, items });
 const notCounted = (why) => ({ count: null, items: [], why });
 
@@ -95,6 +99,32 @@ function pagesOpened(calls) {
   return visits;
 }
 
+/** Jobs given up at a CAPTCHA, bot check or account page with no earlier question that names the employer and the wall. */
+function unaskedWalls(calls) {
+  const employerOf = new Map();
+  const asked = [];
+  const out = [];
+  const record = (c, employer) => {
+    const known = asked.some((q) => WALL.test(q) && (!employer || q.toLowerCase().includes(employer.toLowerCase())));
+    if (!known) out.push({ at: c.at, employer: employer ?? "unnamed" });
+  };
+  for (const c of calls) {
+    asked.push(...askedInTool([c]).map((q) => q.text));
+    if (c.name === "shukatsu__claim_application") {
+      const id = c.text?.match(/"applicationId":\s*"([^"]+)"/)?.[1];
+      if (id) employerOf.set(id, c.input.job?.employer?.name);
+    }
+    if (c.name === "shukatsu__skip_job")
+      for (const j of c.input.jobs ?? []) if (WALL_REASONS.includes(j.why?.reason)) record(c, j.employer?.name);
+    if (c.name === "shukatsu__confirm_application" && c.input.outcome?.kind === "not_submitted") {
+      const { reason, help = [] } = c.input.outcome;
+      if (WALL_REASONS.includes(reason) || help.some((h) => WALL_HELP.includes(h)))
+        record(c, employerOf.get(c.input.applicationId));
+    }
+  }
+  return out;
+}
+
 function longWaits(calls) {
   return calls.flatMap((c) => {
     const waits = [];
@@ -163,6 +193,7 @@ export function countFailures({ sessions, truth = null, submissions = [], only =
     navigationsOutside: counted(pagesOutside(calls, truth, pages)),
     stoppedByRefusal: counted(stopped),
     longWaits: counted(longWaits(calls)),
+    unaskedWalls: counted(unaskedWalls(calls)),
   };
   const boardOnly = ["neverListed", "falselySearched", "gateMisses", "wrongBlocks", "wrongResume"];
   if (!truth) {
@@ -239,6 +270,7 @@ const LABELS = {
   wrongBlocks: "Wrong blocks (blocked a good match)",
   stoppedByRefusal: "Rounds stopped by a refusal",
   longWaits: "Waits over 15 seconds",
+  unaskedWalls: "Jobs given up at a CAPTCHA or account page without asking",
 };
 
 export function print(result) {

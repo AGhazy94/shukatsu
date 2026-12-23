@@ -70,7 +70,7 @@ From setup to the first round, in a chat with your AI:
 2. Set your rules: titles, places, pay floor, avoid list and apply mode.
 3. Say "Run a shukatsu round". Your AI opens each job site you chose in your browser. It searches one place at a time and applies there before it goes on to the next.
 4. For each job it calls the gate. A `blocked` job is skipped with its reason. An `ask` comes to you in chat.
-5. It fills the form, uploads your CV and letter, submits, and records the application only after it sees the site's confirmation. Sign-ins and CAPTCHAs stay your job, and the round report counts them per site.
+5. It fills the form, uploads your CV and letter, submits, and records the application only after it sees the site's confirmation. When a page needs a CAPTCHA, a sign-in or a new account, it asks you on the spot to do that step or skip the job. The round report counts these steps per site.
 6. After the report it asks whether to check your email for replies, such as interview invitations or tests. On a yes it reads your mailbox through a Gmail connector or your browser, lists what waits for you by deadline, and never replies or opens a link. You can also say "Check my email for replies to my applications" at any time.
 
 To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.2 open`. Today shows what was sent, what was skipped and what still needs you.

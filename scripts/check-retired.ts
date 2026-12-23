@@ -7,6 +7,11 @@ const root = new URL("..", import.meta.url).pathname;
 
 const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   {
+    pattern: /Sign-in, CAPTCHA, bot check, an upload|Sign-ins and CAPTCHAs stay your job/i,
+    now: "the round asks on the spot at a CAPTCHA, bot check, sign-in or account page: clear it, skip the job, or later",
+    decided: "2026-12-23, a round gave up a job at a login page and named it only in the report",
+  },
+  {
     pattern: /per site, one at a time/i,
     now: "sites may be searched side by side, each in its own tab with its own gap, so the AI never sleeps through a gap",
     decided: "2026-12-23, a round slept 82 of its 150 working minutes",

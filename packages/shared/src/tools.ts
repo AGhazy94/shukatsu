@@ -957,7 +957,7 @@ export const skip_job = tool({
   name: "skip_job",
   title: "Record jobs the round passed over",
   description:
-    "Records, in one call, jobs seen in a round that you decided not to claim, each with its reason, so the round report is complete. `left_over` is for jobs not opened because the site's daily cap was reached: they are kept as leads for the next round. Jobs the gate blocked or asked about are recorded by the gate itself.",
+    "Records, in one call, jobs seen in a round that you decided not to claim, each with its reason, so the round report is complete. `needs_account` only after the user, asked about that job, chose to skip it. `left_over` is for jobs not opened because the site's daily cap was reached: they are kept as leads for the next round. Jobs the gate blocked or asked about are recorded by the gate itself.",
   input: z.object({
     roundId: RoundIdSchema,
     siteId: SiteIdSchema,
