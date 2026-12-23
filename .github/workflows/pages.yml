@@ -1,0 +1,67 @@
+# Builds the public site and puts it on GitHub Pages.
+name: Pages
+on:
+  push:
+    branches: [main]
+    # Everything site/build.ts reads. Keep in step with its imports and with site/facts.ts.
+    paths:
+      - "site/**"
+      - "README.md"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "apps/api/package.json"
+      - "apps/api/src/modules/sites/**"
+      - "apps/web/public/**"
+      - "apps/web/src/styles/tokens.css"
+      - "packages/shared/**"
+      - ".github/FUNDING.yml"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+permissions: {}
+# A deployment that has started is left to finish, and the newest one waiting goes next.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'AGhazy94/shukatsu' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Stops here, before any work, when Pages is off in the repository settings.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # The pages name this exact version, so it must be on npm before they go out. After approving a release, run this by hand.
+      - run: npm view "shukatsu@$(node -p "require('./package.json').version")" version
+      - run: pnpm check
+      - run: pnpm --filter @shukatsu/e2e exec playwright install --with-deps chromium
+      - run: node site/test/browser.mjs
+      - run: node site/build.ts
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

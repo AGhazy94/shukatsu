@@ -1,0 +1,53 @@
+<!-- {
+  "title": "Privacy and your job search data | Shukatsu",
+  "description": "What Shukatsu stores and where, what your AI provider and employers see, every network call it makes, and how to back up or delete your data."
+} -->
+<h1>Privacy and your data</h1>
+<p>Shukatsu keeps your job search in one folder on your computer. It has no account, no server of its own and no telemetry. Your AI provider still sees what your AI reads, and employers get the forms your AI sends.</p>
+
+<h2 id="stored">What is stored, and where</h2>
+<p>Everything is in <code>~/Shukatsu</code>, or in the folder you name in <code>SHUKATSU_HOME</code>. The <a href="{{base}}docs/install/#check">doctor command</a> prints the path.</p>
+<dl class="reasons">
+  <div><dt><code>shukatsu.db</code></dt><dd>Your profile, with contact details, pay and work rights. Your rules and their history, saved answers, rounds, site guides, and every application with its full posting.</dd></div>
+  <div><dt><code>resumes/</code></dt><dd>The CVs you gave it.</dd></div>
+  <div><dt><code>cvs/</code></dt><dd>CVs that Shukatsu built and printed.</dd></div>
+  <div><dt><code>letters/</code></dt><dd>Cover letters printed for an upload.</dd></div>
+  <div><dt><code>postings/</code></dt><dd>A PDF of a job page, only when your AI hands one over.</dd></div>
+  <div><dt><code>run.json</code></dt><dd>The port and key of the app, while it is open.</dd></div>
+</dl>
+<p>Setup tells your AI never to store passwords, ID numbers or bank details.</p>
+
+<h2 id="leaves">What leaves your computer</h2>
+<h3 id="provider">To your AI provider</h3>
+<p>Whatever your AI reads goes to its provider, for example Anthropic or OpenAI, under the terms you have with them. That includes your profile, your CV, job postings and form questions. It includes your email if you let your AI check for replies. Shukatsu cannot change that.</p>
+<h3 id="employers">To employers and job sites</h3>
+<p>The forms your AI sends, with your CV and answers. The sites also see your browser’s visits, as they do when you search yourself.</p>
+<h3 id="network">Shukatsu’s own network calls</h3>
+<p>Shukatsu goes online in one case: when your AI asks it to find jobs. It then reads the public feeds of Himalayas, Jobicy and Remote OK, and the Greenhouse, Lever and Ashby boards of companies you chose to watch. Feeds that can search get your job titles as search words. Nothing from your profile is sent.</p>
+<p>It never opens LinkedIn or another job site itself. Your AI does that in your browser.</p>
+<p>Installing is separate. <code>npx</code> downloads the package from the npm registry, and Claude Code and Codex download the plugin from GitHub.</p>
+
+<h2 id="permissions">Who can read the folder</h2>
+<p>On macOS and Linux, the folder has mode <code>0700</code> and its files <code>0600</code>, so other accounts on the computer cannot read them. Windows has no such modes. There the folder takes the permissions of your user folder.</p>
+<p>The app runs on <code>127.0.0.1</code>, so other computers on your network cannot reach it. Other websites in your browser cannot read it either, because every request for your data needs a key that is made new at each launch.</p>
+
+<h2 id="backup">Back up and restore</h2>
+<p>In the app, open Settings and choose “Export to a file”. It is safe while your AI is working. The file holds your profile, rules, answers, applications, CVs and saved postings, so keep it as private as the folder.</p>
+<p>“Import a file” brings an export back. It replaces everything that is there now.</p>
+<p>Rules keep their old versions, but your profile does not. If your AI overwrites a part of it, only an export has the earlier one. Export now and then.</p>
+
+<h2 id="delete">Delete your data</h2>
+<p>Choose “Delete everything” in Settings, or delete the folder yourself. Neither can be undone. Uninstalling the plugin does not delete the folder.</p>
+<p>This does not reach what already left your computer: applications you sent, or what your AI provider keeps.</p>
+
+<h2 id="limits">What it does not protect against</h2>
+<ul class="list">
+  <li>Other software running under your own account. It can read the folder, like any file you own. Disk encryption and a good account password help when the computer is off or stolen.</li>
+  <li>The submit click. Your AI clicks in your browser, and Shukatsu cannot see or stop it.</li>
+  <li>An AI that follows text planted in a job page. It could give the gate a wrong place, pay or text, fill in a form badly, or skip a job.</li>
+  <li>File tools your AI client has of its own. Shukatsu limits only its own tools.</li>
+</ul>
+<p>Read <a href="{{repo}}/blob/main/SECURITY.md">SECURITY.md</a> for each protection and how to report a problem in private. The <a href="{{repo}}/blob/main/docs/threat-model.md">threat model</a> has the reasoning and says what was not tested.</p>
+
+<h2 id="this-site">This website</h2>
+<p>This site sets no cookies, runs no analytics and loads nothing from other sites. GitHub Pages hosts it, and <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub logs visitors’ IP addresses</a> for security.</p>

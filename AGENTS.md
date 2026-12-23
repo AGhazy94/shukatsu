@@ -29,7 +29,8 @@ This file is the one instruction file for every coding agent. `CLAUDE.md` only i
 - The data folder is `$SHUKATSU_HOME`, or `~/Shukatsu`. The folder is `0700` and its files are `0600`. Point `SHUKATSU_HOME` at a scratch folder while you develop, never at your own data.
 - `pnpm dev:web` runs Vite on :5173 and proxies `/api` to a server on `SHUKATSU_PORT` (default 4318). `.claude/launch.json` starts both for the browser pane.
 - `pnpm package` builds the npm package into `dist/shukatsu/`. `pnpm package:mcpb` wraps it as the Claude desktop extension. `pnpm plugin:build` regenerates the playbooks and the plugin skills from `packages/shared/playbooks/*.md`.
-- Checks: `pnpm test`, `pnpm typecheck`, `pnpm check` (Biome, then `scripts/check-*.ts`), `pnpm plugin:check`. CI runs the same four. `pnpm fix` applies Biome's fixes.
+- `pnpm site:build` writes the public site to `dist/site/` from `site/`. Read [site/DESIGN.md](site/DESIGN.md) before you change a page. `node site/test/browser.mjs` tests it in Chromium.
+- Checks: `pnpm test`, `pnpm typecheck`, `pnpm check` (Biome, then `scripts/check-*.ts` and `site/check.ts`), `pnpm plugin:check`. CI runs the same four. `pnpm fix` applies Biome's fixes.
 
 ## Boundaries
 
@@ -115,6 +116,7 @@ When a correction repeats, add its rule here and its enforcement in the same cha
 | A test that needs rules builds them with `sampleRules()` and sends `firstRulesInput()` or `firstRulesChanges()` from `@shukatsu/shared/testing/rules` (plain Node: `packages/shared/src/testing/rules.ts`). Never hand-list `set_*` changes. | `pnpm typecheck`: a new rules section fails in `testing/rules.ts` until it has its `set_*` change and a sample value, and every fixture follows. |
 | A number the app shows and the fake board scores has one definition. The board's job mapping (place, country, rules) lives once in `test/fake-board/rules.mjs`. | `apps/api/src/flows/claim.test.ts` "gives the same help share as the fake board's score" pins `round.ts` against `score.mjs`; `test/fake-board/help-share.test.mjs` pins `finish_round` against `ai-round.mjs`'s report builder and `score.mjs` on the same data folder. The help a not-sent reason stands for is `NOT_SUBMITTED_HELP` in `domain.ts`, recorded once by `settle`. `claim.board.test.ts`, `seed.mjs` and `dry-run.mjs` import `rules.mjs`. |
 | When behaviour is replaced, nothing still describes the old one. Add a row to `RETIRED` in `scripts/check-retired.ts` in the same change. | `scripts/check-retired.ts` (`pnpm check`). |
+| The site never types a version, command, tool count or gate answer by hand. Pages take them from `site/facts.ts`, which reads the repository. A new version needs an entry in `site/pages/docs/changelog.html`. | `site/check.ts` (`pnpm check`). |
 | Comments are one short line that says why. No section banners, no multi-line narrative. | `scripts/check-comments.ts` (`pnpm check`): banners fail; multi-line comments may only shrink below `scripts/comment-baseline.json`. |
 | Imports: `lib` → `modules` → `flows` → `services.ts` → `mcp` and `web` → `cli.ts`; web shared → features → app. | Biome `noRestrictedImports` in `apps/api/biome.json` and `apps/web/biome.json`. |
 | Search with `rg`, never `grep -r`. Edit files with an editor tool, not shell rewrites. Never format the repo root while another agent shares the checkout. | Nothing; judgment. |
