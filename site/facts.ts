@@ -35,6 +35,7 @@ export const FACTS: Record<string, string> = {
   siteCount: ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"][BUILTIN_SITES.length] ?? "",
   untestedSites: names(BUILTIN_SITES.filter((site) => site.content.tested.kind === "not_tested")),
   repo: api.repository.url.replace(/^git\+|\.git$/g, ""),
+  author: api.author.url,
   donate: read(".github/FUNDING.yml").match(/https:[^"\]]+/)?.[0] ?? "",
   installClaudeCode: commands("Claude Code"),
   installCodex: commands("Codex"),

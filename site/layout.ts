@@ -33,7 +33,10 @@ function shell(page: Page, options: { css: string; scripts: string[]; nav: strin
 <title>${escapeHtml(page.title)}</title>
 <meta name="description" content="${escapeHtml(page.description)}">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="{{base}}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{{base}}favicon.ico" sizes="32x32">
+<link rel="icon" href="{{base}}icon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="{{base}}favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="{{base}}apple-touch-icon.png">
 <link rel="preload" href="{{base}}fonts/IBMPlexSans-SemiBold-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{base}}fonts/IBMPlexSans-Regular-Latin1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{base}}${options.css}">
@@ -64,7 +67,7 @@ ${options.main}
     <a href="{{repo}}/blob/main/LICENSE">MIT licence</a>
     <a href="{{donate}}">Support the project</a>
   </nav>
-  <p>Built by Ahmed Ghazy. This site sets no cookies and loads nothing from other sites.</p>
+  <p>Built by <a href="{{author}}">Ahmed Ghazy</a>. This site sets no cookies and loads nothing from other sites.</p>
 </footer>
 <p class="sr" id="spoken" role="status" aria-live="polite"></p>
 </body>
