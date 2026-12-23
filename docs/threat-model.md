@@ -78,4 +78,4 @@ What the AI reads goes to the user's AI provider. With the `inbox` playbook that
 
 - DNS rebinding was simulated with a forged `Host` header, not a real attack from a browser.
 - The other-account rows rest on file modes. They were not tried from a second account.
-- Windows and Linux: CI installs and starts Shukatsu there and checks that the API needs its key. Nothing else on this page was tried on them.
+- Windows and Linux: version 0.1.1 was installed and started there, and its API needed the key. Nothing else on this page was tried on them.

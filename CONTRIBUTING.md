@@ -8,7 +8,7 @@ Most of the code needs none. The rules, the modules, the web app and the fake bo
 
 ## Set up
 
-You need Node.js 24.15.0 or later and pnpm (the version in `package.json`'s `packageManager` field). Shukatsu is developed on macOS, and CI also starts it on Linux and Windows.
+You need Node.js 24.15.0 or later and pnpm (the version in `package.json`'s `packageManager` field). Shukatsu is developed on macOS. To try the packed package on another system, run `node test/platform/smoke.mjs <shukatsu-x.y.z.tgz>` there.
 
 ```sh
 pnpm install

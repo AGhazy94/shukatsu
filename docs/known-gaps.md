@@ -34,7 +34,7 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 
 ## Platforms
 
-- **Linux and Windows are new.** CI installs, starts and prints with Shukatsu on both (`test/platform/smoke.mjs`), but no round has run there. The desktop extension lists macOS alone.
+- **Linux and Windows are new.** Version 0.1.1 was installed, started and printed with on both (`test/platform/smoke.mjs`). No round has run there, and CI does not repeat that test. The desktop extension lists macOS alone.
 
 ## Tests
 
