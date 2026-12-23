@@ -224,6 +224,11 @@ html.js .nojs-only {
   text-decoration: none;
   transition: background-color 120ms var(--ease);
 }
+.button.outline {
+  background: transparent;
+  color: var(--foreground);
+  border: 2px solid var(--foreground);
+}
 .button:hover {
   background: var(--seal);
   color: var(--on-seal);

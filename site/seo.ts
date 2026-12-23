@@ -2,7 +2,7 @@ import { BASE, FACTS, ORIGIN } from "./facts.ts";
 import { DOCS, type Page, urlOf } from "./layout.ts";
 
 const NAME = "Shukatsu";
-const AUTHOR = { "@type": "Person", name: "Ahmed Ghazy" };
+const AUTHOR = { "@type": "Person", name: "Ahmed Ghazy", url: FACTS.author };
 const HOME = `${ORIGIN}${BASE}`;
 const IMAGE_ALT =
   "The Shukatsu logo over the words: Your AI applies to jobs. Your rules decide which. Below, a job is stamped blocked because “gambling” is on the avoid list.";

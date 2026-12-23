@@ -53,6 +53,7 @@ export async function buildSite(out: string): Promise<Page[]> {
     output: { file: join(out, "gate.js"), format: "esm", minify: true },
   });
 
+  cpSync(at("assets/icons"), out, { recursive: true });
   cpSync(at("assets/screens"), join(out, "screens"), { recursive: true });
   cpSync(at("assets/social.png"), join(out, "social.png"));
   for (const name of ["logo.svg", "mark.svg", "favicon.svg"]) cpSync(at("../apps/web/public", name), join(out, name));

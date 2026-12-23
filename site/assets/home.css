@@ -672,8 +672,17 @@ textarea {
   line-height: 1.02;
   letter-spacing: -0.035em;
 }
-.closing .actions {
+.closing .actions,
+.donate {
   grid-column: 1 / -1;
+}
+.donate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+  padding-top: 30px;
+  border-top: 1px solid var(--border);
 }
 
 @media (max-width: 1199px) {
