@@ -1,0 +1,112 @@
+<!-- {
+  "title": "Install the job search MCP server | Shukatsu",
+  "description": "Add the Shukatsu job search MCP server to Claude Code, Codex, the Claude desktop app or another client, set up a browser for your AI, and update it."
+} -->
+<h1>Install Shukatsu</h1>
+<p>Shukatsu is a job search MCP server that runs on your own computer. Your AI client starts it and gets {{toolCount}} tools to check jobs against your rules, keep your profile and record applications. Pick your client below.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<pre class="cmd"><code>{{installClaudeCode}}</code></pre>
+<p>Restart any session that is open. Inside a session, the same two steps are:</p>
+<pre class="cmd"><code>/plugin marketplace add AGhazy94/shukatsu
+/plugin install shukatsu@shukatsu</code></pre>
+<p>You get the MCP server and three skills: <code>shukatsu:setup</code>, <code>shukatsu:round</code> and <code>shukatsu:inbox</code>. You do not need their names. Saying “Set up my job profile” or “Run a shukatsu round” is enough.</p>
+
+<h3 id="uploads">Let Claude Code upload your CV</h3>
+<p>Claude in Chrome can upload a file only if the session may read it, and your CVs are in the Shukatsu data folder. Start the session like this:</p>
+<pre class="cmd"><code>claude --add-dir ~/Shukatsu --allowedTools "Read(~/Shukatsu/**)"</code></pre>
+<p>In a session that is already open, run <code>/add-dir ~/Shukatsu</code> and add the allow rule <code>Read(~/Shukatsu/**)</code> with <code>/permissions</code>. You need both. Adding the folder alone is refused.</p>
+<p>This lets Claude Code read everything in the folder, including your profile and your past applications.</p>
+
+<h2 id="codex">Codex</h2>
+<pre class="cmd"><code>{{installCodex}}</code></pre>
+<p>In the Codex terminal app, <code>/plugins</code> opens the same catalog. You get the same MCP server and the same three skills.</p>
+<p>Codex does not pass your own environment variables to the server. A <code>SHUKATSU_HOME</code> you set in your shell has no effect there, so with the plugin the data folder is <code>~/Shukatsu</code>.</p>
+
+<h2 id="claude-desktop">Claude desktop app</h2>
+<p>The extension is built for macOS only. On Linux and Windows, use Claude Code or Codex.</p>
+<ol class="todo">
+  <li><span>Download <code>shukatsu-{{version}}.mcpb</code> from the <a href="{{repo}}/releases/latest">latest release</a>.</span></li>
+  <li><span>Double-click the file. Or in Claude, open Settings, then Extensions, then Advanced settings, and choose Install Extension.</span></li>
+</ol>
+<p>It uses the app’s own Node, so you install nothing else. Claude warns that an extension can reach everything on your computer. Shukatsu keeps to its data folder. Outside it, it reads only a CV you name, and uses a temporary folder to print a PDF.</p>
+
+<h2 id="other-clients">Another MCP client</h2>
+<p>Any client that starts a local MCP server over stdio can use Shukatsu. Add this to its MCP configuration:</p>
+<pre class="cmd"><code>{{mcpConfig}}</code></pre>
+<p>Keep the exact version. An older Shukatsu refuses a database that a newer one has written, so two clients on different versions can lock one of them out.</p>
+
+<h2 id="check">Check that it works</h2>
+<pre class="cmd"><code>{{doctor}}</code></pre>
+<p>On a Mac where all is well, it prints lines like these:</p>
+<pre class="output"><code>ok   Node: v26.14.0 (needs {{nodeMin}} or later)
+ok   Data folder: /Users/you/Shukatsu (folder 700, database 600)
+ok   Chrome: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+ok   Database: schema version 6</code></pre>
+<p>If a line starts with <code>FAIL</code>, follow the <code>fix:</code> line under it, or read <a href="{{base}}docs/troubleshooting/#doctor">Troubleshooting</a>.</p>
+
+<h2 id="browser">Give your AI a browser</h2>
+<p>Shukatsu never opens a job site. Your AI does that, so it needs a browser tool, and you sign in to the job sites in that browser yourself.</p>
+
+<h3 id="browser-claude-code">In Claude Code</h3>
+<p>Use Claude in Chrome, Anthropic’s own extension. It works in the browser where you are already signed in. Install the extension as <a href="https://code.claude.com/docs/en/chrome">Anthropic’s guide</a> describes, then start Claude Code with it:</p>
+<pre class="cmd"><code>{{claudeChrome}}</code></pre>
+<p>Run <code>/chrome</code> in a session to see whether it is connected. Anthropic’s guide says it needs a paid Claude plan, and that it does not work inside Windows Subsystem for Linux.</p>
+<p>To start with the browser and CV uploads together:</p>
+<pre class="cmd"><code>{{claudeChromeUploads}}</code></pre>
+
+<h3 id="browser-codex">In Codex and other clients</h3>
+<p>Use a browser MCP server. OpenAI’s <a href="https://learn.chatgpt.com/docs/extend/mcp">MCP guide for Codex</a> names Playwright as one. This is the command from <a href="https://github.com/microsoft/playwright-mcp">Playwright MCP’s own page</a>:</p>
+<pre class="cmd"><code>{{codexBrowser}}</code></pre>
+<p>Know these three things first:</p>
+<ul class="list">
+  <li>It opens a browser with its own profile, not the one you use every day. Sign in to your job sites there. Start Codex in the same folder each time, because each folder has its own profile.</li>
+  <li>By default it reads only files in the folder Codex is working in, so it may refuse a CV from <code>~/Shukatsu</code>. Your AI then hands that upload to you.</li>
+  <li>It is a separate project. Shukatsu’s own test rounds use Claude in Chrome, so expect more steps to come back to you.</li>
+</ul>
+
+<h3 id="no-browser">Without a browser</h3>
+<p>Your AI can still find jobs in public job feeds and on the job boards of companies you choose to watch, and show you each match. You apply yourself and tell your AI when it is sent.</p>
+
+<h2 id="systems">Requirements on each system</h2>
+<p>The commands on this page are the same on every system. Shukatsu is used every day on macOS. On Linux and Windows it has been installed and started, but no round has run there yet. <a href="{{repo}}/issues">Tell us</a> if something breaks.</p>
+<dl class="reasons">
+  <div>
+    <dt>macOS</dt>
+    <dd>Get Node.js from <a href="https://nodejs.org">nodejs.org</a>, or run <code>brew install node</code>. Your data folder is <code>/Users/you/Shukatsu</code>.</dd>
+  </div>
+  <div>
+    <dt>Linux</dt>
+    <dd>Get Node.js from your version manager or <a href="https://nodejs.org/en/download">nodejs.org</a>. The version in your distribution is often too old. Your data folder is <code>/home/you/Shukatsu</code>. If the app does not open, install <code>xdg-utils</code>.</dd>
+  </div>
+  <div>
+    <dt>Windows</dt>
+    <dd>Get Node.js from <a href="https://nodejs.org">nodejs.org</a>, or run <code>winget install OpenJS.NodeJS</code>. Your data folder is <code>C:\Users\you\Shukatsu</code>.</dd>
+  </div>
+  <div>
+    <dt>Chrome, on any system</dt>
+    <dd>Shukatsu uses it to print CVs and cover letters to PDF. Chromium works too, and so does Edge on Windows. The snap version of Chromium cannot print. If Chrome is not found, set <code>SHUKATSU_CHROME</code> to its program.</dd>
+  </div>
+</dl>
+
+<h2 id="update">Update</h2>
+<h3>Claude Code</h3>
+<pre class="cmd"><code>claude plugin marketplace update shukatsu
+claude plugin update shukatsu@shukatsu</code></pre>
+<h3>Codex</h3>
+<pre class="cmd"><code>codex plugin marketplace upgrade shukatsu</code></pre>
+<h3>Claude desktop app</h3>
+<p>Download the new <code>.mcpb</code> file and install it the same way.</p>
+<h3>Another client</h3>
+<p>Change the version in the server entry. The <a href="{{base}}docs/changelog/">changelog</a> shows the newest.</p>
+
+<h2 id="uninstall">Uninstall</h2>
+<h3>Claude Code</h3>
+<pre class="cmd"><code>claude plugin uninstall shukatsu@shukatsu</code></pre>
+<h3>Codex</h3>
+<pre class="cmd"><code>codex plugin remove shukatsu@shukatsu</code></pre>
+<h3>Claude desktop app</h3>
+<p>Remove it in Settings, under Extensions.</p>
+<h3>Another client</h3>
+<p>Remove the server entry.</p>
+<p>Uninstalling leaves your data folder in place. <a href="{{base}}docs/privacy/#delete">How to delete your data</a></p>

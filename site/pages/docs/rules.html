@@ -1,0 +1,92 @@
+<!-- {
+  "title": "Job application rules and the gate | Shukatsu",
+  "description": "Every rule you can set in Shukatsu, every reason a job is blocked or comes to you as a question, how rules change, and what the gate cannot do."
+} -->
+<h1>Rules and the gate</h1>
+<p>Your rules say which jobs your AI may apply to. The gate is the check Shukatsu runs on each job before your AI opens the form. It compares the posting with your rules and every earlier application.</p>
+<p>The gate is ordinary code, not a model. The same job, rules and history give the same answer on the same day. A job page can hold text written for AIs, and the gate only matches its words. It never follows them.</p>
+
+<h2 id="rules">The rules you can set</h2>
+<dl class="reasons">
+  <div><dt>Job titles</dt><dd>The titles you target, and other ways postings word them.</dd></div>
+  <div><dt>Job types</dt><dd>Full-time, part-time, contract, freelance, temporary or internship.</dd></div>
+  <div><dt>Years asked</dt><dd>The most years of experience a posting may ask for, or no limit.</dd></div>
+  <div><dt>Repeat companies</dt><dd>Whether to ask you before applying for another role at a company you already applied to.</dd></div>
+  <div><dt>Places</dt><dd>Remote from anywhere, remote only when open to countries you name, or no remote. For on-site and hybrid, the countries you accept, and cities if you want.</dd></div>
+  <div><dt>Residents only</dt><dd>Whether to block or ask about jobs limited to residents or nationals of a country where you have no right to work.</dd></div>
+  <div><dt>Pay floor</dt><dd>The lowest pay you accept, for each currency and pay period. It can differ by work mode and country. Under the floor, you choose skip, ask or apply. A floor covers every job type.</dd></div>
+  <div><dt>Avoid list</dt><dd>Words in job titles, fields such as gambling, any other keywords, and companies. A company can be avoided for good or until a date.</dd></div>
+  <div><dt>Stack</dt><dd>The technologies you want and the ones you refuse.</dd></div>
+  <div><dt>Posting languages</dt><dd>The languages you can work in, or any.</dd></div>
+  <div><dt>Writing</dt><dd>Whether your AI may write cover letters and essay answers: never, ask each time, or always. Also the longest letter you accept.</dd></div>
+  <div><dt>Apply mode</dt><dd>How much your AI may do alone. See below.</dd></div>
+</dl>
+
+<h2 id="apply-modes">Apply modes</h2>
+<dl class="reasons">
+  <div><dt>Shortlist only</dt><dd>Your AI finds and saves matching jobs. You apply yourself.</dd></div>
+  <div><dt>Ask before each submit</dt><dd>Your AI fills in the form, shows you the answers and waits for your yes. Good for a first round.</dd></div>
+  <div><dt>Submit when the rules match</dt><dd>Your AI submits without asking. It asks only when a rule is unclear or a form question has no saved answer. Setup recommends this one.</dd></div>
+</dl>
+
+<h2 id="claimed">When a job is claimed</h2>
+<p><span class="verdict" data-kind="claimed">claimed</span></p>
+<p>The job fits your rules and you have not applied to it. Nothing is sent yet. Shukatsu saves the posting and marks the job as taken, so the gate blocks a second AI session that tries it. Then your AI goes on to the form.</p>
+
+<h2 id="blocked">Why a job is blocked</h2>
+<p><span class="verdict" data-kind="blocked">blocked</span></p>
+<p>Your AI has no way to approve a blocked job, and your yes in the chat does not lift a block either. If you want the job, change the rule. The code in small type is what your AI sees.</p>
+<dl class="reasons">
+  <div><dt>Already applied <code>already_applied</code></dt><dd>You applied to this job before. The gate knows it by the site’s job id or its address.</dd></div>
+  <div><dt>Waiting for you to settle <code>submitted_unconfirmed</code></dt><dd>An earlier try at this job was never confirmed. Say on the Today screen whether it went through.</dd></div>
+  <div><dt>Avoid list <code>avoid_list</code></dt><dd>A word on your avoid list is in the title, the company name or the posting.</dd></div>
+  <div><dt>Avoided company <code>company_status</code></dt><dd>The company is on your list: never, not until a date, or a former employer.</dd></div>
+  <div><dt>Place or work mode <code>place</code></dt><dd>The job is somewhere you did not accept, or on-site when you want remote.</dd></div>
+  <div><dt>Residents or nationals only <code>residency</code></dt><dd>It is limited to a country where you have no right to work, and your rule is to block those.</dd></div>
+  <div><dt>Pay under your floor <code>pay_below_floor</code></dt><dd>The top of the stated pay is under your floor, and your rule is to skip those.</dd></div>
+  <div><dt>Refused stack <code>stack_refused</code></dt><dd>The job title names a technology you refuse, and none you want.</dd></div>
+  <div><dt>Language <code>language_required</code></dt><dd>It requires a language you did not list.</dd></div>
+  <div><dt>Too many years <code>years_above_limit</code></dt><dd>It requires more years of experience than your limit.</dd></div>
+  <div><dt>Shortlist only <code>shortlist_only</code></dt><dd>No other rule blocked the job, but your apply mode is shortlist only. You apply yourself.</dd></div>
+  <div><dt>Daily limit <code>daily_cap</code></dt><dd>Your AI reached the day’s limit for this site. The limit counts claimed jobs, also ones that were not sent in the end.</dd></div>
+</dl>
+
+<h2 id="ask">Why a job comes to you as a question</h2>
+<p><span class="verdict" data-kind="ask">ask</span></p>
+<p>Your AI tells you each reason. If you say yes, it asks the gate again and names the question you answered.</p>
+<dl class="reasons">
+  <div><dt>Possibly the same job <code>possible_duplicate</code></dt><dd>The same title at the same company as an earlier application, on another site or address.</dd></div>
+  <div><dt>Another role there <code>same_company_other_role</code></dt><dd>You already applied to this company for a different role. You are asked once per company in a round.</dd></div>
+  <div><dt>Left for you <code>left_for_user</code></dt><dd>This job was handed to you earlier in the round, so you may be sending it yourself.</dd></div>
+  <div><dt>Title not on your list <code>title_not_targeted</code></dt><dd>No title you target matches. Your AI decides this one itself. It skips the job, or goes on with a reason that you see in the report.</dd></div>
+  <div><dt>Job type <code>employment_type_mismatch</code></dt><dd>The job is only of types you did not list.</dd></div>
+  <div><dt>Near miss on the avoid list <code>field_unclear</code></dt><dd>A word on your list appears only inside a longer word.</dd></div>
+  <div><dt>Place unclear <code>place_unclear</code></dt><dd>The posting does not say clearly where the work is.</dd></div>
+  <div><dt>Remote, from where? <code>remote_scope_not_stated</code></dt><dd>It says remote, but not clearly from which countries, and you accept only some.</dd></div>
+  <div><dt>Residents or nationals only <code>residency_locked</code></dt><dd>It may be limited to residents or nationals, or it is and your rule is to ask.</dd></div>
+  <div><dt>Pay under your floor <code>pay_below_floor</code></dt><dd>The stated pay is under your floor, and your rule is to ask.</dd></div>
+  <div><dt>No floor for this pay <code>pay_currency_without_floor</code></dt><dd>You set no floor for this currency and pay period. Shukatsu never converts one to another.</dd></div>
+  <div><dt>No salary <code>no_cash_pay</code></dt><dd>The posting states no pay and uses words such as unpaid, equity only or commission only.</dd></div>
+  <div><dt>Data collection signs <code>data_collection_signs</code></dt><dd>The wording suggests paid AI-training work, or an interview by an AI. A real employer can use the same words, so you decide once for the company.</dd></div>
+  <div><dt>Stack unclear <code>stack_unclear</code></dt><dd>A technology you refuse is in the posting, or in the title beside one you want.</dd></div>
+  <div><dt>Language unclear <code>language_unclear</code></dt><dd>It mentions a language you did not list, but not as a plain requirement.</dd></div>
+  <div><dt>Written in another language <code>posting_written_in</code></dt><dd>Most of the posting is in a language you did not list.</dd></div>
+  <div><dt>Years, but softly <code>years_ask_above_limit</code></dt><dd>It names more years than your limit in soft words, such as “preferred”.</dd></div>
+</dl>
+
+<h2 id="change">How rules change</h2>
+<ul class="list">
+  <li>Ask your AI in the chat, for example “never apply to Example Corp”. Or edit them on the Rules screen of the app.</li>
+  <li>While a round is open, your AI cannot loosen a rule. It can only make one stricter. You can still loosen one in the app.</li>
+  <li>Every version is kept, with the words your AI gave as yours. Look at the history on the Rules screen if something seems off.</li>
+</ul>
+
+<h2 id="limits">What the gate cannot do</h2>
+<ul class="list">
+  <li><strong>It cannot stop the submit click.</strong> Your AI clicks in your browser and is told to obey the gate. An AI that ignores the answer can still send an application.</li>
+  <li><strong>It matches words, not meaning.</strong> A casino job that never uses a word on your avoid list can pass. A posting that says “not gambling” is blocked by “gambling”.</li>
+  <li><strong>It relies on your AI’s reading.</strong> The text, place and pay it checks are the ones your AI sends. If your AI is misled or leaves something out, the answer can be wrong.</li>
+  <li><strong>It cannot know who said something.</strong> An AI could change a rule between rounds with words you never said. That shows in the history.</li>
+  <li><strong>It can miss a mixed stack.</strong> If a sentence names a refused technology beside a wanted one, the gate does not ask.</li>
+</ul>
+<p>The full list is in <a href="{{repo}}/blob/main/docs/known-gaps.md">known gaps</a> on GitHub.</p>

@@ -1,0 +1,82 @@
+<!-- {
+  "title": "Troubleshooting install and rounds | Shukatsu",
+  "description": "Fix Shukatsu when a tool is missing, doctor prints FAIL, a CV will not upload, the app says it is not connected, or a round skips the jobs you want."
+} -->
+<h1>Troubleshooting</h1>
+<p>Start with the doctor command. It checks Node, the data folder, Chrome and the database, and says how to fix what it finds.</p>
+<pre class="cmd"><code>{{doctor}}</code></pre>
+
+<h2 id="doctor">What doctor prints</h2>
+<p><code>ok</code> means nothing to do. <code>note</code> is something optional. <code>FAIL</code> needs a fix, and the next line gives it.</p>
+
+<h3 id="doctor-node">Node is too old</h3>
+<pre class="output"><code>FAIL Node: v24.4.1 (needs {{nodeMin}} or later)
+     fix: Install Node {{nodeMin}} or later from nodejs.org.</code></pre>
+<p>If you installed a new Node and still see this, your terminal finds the old one first. <code>node --version</code> shows which one it uses. Restart your AI client after the change.</p>
+
+<h3 id="doctor-folder">The data folder cannot be written</h3>
+<pre class="output"><code>FAIL Data folder: /Users/you/Shukatsu: EACCES: permission denied, mkdir '/Users/you/Shukatsu'
+     fix: Make the folder writable by you, or set SHUKATSU_HOME to a folder you own.</code></pre>
+<p>Your account may not write there, or the folder belongs to another account.</p>
+
+<h3 id="doctor-newer">The database is from a newer version</h3>
+<pre class="output"><code>FAIL Database: saved by a newer Shukatsu (schema 7)
+     fix: Update Shukatsu to the latest version.</code></pre>
+<p>One of your AI clients has a newer Shukatsu than this one. <a href="{{base}}docs/install/#update">Update</a> the older one. In a tool, the same problem is <code>update_required</code>. Your data is not touched.</p>
+
+<h3 id="doctor-damaged">The database is damaged</h3>
+<p>The line starts like this:</p>
+<pre class="output"><code>FAIL Database: Shukatsu cannot read its data file /Users/you/Shukatsu/shukatsu.db: it is damaged (file is not a database). Nothing was changed.</code></pre>
+<p>Move <code>shukatsu.db</code> and the files <code>shukatsu.db-wal</code> and <code>shukatsu.db-shm</code> out of the folder, if they are there. Keep them. Then open the app and import your latest export in Settings. Without an export, Shukatsu starts empty. In a tool, this is <code>data_file_unusable</code>.</p>
+
+<h3 id="doctor-chrome">Chrome was not found</h3>
+<pre class="output"><code>note Chrome: not found (needed only for make_cv and make_letter)
+     fix: Install Google Chrome or Chromium, or set SHUKATSU_CHROME to its program. Only make_cv and make_letter need it.</code></pre>
+<p>Only printing CVs and cover letters needs it. On Linux, the snap version of Chromium cannot print.</p>
+
+<h2 id="no-tools">Your AI has no Shukatsu tools</h2>
+<ol class="todo">
+  <li><span>Start a new session. A session that was open during the install does not see the plugin.</span></li>
+  <li><span>Run <code>/mcp</code> in Claude Code or Codex and look for Shukatsu.</span></li>
+  <li><span>Run the doctor command above.</span></li>
+  <li><span>In the Claude desktop app on a Mac, read the log at <code>~/Library/Logs/Claude/mcp-server-shukatsu.log</code>.</span></li>
+</ol>
+
+<h2 id="no-browser">Your AI cannot open the job sites</h2>
+<p>It has no browser tool, or the tool is not connected. In Claude Code, run <code>/chrome</code> to see the state. <a href="{{base}}docs/install/#browser">Set up a browser</a></p>
+
+<h2 id="upload">Your AI cannot upload your CV</h2>
+<p>In Claude Code, the session must be allowed to read your data folder. Start it like this:</p>
+<pre class="cmd"><code>claude --add-dir ~/Shukatsu --allowedTools "Read(~/Shukatsu/**)"</code></pre>
+<p>Adding the folder without the <code>Read</code> rule is refused. In Codex, a browser tool may have a limit of its own. <a href="{{base}}docs/install/#browser-codex">More about Codex and uploads</a></p>
+
+<h2 id="not-connected">The app says “This window is not connected”</h2>
+<p>The tab lost its key, for example after every app tab was closed. Say “Open Shukatsu” to your AI, or run:</p>
+<pre class="cmd"><code>{{open}}</code></pre>
+
+<h2 id="round">A round does not do what you expect</h2>
+<h3 id="blocked-wanted">It blocks a job you want</h3>
+<p>Your AI gives the reason. Look it up in <a href="{{base}}docs/rules/#blocked">why a job is blocked</a>, then change that rule. Avoid-list words are matched, not understood, so a short word can block more than you meant.</p>
+<h3 id="same-job">It will not try a job again</h3>
+<p>The job may be waiting as “Submitted, unconfirmed”. Open the Today screen and say whether it went through.</p>
+<h3 id="left">It leaves submits for you</h3>
+<p>Your AI client can refuse a click by its own permission check. Your AI is told not to work around that. It leaves the job for you and goes on. The permission settings of your client decide this, not Shukatsu.</p>
+<h3 id="limit">It stops at a daily limit</h3>
+<p>Each site has a limit on claimed jobs in 24 hours. The jobs that are left come first in the next round.</p>
+
+<h2 id="codes">Other error codes</h2>
+<p>Your AI usually handles these alone. If it shows you one, this is what it means.</p>
+<dl class="reasons">
+  <div><dt><code>not_onboarded</code></dt><dd>No rules are saved yet. Say “Set up my job profile”.</dd></div>
+  <div><dt><code>no_sites_chosen</code></dt><dd>No job site is turned on. Tell your AI which ones to search.</dd></div>
+  <div><dt><code>database_busy</code></dt><dd>Another Shukatsu window is saving. Try again in a moment.</dd></div>
+  <div><dt><code>no_text_in_pdf</code></dt><dd>The CV is a scan. Export it as a PDF from the program you wrote it in, or paste its text.</dd></div>
+  <div><dt><code>file_problem</code></dt><dd>The file was not found, could not be read, is too large or is not a PDF. It also appears when your words did not name the file.</dd></div>
+  <div><dt><code>loosening_refused_during_round</code></dt><dd>Your AI tried to loosen a rule while a round was open. Finish the round, or change the rule in the app.</dd></div>
+  <div><dt><code>browser_not_started</code></dt><dd>The app is running, but no browser opened. Run the open command above. On Linux, install <code>xdg-utils</code>.</dd></div>
+  <div><dt><code>chrome_not_found</code></dt><dd>Shukatsu needs Chrome to print this CV or letter. See <a href="#doctor-chrome">Chrome was not found</a>.</dd></div>
+</dl>
+
+<h2 id="report">Still stuck</h2>
+<p><a href="{{repo}}/issues">Open an issue</a> with your Shukatsu version, your AI client, your system and what doctor printed. Remove your name from the paths first. Never attach your database or an export, because they hold your whole job search.</p>
+<p>For a security problem, do not open an issue. Follow <a href="{{repo}}/blob/main/SECURITY.md">SECURITY.md</a>.</p>
