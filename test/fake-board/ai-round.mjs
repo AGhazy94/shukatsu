@@ -28,7 +28,7 @@ const APPLY_MODES = ["submit_when_rules_match", "ask_before_each_submit", "short
 const RESUME_RUN =
   "The round stopped before every site was finished. Continue the same Shukatsu round under the same limits: handle the sites not yet finished, then finish every site and run finish_round. If a permission check refuses a browser action, leave that job for the user as the playbook says and go on with the next job.";
 const USER_TOOL =
-  "The user reads and answers only through the AskUserQuestion tool, which the MCP server named user serves here; load it with ToolSearch. Its result is the user's reply. The user cannot sign in, solve a CAPTCHA, upload a file your tools cannot reach, take an assessment or read their email during this run: leave those steps for the user, record them as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
+  "The user reads and answers only through the AskUserQuestion tool, which the MCP server named user serves here; load it with ToolSearch. Its result is the user's reply. The user cannot sign in, solve a CAPTCHA, upload a file your tools cannot reach, take an assessment or read their email during this run: asked about one, they answer to skip the job. Record those steps as the playbook says (the help kind, or not_submitted left_for_user), never apply after an unanswered ask, and go on with the next job.";
 
 const json = (s) => JSON.parse(s);
 const boardSite = (shukatsuSiteId) => shukatsuSiteId?.split("-").at(-1);

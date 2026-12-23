@@ -1,6 +1,6 @@
 {
   "name": "shukatsu-monorepo",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.4.1",
@@ -11,10 +11,11 @@
     "dev:web": "pnpm --filter @shukatsu/web dev",
     "test": "pnpm -r --if-present test && node --test \"test/fake-board/*.test.mjs\" \"scripts/hooks/*.test.mjs\" \"test/lifecycle/*.test.mjs\" && node --test --test-concurrency=1 \"test/package/*.test.mjs\"",
     "typecheck": "pnpm -r typecheck",
-    "check": "biome check . && node scripts/check-comments.ts && node scripts/check-retired.ts && node scripts/check-browsers.ts && node scripts/check-agents.ts",
+    "check": "biome check . && node scripts/check-comments.ts && node scripts/check-retired.ts && node scripts/check-browsers.ts && node scripts/check-agents.ts && node site/check.ts",
     "fix": "biome check --write .",
     "plugin:build": "node scripts/build-plugin.ts",
     "plugin:check": "node scripts/build-plugin.ts --check",
+    "site:build": "node site/build.ts",
     "package": "node scripts/build-package.ts",
     "package:mcpb": "node scripts/build-mcpb.ts"
   },

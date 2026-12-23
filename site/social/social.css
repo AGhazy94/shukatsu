@@ -1,0 +1,61 @@
+/* A preview is often shown 400 px wide, so nothing here is under 36 px. */
+body {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+}
+.logo {
+  position: absolute;
+  left: 60px;
+  top: 42px;
+  width: 270px;
+  height: 48px;
+  mask: url("logo.svg") left center / contain no-repeat;
+}
+h1 {
+  position: absolute;
+  left: 60px;
+  top: 108px;
+  font-size: 102px;
+  white-space: nowrap;
+}
+h1 span {
+  display: block;
+}
+.free {
+  position: absolute;
+  left: 60px;
+  top: 378px;
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+/* The bar of the mark, as on the home page. */
+.gate {
+  position: absolute;
+  left: 372px;
+  right: 0;
+  top: 348px;
+  bottom: 0;
+  padding: 30px 48px;
+  border-left: 12px solid var(--seal);
+}
+.gate p {
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.stamp {
+  margin: 39px 0 0 30px;
+}
+.stamp span {
+  padding: 9px 30px 12px;
+  font-size: 84px;
+}
+.stamp[data-kind="blocked"]::before {
+  left: -30px;
+  right: -30px;
+  top: calc(50% - 6px);
+  height: 12px;
+}

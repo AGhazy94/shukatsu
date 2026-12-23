@@ -16,3 +16,6 @@ e2e/playwright-report/
 
 # Evidence from .claude/skills/verify-shukatsu
 .verify-runs/
+
+# Screens for looking at; the site uses the ones in site/assets/screens
+site/capture/screens/

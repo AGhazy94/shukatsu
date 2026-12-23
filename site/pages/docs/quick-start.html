@@ -1,0 +1,66 @@
+<!-- {
+  "title": "Quick start: your first round with Shukatsu",
+  "description": "Install Shukatsu in Claude Code or Codex, set up your job profile in the chat, and run a first round where your AI asks you before each submit."
+} -->
+<h1>Quick start</h1>
+<p>This page takes you from nothing to a first round in Claude Code or Codex. A round is one session in which your AI searches the job sites you chose and applies to the jobs your rules allow.</p>
+
+<h2 id="need">What you need</h2>
+<ul class="list">
+  <li><strong>Node.js {{nodeMin}} or later.</strong> Check yours with <code>node --version</code>. <a href="{{base}}docs/install/#systems">Get Node.js on your system</a></li>
+  <li><strong>Claude Code or Codex.</strong> The <a href="{{base}}docs/install/">install page</a> also covers the Claude desktop app and other clients.</li>
+  <li><strong>A browser tool for your AI.</strong> Shukatsu checks and records. Your AI opens the job sites and fills in the forms, so it needs a way to use a browser. <a href="{{base}}docs/install/#browser">Set up a browser</a></li>
+  <li><strong>Your CV as a PDF.</strong> It must have real text in it, not a scan.</li>
+</ul>
+
+<h2 id="install">Install the plugin</h2>
+<h3 id="claude-code">Claude Code</h3>
+<pre class="cmd"><code>{{installClaudeCode}}</code></pre>
+<h3 id="codex">Codex</h3>
+<pre class="cmd"><code>{{installCodex}}</code></pre>
+<p>Then check your computer:</p>
+<pre class="cmd"><code>{{doctor}}</code></pre>
+<p>Every line should start with <code>ok</code>. A line that starts with <code>FAIL</code> or <code>note</code> comes with a fix under it. <a href="{{base}}docs/troubleshooting/#doctor">What each line means</a></p>
+
+<h2 id="profile">Set up your job profile</h2>
+<p>Start a new session, because an open one does not see the plugin yet. Then say:</p>
+<ul class="say">
+  <li>“Set up my job profile”</li>
+</ul>
+<p>Your AI first asks whether you want to answer in the chat or fill in the same things in the Shukatsu app, a page that runs on your computer. Both save to the same place, so you can switch at any time. It then goes through:</p>
+<ol class="todo">
+  <li><span>Your CV. You name the file, and your AI proposes your details from it. You confirm each part before it is saved. If you have CVs for different kinds of job, say which job titles each one is for.</span></li>
+  <li><span>The facts a CV leaves out, such as where you may work and when you can start. For personal details like date of birth you can answer, say “ask me when a form needs it”, or refuse.</span></li>
+  <li><span>Your rules: job titles, places, pay floor, the stack you want and refuse, posting languages, and what to avoid. <a href="{{base}}docs/rules/">Every rule explained</a></span></li>
+  <li><span>The job sites to search. It comes with guides for {{sites}}. It picks none for you.</span></li>
+  <li><span>How much it may do alone. Read the next section before you answer.</span></li>
+</ol>
+
+<h2 id="ask-first">Start with “ask before each submit”</h2>
+<p>Setup recommends letting your AI submit without asking when a job passes your rules. For a first round, choose <strong>ask before each submit</strong> instead. Your AI fills in the form, shows you the answers and waits for your yes. You see how it reads postings and fills in forms before anything goes out.</p>
+<p>When you trust it, tell your AI to change the apply mode, or change it yourself on the Rules screen.</p>
+<p class="note">The apply mode is an instruction your AI follows, not a lock. Your AI clicks submit in your browser, and Shukatsu cannot see or stop that click.</p>
+
+<h2 id="round">Run a round</h2>
+<p>Your AI now needs its browser. In Claude Code, close the session and start one with Claude in Chrome connected and your CV folder readable:</p>
+<pre class="cmd"><code>{{claudeChromeUploads}}</code></pre>
+<p>The first time, <a href="{{base}}docs/install/#browser">install the browser extension</a>. That section also covers Codex.</p>
+<p>Sign in to the job sites you chose, in the browser your AI uses. Then say:</p>
+<ul class="say">
+  <li>“Run a shukatsu round, 3 applications at most”</li>
+</ul>
+<p>The first time it searches a site, your AI asks how many days back to look. After that, each search starts where the last one ended. Stay near the computer for this one. Sign-ins, CAPTCHAs and questions about unclear jobs come to you.</p>
+
+<h2 id="after">What you see after</h2>
+<p>Your AI tells you what it applied to, what was skipped or blocked and why, and what still needs you. Then it asks whether to look in your email for replies to your applications. It does not open your mailbox without a yes.</p>
+<p>To see the same round in the app, say “Open Shukatsu” or run:</p>
+<pre class="cmd"><code>{{open}}</code></pre>
+<p>Open any application to read the full posting, the CV that was sent and its history.</p>
+
+<h2 id="phrases">Useful things to say</h2>
+<ul class="say">
+  <li>“Run a shukatsu round, 15 applications at most”</li>
+  <li>“Never apply to Example Corp”</li>
+  <li>“Check my email for replies to my applications”</li>
+  <li>“Open Shukatsu”</li>
+</ul>

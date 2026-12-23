@@ -1,0 +1,84 @@
+<!-- {
+  "title": "Let Claude apply to jobs: how a round works | Shukatsu",
+  "description": "What happens when Claude or Codex applies to jobs with Shukatsu: the search, the check before each form, what stays with you, the report and replies."
+} -->
+<h1>How a round works</h1>
+<p>A round is one session in which Claude, Codex or another AI applies to jobs for you. It starts when you ask and ends with a report. Shukatsu tells your AI never to start or schedule one by itself.</p>
+
+<h2 id="who">Who does what</h2>
+<dl class="reasons">
+  <div>
+    <dt>You</dt>
+    <dd>Set the rules, sign in to job sites, solve CAPTCHAs and answer what is unclear.</dd>
+  </div>
+  <div>
+    <dt>Your AI</dt>
+    <dd>Searches, reads postings, fills in forms and submits, all in a browser where you have signed in.</dd>
+  </div>
+  <div>
+    <dt>Shukatsu</dt>
+    <dd>Says which jobs may go ahead, supplies your saved answers and CV, and records what happened. It never opens a job site.</dd>
+  </div>
+</dl>
+
+<h2 id="steps">Step by step</h2>
+<ol class="todo">
+  <li><span>You say “Run a shukatsu round”. Add a limit if you want one: “15 applications at most”.</span></li>
+  <li><span>Your AI reads your profile and rules, and Shukatsu tells it which days each site still needs. On a site’s first search, it asks you how far back to look.</span></li>
+  <li><span>It searches place by place, with every job title you target. Each site’s guide sets a wait between search pages. Your AI is told to use that time to open and apply to jobs, or to search another site.</span></li>
+  <li><span>It reads each posting in full. It skips a clear mismatch or a closed job, with the reason.</span></li>
+  <li><span>Before it opens a form, it asks the gate about the job. The gate is Shukatsu’s check against your rules and your earlier applications. It answers claimed, blocked or ask.</span></li>
+  <li><span>For a claimed job, it fills in the form from your profile and saved answers, and uploads the CV you linked to that job title. It writes a cover letter only if your rules allow it.</span></li>
+  <li><span>It submits. With “ask before each submit”, it shows you the answers first and waits for your yes.</span></li>
+  <li><span>It records the application only after it sees the site’s own confirmation on the page.</span></li>
+</ol>
+<p>Your AI is told to obey the gate. Shukatsu cannot force it, because the click happens in your browser. <a href="{{base}}docs/rules/#limits">What the gate cannot do</a></p>
+
+<h2 id="answers">The three answers</h2>
+<ul class="answers">
+  <li><span class="verdict" data-kind="claimed">claimed</span><span>The job fits. Nothing is sent yet. Shukatsu saves the job with its full posting, and your AI goes on to the form.</span></li>
+  <li><span class="verdict" data-kind="blocked">blocked</span><span>The job breaks a rule, or you already applied. Your AI skips it and tells you why.</span></li>
+  <li><span class="verdict" data-kind="ask">ask</span><span>Something is unclear. Your AI brings you the question and goes ahead only after your yes. A title that is not on your list is the exception. Your AI judges that itself and tells you in the report.</span></li>
+</ul>
+<p><a href="{{base}}docs/rules/#blocked">Every reason for blocked and ask</a></p>
+
+<h2 id="yours">What stays with you</h2>
+<ul class="list">
+  <li>Signing in, and creating an account where a site needs one. Your AI is told never to do either.</li>
+  <li>CAPTCHAs and other bot checks.</li>
+  <li>Timed tests, and codes the site sends to your email.</li>
+  <li>Questions that ask you to sign or declare something.</li>
+  <li>Forms that ban answers written by AI. You write those.</li>
+  <li>An upload the browser tool cannot reach.</li>
+</ul>
+<p>At a CAPTCHA, a sign-in or an account page, your AI leaves the tab open and asks you at once: do the step, skip the job, or keep the tab for later. The round waits for your answer. For the other steps, it fills in the rest and hands you that one step.</p>
+<p>Form questions it cannot settle are held until the end of a site, so you can answer them together. You can save each answer for next time or use it once.</p>
+
+<h2 id="report">The report</h2>
+<p>At the end your AI tells you:</p>
+<ul class="list">
+  <li>what it applied to, and what was skipped or blocked, with the reasons</li>
+  <li>applications it submitted without seeing a confirmation</li>
+  <li>days a site could not show, so no search covered them</li>
+  <li>how often each site needed your help</li>
+  <li>answers it worked out from your facts, with the source, for you to check</li>
+</ul>
+<p>It then looks at the site’s own list of applications for ones you sent by hand, and asks which to track.</p>
+<h3 id="unconfirmed">Submitted, unconfirmed</h3>
+<p>If your AI pressed submit and saw no confirmation, Shukatsu does not guess. The job shows as “Submitted, unconfirmed” on the Today screen until you say whether it went through. Until then, the gate blocks another try at the same job.</p>
+
+<h2 id="replies">Email replies</h2>
+<p>After the report your AI asks whether to look for replies, such as interview invitations and tests. It opens a mailbox only after your yes, through a mail connector or in your browser. It lists what waits for you, nearest deadline first. It is told never to reply, open a link in an email or change anything in the mailbox.</p>
+<p>You can also ask at any time:</p>
+<ul class="say">
+  <li>“Check my email for replies to my applications”</li>
+</ul>
+<p>What your AI reads in your mailbox goes to your AI provider. Shukatsu stores only the stage, deadline and short note you agree to record.</p>
+
+<h2 id="stop">Stop a round</h2>
+<p>Tell your AI to stop, or interrupt it as you would in any session. Applications already sent stay recorded. A site whose search was not finished is searched again from the same point next time.</p>
+<p>If the session closes in the middle, the round stays open. Say “Run a shukatsu round” again and it goes on with the sites that are left. If it stopped in the middle of a form, settle that job on the Today screen first.</p>
+
+<h2 id="site-risk">Job sites have their own rules</h2>
+<p>LinkedIn, for one, does not allow automation tools and may restrict an account that uses them. Shukatsu paces its searches and sets a daily limit per site, but it cannot protect your account. Decide for each site whether you accept that.</p>
+<p>There are guides for {{siteCount}} sites: {{sites}}. The {{untestedSites}} guides are not tested yet. Your AI can research another site, and a round searches it only after you approve its guide in the app.</p>

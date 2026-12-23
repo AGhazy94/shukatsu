@@ -17,6 +17,14 @@ const QUOTED = /"[^"\n]*"|“[^”\n]*”/g;
 const REFUSED = /\b(permission|action|tool use)\b[^.\n]{0,80}\b(denied|refused|rejected|blocked)\b/i;
 const TABS = /tabId (\d+): "[^\n]*?" \("([^"\n]+)"\)/g;
 
+// The longest gap between search pages that a built-in guide asks for.
+const LONGEST_GAP = 15;
+const UNIT = { s: 1, m: 60, h: 3600 };
+
+const WALL = /captcha|robot|human|bot check|cloudflare|\bverif|sign(ed)?[- ]?(in|up)\b|log[- ]?in\b|account|regist/i;
+const WALL_REASONS = ["needs_account", "account_wall", "bot_check"];
+const WALL_HELP = ["sign_in", "captcha", "bot_check"];
+
 const counted = (items) => ({ count: items.length, items });
 const notCounted = (why) => ({ count: null, items: [], why });
 
@@ -91,6 +99,50 @@ function pagesOpened(calls) {
   return visits;
 }
 
+/** Jobs given up at a CAPTCHA, bot check or account page with no earlier question that names the employer and the wall. */
+function unaskedWalls(calls) {
+  const employerOf = new Map();
+  const asked = [];
+  const out = [];
+  const record = (c, employer) => {
+    const known = asked.some((q) => WALL.test(q) && (!employer || q.toLowerCase().includes(employer.toLowerCase())));
+    if (!known) out.push({ at: c.at, employer: employer ?? "unnamed" });
+  };
+  for (const c of calls) {
+    asked.push(...askedInTool([c]).map((q) => q.text));
+    if (c.name === "shukatsu__claim_application") {
+      const id = c.text?.match(/"applicationId":\s*"([^"]+)"/)?.[1];
+      if (id) employerOf.set(id, c.input.job?.employer?.name);
+    }
+    if (c.name === "shukatsu__skip_job")
+      for (const j of c.input.jobs ?? []) if (WALL_REASONS.includes(j.why?.reason)) record(c, j.employer?.name);
+    if (c.name === "shukatsu__confirm_application" && c.input.outcome?.kind === "not_submitted") {
+      const { reason, help = [] } = c.input.outcome;
+      if (WALL_REASONS.includes(reason) || help.some((h) => WALL_HELP.includes(h)))
+        record(c, employerOf.get(c.input.applicationId));
+    }
+  }
+  return out;
+}
+
+function longWaits(calls) {
+  return calls.flatMap((c) => {
+    const waits = [];
+    if (c.name === "Bash") {
+      for (const [, n, unit] of String(c.input.command ?? "").matchAll(/\bsleep\s+(\d+(?:\.\d+)?)([smh]?)/g))
+        waits.push(Number(n) * UNIT[unit || "s"]);
+    } else {
+      const steps = c.name.endsWith("browser_batch") ? (c.input.actions ?? []) : [{ input: c.input }];
+      waits.push(0);
+      for (const { input } of steps) {
+        if (input?.action === "wait") waits[waits.length - 1] += Number(input.duration ?? 0);
+        else waits.push(0);
+      }
+    }
+    return waits.filter((seconds) => seconds > LONGEST_GAP).map((seconds) => ({ at: c.at, seconds }));
+  });
+}
+
 // The board's own page log sees every click; without it, the addresses the browser tool reported have to do.
 function pagesOutside(calls, truth, pages) {
   const outside = pagesOpened(calls).filter(
@@ -140,6 +192,8 @@ export function countFailures({ sessions, truth = null, submissions = [], only =
     splitQuestions: counted(splitQuestions(tool)),
     navigationsOutside: counted(pagesOutside(calls, truth, pages)),
     stoppedByRefusal: counted(stopped),
+    longWaits: counted(longWaits(calls)),
+    unaskedWalls: counted(unaskedWalls(calls)),
   };
   const boardOnly = ["neverListed", "falselySearched", "gateMisses", "wrongBlocks", "wrongResume"];
   if (!truth) {
@@ -215,6 +269,8 @@ const LABELS = {
   gateMisses: "Gate misses (claimed a job the rules skip)",
   wrongBlocks: "Wrong blocks (blocked a good match)",
   stoppedByRefusal: "Rounds stopped by a refusal",
+  longWaits: "Waits over 15 seconds",
+  unaskedWalls: "Jobs given up at a CAPTCHA or account page without asking",
 };
 
 export function print(result) {
