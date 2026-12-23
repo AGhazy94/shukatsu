@@ -22,7 +22,12 @@ export function toolCalls(lines) {
   for (const m of lines) {
     for (const c of m.message?.content ?? []) {
       if (c.type === "tool_use") {
-        const call = { id: c.id, name: c.name.replace(/^mcp__/, ""), input: c.input ?? {}, at: timeOf(m) };
+        const call = {
+          id: c.id,
+          name: c.name.replace(/^mcp__(plugin_shukatsu_)?/, ""),
+          input: c.input ?? {},
+          at: timeOf(m),
+        };
         calls.push(call);
         byId.set(c.id, call);
       } else if (c.type === "tool_result" && byId.has(c.tool_use_id)) {

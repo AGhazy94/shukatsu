@@ -292,3 +292,71 @@ test("page kinds", () => {
   ])
     assert.equal(pageKind(u), kind, u);
 });
+
+describe("waits longer than one gap between search pages", () => {
+  const batch = (...actions) => call("claude-in-chrome__browser_batch", { actions }, "ok");
+  const wait = (duration) => ({ name: "computer", input: { action: "wait", duration } });
+  const read = { name: "get_page_text", input: {} };
+  const bash = (command) =>
+    call("x", { command }, "ok").map((m) => {
+      if (m.type === "assistant") m.message.content[0].name = "Bash";
+      return m;
+    });
+  const seconds = (...session) => count(session).longWaits.items.map((i) => i.seconds);
+
+  test("a shell sleep counts, also inside a longer command or in minutes", () =>
+    assert.deepEqual(seconds(bash("sleep 540; echo ok"), bash("echo a && sleep 2m")), [540, 120]));
+  test("waits in a row in one batch count as one", () =>
+    assert.deepEqual(seconds(batch(wait(10), wait(10), wait(10), read)), [30]));
+  test("one gap, or gaps with a page read between them, is fine", () =>
+    assert.deepEqual(seconds(bash("sleep 15"), batch(wait(10), read, wait(10), read)), []));
+  test("a wait sent as its own call counts", () =>
+    assert.deepEqual(seconds(call("claude-in-chrome__computer", { action: "wait", duration: 30 }, "ok")), [30]));
+});
+
+describe("walls the user was not asked about", () => {
+  const ask = (question) => call("user__ask_user", { question }, "Skip this job");
+  const skip = (name, reason = "needs_account") =>
+    call(
+      "shukatsu__skip_job",
+      { jobs: [{ employer: { kind: "named", name }, title: "Engineer", why: { reason } }] },
+      "{}",
+    );
+  const claim = (name, applicationId) =>
+    call(
+      "shukatsu__claim_application",
+      { job: { employer: { kind: "named", name }, urls: [] } },
+      JSON.stringify({ result: { kind: "claimed", applicationId } }),
+    );
+  const settle = (applicationId, reason, help = []) =>
+    call("shukatsu__confirm_application", { applicationId, outcome: { kind: "not_submitted", reason, help } }, "{}");
+  const walls = (...session) => count(session).unaskedWalls.items.map((i) => i.employer);
+
+  test("an account wall skipped without a question counts", () => assert.deepEqual(walls(skip("Acme")), ["Acme"]));
+  test("a question about that job's wall clears it", () =>
+    assert.deepEqual(walls(ask("Acme wants an account before you can apply. Create it?"), skip("Acme")), []));
+  test("a question about another job, or asked only afterwards, does not", () =>
+    assert.deepEqual(walls(ask("Zeta shows a CAPTCHA. Solve it?"), skip("Acme"), ask("Acme needs an account.")), [
+      "Acme",
+    ]));
+  test("a claimed job left for the user at a CAPTCHA counts", () =>
+    assert.deepEqual(
+      walls(
+        claim("Acme", "app_1"),
+        settle("app_1", "left_for_user", ["captcha"]),
+        claim("Zeta", "app_2"),
+        settle("app_2", "bot_check"),
+      ),
+      ["Acme", "Zeta"],
+    ));
+  test("a call through the installed plugin counts too", () => {
+    const [use, result] = skip("Acme");
+    use.message.content[0].name = "mcp__plugin_shukatsu_shukatsu__skip_job";
+    assert.deepEqual(walls([use, result]), ["Acme"]);
+  });
+  test("other reasons are not walls", () =>
+    assert.deepEqual(
+      walls(skip("Acme", "stack_mismatch"), claim("Zeta", "app_2"), settle("app_2", "posting_closed")),
+      [],
+    ));
+});
