@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img alt="A first run in 34 seconds. The user tells their AI &quot;Set up my job profile&quot;, gives it a CV, confirms what it read, and answers its questions about job titles, remote work, what to avoid and how to submit. Then they say &quot;Run a shukatsu round&quot;, and the app shows the finished round and the saved rules." src=".github/assets/first-run.gif" width="760">
+  <img alt="Shukatsu in 36 seconds. You tell your AI &quot;Run a shukatsu round&quot;. It applies in your own browser, checks your rules first and blocks a casino job, and records each application. Every posting and CV is kept, and your records stay on your computer. The app shown holds sample data." src=".github/assets/intro.gif" width="760">
 </p>
 
 Shukatsu (就活, "job hunting") is a plugin and local MCP server for Claude Code, Codex and the Claude desktop app. It has no account, no server of its own and no telemetry. It is free and MIT licensed.
@@ -60,6 +60,12 @@ You can also say:
 
 ## How a round works
 
+From setup to the first round, in a chat with your AI:
+
+<p align="center">
+  <img alt="A first run in 34 seconds. The user tells their AI &quot;Set up my job profile&quot;, gives it a CV, confirms what it read, and answers its questions about job titles, remote work, what to avoid and how to submit. Then they say &quot;Run a shukatsu round&quot;, and the app shows the finished round and the saved rules." src=".github/assets/first-run.gif" width="760">
+</p>
+
 1. Set up your profile once, in the chat or in the app: your CVs, the facts they leave out, and the job sites to search.
 2. Set your rules: titles, places, pay floor, avoid list and apply mode.
 3. Say "Run a shukatsu round". Your AI opens each job site you chose in your browser. It searches one place at a time and applies there before it goes on to the next.
@@ -67,17 +73,12 @@ You can also say:
 5. It fills the form, uploads your CV and letter, submits, and records the application only after it sees the site's confirmation. Sign-ins and CAPTCHAs stay your job, and the round report counts them per site.
 6. After the report it asks whether to check your email for replies, such as interview invitations or tests. On a yes it reads your mailbox through a Gmail connector or your browser, lists what waits for you by deadline, and never replies or opens a link. You can also say "Check my email for replies to my applications" at any time.
 
-To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.1 open`. Today shows what was sent, what was skipped and what still needs you:
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/today-dark.png">
-  <img alt="The Today page after a round: one job sent, two skipped, one blocked as already applied, one submit waiting for the user to confirm, and the share of jobs that needed the user on LinkedIn and Wuzzuf." src=".github/assets/today-light.png" width="720">
-</picture>
+To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.1 open`. Today shows what was sent, what was skipped and what still needs you.
 
 ## Requirements
 
 - Node.js 24.15.0 or later on your `PATH`, for Claude Code, Codex and any other MCP client. The Claude desktop extension uses the app's own Node, so you install nothing else.
-- macOS, Linux or Windows. Shukatsu is used every day on macOS. Linux and Windows are new: every change is installed and started on both by an automated test, but few people have used them yet. [Tell us](https://github.com/AGhazy94/shukatsu/issues) if something breaks. The desktop extension is built for macOS only.
+- macOS, Linux or Windows. Shukatsu is used every day on macOS. Linux and Windows are new: version 0.1.1 was installed and started on both, but few people have used them yet. [Tell us](https://github.com/AGhazy94/shukatsu/issues) if something breaks. The desktop extension is built for macOS only.
 - Google Chrome, if you want Shukatsu to print CVs and cover letters to PDF. Chromium works too, and so does Edge on Windows.
 
 The commands in this README are the same on every system. These things differ:
