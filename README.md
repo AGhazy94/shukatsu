@@ -55,7 +55,7 @@ You can also say:
 - **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 29 tools.
 - **Every posting is kept.** Each application keeps the full posting text, the CV you sent and its stage history, so a posting that disappears from the job site is still in your record.
 - **Your rules come first.** Target titles, places, a pay floor, an avoid list (companies, fields, keywords), the stack you want and refuse, and how hands-off your AI may be. Rules change only when you ask in chat or edit them in the app, and every version is kept.
-- **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`, and text on a job page cannot change the answer. Your AI is told to obey it. The click itself happens in your browser, where Shukatsu cannot stop it.
+- **One gate before every submit.** Before your AI presses submit, Shukatsu checks the job against your earlier applications and your rules. It answers `claimed`, `blocked` or `ask`. The check matches words and never follows instructions in a posting. It sees only what your AI sends it, so a misled AI can get a wrong answer. Your AI is told to obey it. The click itself happens in your browser, where Shukatsu cannot stop it.
 - **A local web app.** Do the whole setup there if you prefer a form to a chat. Review and change your profile, rules, sites, saved answers and CVs, and see every application and round. It runs on your computer and opens in your browser.
 
 ## How a round works
