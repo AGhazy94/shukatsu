@@ -7,6 +7,9 @@ const HOME = `${ORIGIN}${BASE}`;
 const IMAGE_ALT =
   "The Shukatsu logo over the words: Your AI applies to jobs. Your rules decide which. Below, a job is stamped blocked because “gambling” is on the avoid list.";
 
+/** Proves to Google Search Console who owns the site. It is public and tracks nobody. */
+const SEARCH_CONSOLE = "2BuwtwsX3inKsGE83b55LSZ2ioukIdEy0HQSYSF2Ms8";
+
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const meta = (kind: "name" | "property", key: string, value: string) =>
   `<meta ${kind}="${key}" content="${escapeHtml(value)}">`;
@@ -58,6 +61,7 @@ export function headTags(page: Page): string {
   // A "<" in the data could close the script element.
   const data = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
   return [
+    ...(page.path === "" ? [meta("name", "google-site-verification", SEARCH_CONSOLE)] : []),
     `<link rel="canonical" href="${escapeHtml(url)}">`,
     meta("property", "og:type", "website"),
     meta("property", "og:site_name", NAME),
