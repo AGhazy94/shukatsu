@@ -153,6 +153,8 @@ function enterWal(conn: DatabaseSync) {
 function connect(path: string) {
   const conn = new DatabaseSync(path, { timeout: BUSY_TIMEOUT_MS, enableForeignKeyConstraints: true });
   try {
+    // Some older Node versions ignore the `timeout` option without a word.
+    conn.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
     enterWal(conn);
     conn.exec("PRAGMA secure_delete = ON");
   } catch (error) {

@@ -25,7 +25,7 @@ This file is the one instruction file for every coding agent. `CLAUDE.md` only i
 ## Run
 
 - `node apps/api/bin/shukatsu.js mcp` runs the stdio MCP server. Point an MCP client's command at this file, not at `pnpm`, because pnpm's banner would land on stdout.
-- `node apps/api/bin/shukatsu.js open` serves the web app. `node apps/api/bin/shukatsu.js doctor` checks Node 24.15.0 or later, Chrome, the data folder and the database.
+- `node apps/api/bin/shukatsu.js open` serves the web app. `node apps/api/bin/shukatsu.js doctor` checks Node, Chrome, the data folder and the database.
 - The data folder is `$SHUKATSU_HOME`, or `~/Shukatsu`. The folder is `0700` and its files are `0600`. Point `SHUKATSU_HOME` at a scratch folder while you develop, never at your own data.
 - `pnpm dev:web` runs Vite on :5173 and proxies `/api` to a server on `SHUKATSU_PORT` (default 4318). `.claude/launch.json` starts both for the browser pane.
 - `pnpm package` builds the npm package into `dist/shukatsu/`. `pnpm package:mcpb` wraps it as the Claude desktop extension. `pnpm plugin:build` regenerates the playbooks and the plugin skills from `packages/shared/playbooks/*.md`.

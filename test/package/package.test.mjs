@@ -1,6 +1,6 @@
 // Builds the published package, installs its tarball into an empty folder with no network, and runs it as a user would.
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -57,6 +57,17 @@ test("the tarball holds the bundle, migrations, web app and licenses, and nothin
     "the app's links",
   );
   assert.equal(pkg.dependencies, undefined, "every dependency is inside the bundle");
+});
+
+test("a Node that cannot run Shukatsu gets one plain message, not a stack trace", () => {
+  // The flag takes away node:sqlite, as in the Node versions before it existed.
+  const args = ["--no-experimental-sqlite", join(app, "node_modules/shukatsu/bin/shukatsu.js"), "mcp"];
+  const run = spawnSync(process.execPath, args, { env: { ...process.env, SHUKATSU_HOME: home() }, encoding: "utf8" });
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, "");
+  assert.match(run.stderr, new RegExp(`You have Node ${process.version}`));
+  assert.match(run.stderr, /nodejs\.org/);
+  assert.doesNotMatch(run.stderr, /\n\s+at /);
 });
 
 test("doctor passes on an empty data folder", () => {
