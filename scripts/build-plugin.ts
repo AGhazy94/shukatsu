@@ -17,6 +17,10 @@ const meta = {
   license: "MIT",
 };
 
+const author: { name: string; url: string } = api.author;
+const repository = api.repository.url.replace(/^git\+|\.git$/g, "");
+const site = "https://aghazy94.github.io/shukatsu/";
+
 const playbookDir = join(root, "packages/shared/playbooks");
 const playbooks = readdirSync(playbookDir)
   .filter((f) => f.endsWith(".md"))
@@ -47,14 +51,21 @@ const server = { command: "npx", args: ["-y", `shukatsu@${version}`, "mcp"] };
 const files: Record<string, string> = {
   [join(pluginDir, ".claude-plugin/plugin.json")]: json({
     ...meta,
-    author: { name: "Shukatsu" },
+    displayName: "Shukatsu",
+    author,
     homepage: api.homepage,
-    repository: api.repository.url.replace(/^git\+|\.git$/g, ""),
+    repository,
+    // Only Anthropic's plugin directory reads the icon and these links.
     icon: "./assets/icon.png",
+    documentationUrl: `${site}docs/`,
+    supportUrl: `${repository}/issues`,
+    privacyPolicyUrl: `${site}docs/privacy/`,
   }),
   [join(pluginDir, "plugin.json")]: json({
     $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
     ...meta,
+    author,
+    repository,
   }),
   [join(pluginDir, ".codex-plugin/plugin.json")]: json({
     name: meta.name,
@@ -65,7 +76,7 @@ const files: Record<string, string> = {
     interface: {
       displayName: "Shukatsu",
       shortDescription: "Job search that keeps every application on your computer",
-      developerName: "Shukatsu",
+      developerName: author.name,
       category: "Productivity",
       logo: "./assets/icon.png",
     },
@@ -83,8 +94,8 @@ const files: Record<string, string> = {
   [join(root, ".claude-plugin/marketplace.json")]: json({
     name: "shukatsu",
     description: "The Shukatsu plugin: find jobs that fit your rules and keep every application on your computer.",
-    owner: { name: "Shukatsu" },
-    plugins: [{ name: "shukatsu", source: "./plugins/shukatsu", description: meta.description }],
+    owner: author,
+    plugins: [{ name: "shukatsu", source: "./plugins/shukatsu", description: meta.description, author }],
   }),
   [join(root, ".agents/plugins/marketplace.json")]: json({
     name: "shukatsu",
