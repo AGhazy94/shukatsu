@@ -3,5 +3,10 @@
   "name": "shukatsu",
   "version": "0.1.3",
   "description": "Find jobs that fit your rules, apply through your own AI, and keep every application in one file on your computer.",
-  "license": "MIT"
+  "license": "MIT",
+  "author": {
+    "name": "Ahmed Ghazy",
+    "url": "https://ahmed-ghazy.com"
+  },
+  "repository": "https://github.com/AGhazy94/shukatsu"
 }
