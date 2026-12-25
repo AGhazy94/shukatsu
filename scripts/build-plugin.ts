@@ -19,7 +19,7 @@ const meta = {
 
 const author: { name: string; url: string } = api.author;
 const repository = api.repository.url.replace(/^git\+|\.git$/g, "");
-const site = "https://aghazy94.github.io/shukatsu/";
+const site: string = api.homepage;
 
 const playbookDir = join(root, "packages/shared/playbooks");
 const playbooks = readdirSync(playbookDir)

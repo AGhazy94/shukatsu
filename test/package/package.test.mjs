@@ -47,6 +47,7 @@ test("the tarball holds the bundle, migrations, web app and licenses, and nothin
   // npm search reads the keywords, and the page links the author's site.
   for (const word of ["mcp", "claude", "job-search"]) assert.ok(pkg.keywords?.includes(word), word);
   assert.equal(pkg.author?.url, "https://ahmed-ghazy.com");
+  assert.equal(pkg.homepage, "https://aghazy94.github.io/shukatsu/");
   const readme = readFileSync(join(out, "README.md"), "utf8");
   assert.match(readme, /marketplace add AGhazy94\/shukatsu/);
   assert.match(readme, /https:\/\/ahmed-ghazy\.com/);
