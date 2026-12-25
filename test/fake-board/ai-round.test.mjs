@@ -6,6 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { sessionCost } from "./ledger.mjs";
 import { connectShukatsu, ok } from "./mcp-client.mjs";
 import { boardPlace } from "./rules.mjs";
 import { startBoard } from "./server.mjs";
@@ -54,6 +55,8 @@ test("a run lets claude read the data folder and answers only the gate's other-r
     assert.match(prompt, /asks only same_company_other_role[^\n]*answer is yes: claim again citing that ask/);
     assert.deepEqual(prompt.match(/answer is \S+/g), ["answer is 30", "answer is yes:"]);
     assert.ok(args.includes("mcp__user__*"), "every run has the stand-in user");
+    assert.match(args[args.indexOf("--tools") + 1], /\bAgent\b/, "the playbook hands the search to subagents");
+    assert.ok(args.includes("Agent"));
   } finally {
     if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
     fs.rmSync(dir, { recursive: true, force: true });
@@ -269,4 +272,10 @@ test("on the board, a yes to another role at Nile Cloud covers its other roles; 
     board.close();
     fs.rmSync(work, { recursive: true, force: true });
   }
+});
+
+test("a session that waited for subagents prints several results, and only the last total is its cost", () => {
+  const result = (total_cost_usd) => ({ type: "result", subtype: "success", total_cost_usd });
+  assert.equal(sessionCost([result(3), result(14.27)]), 14.27);
+  assert.equal(sessionCost([]), 0);
 });

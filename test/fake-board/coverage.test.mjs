@@ -79,7 +79,8 @@ test("the round asks for remote EMEA on LinkedIn, where the UAE-listed job is", 
     places.map((p) => p.name),
     ["Egypt", "EMEA"],
   );
-  assert.equal(words.length, 5);
+  assert.equal(words.length, 3, "two titles share one search");
+  assert.match(words[0], / OR /);
 });
 
 test("a careers board is one search, whatever the titles", () => {

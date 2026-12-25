@@ -800,6 +800,17 @@ describe("text and playbooks", () => {
     expect(hit.check.hits).toMatchObject([{ rule: "inflated_verb", start: 2, end: 11, text: "leveraged" }]);
   });
 
+  it("serves the search playbook to a searcher", async () => {
+    const { text } = ok(await tools.get_playbook({ name: "search" }));
+    expect(text).toContain("get_site_guide");
+    expect(text).not.toContain("later Shukatsu version");
+  });
+
+  it("serves the steps for a site Shukatsu has no guide for", async () => {
+    const { text } = ok(await tools.get_playbook({ name: "site_research" }));
+    for (const step of ["save_site_guide", "grouped", "search_each", "open_app"]) expect(text).toContain(step);
+  });
+
   it("serves the round playbook", async () => {
     const playbook = ok(await tools.get_playbook({ name: "round" }));
     expect(playbook.kind).toBe("playbook");

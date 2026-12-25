@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CountryCode, Rules, SearchCoverage } from "../domain";
+import { type CountryCode, type Rules, type SearchCoverage, SiteSearchesSchema } from "../domain";
 import { sampleRules } from "../testing/rules";
 import { missingSearches, searchesFor, searchWords } from "./searches";
 
@@ -30,6 +30,35 @@ describe("the words to search", () => {
       ["Software Engineer", [], false],
     );
     expect(searchWords(list, "covered_by_title")).toEqual(["Frontend Engineer", "AI Engineer"]);
+  });
+
+  it("joins two titles and their wordings in one OR search where the site can group them", () => {
+    const list = titles(
+      ["Full Stack Engineer", ["Full Stack Developer", "Full-Stack Engineer"]],
+      ["AI Engineer", ["AI Developer"]],
+      ["Forward Deployed Engineer", ["FDE"]],
+      ["Software Engineer", [], false],
+    );
+    expect(searchWords(list, "grouped")).toEqual([
+      '"Full Stack Engineer" OR "AI Engineer" OR "Full Stack Developer" OR "AI Developer"',
+      '"Forward Deployed Engineer" OR "FDE"',
+    ]);
+    expect(searchWords(titles(["AI Engineer", []]), "grouped")).toEqual(["AI Engineer"]);
+  });
+
+  it("names every title in some group, however many wordings there are, and keeps each search short enough to store", () => {
+    const many = Array.from({ length: 20 }, (_, i) => `Another Rather Long Wording Of The Same Job ${i}`);
+    const list = titles(["Frontend Engineer", many], ["Backend Engineer", many], ["C++ Developer", ["C# Developer"]]);
+    const words = searchWords(list, "grouped");
+    for (const t of list) expect(words.filter((w) => w.includes(t.name))).toHaveLength(1);
+    for (const w of words) {
+      expect(w.split(" OR ").length).toBeLessThanOrEqual(10);
+      expect(() => SiteSearchesSchema.parse({ words: [w], places: [], notCovered: [] })).not.toThrow();
+    }
+    const needed = { words, places: [{ name: "Egypt", value: "1" }], notCovered: [] };
+    expect(missingSearches(needed, [{ place: "Egypt", words: words.slice(0, 1) }])).toEqual([
+      { place: "Egypt", words: words.slice(1) },
+    ]);
   });
 
   it("adds the other wordings where it matches words, without those a shorter one already covers", () => {

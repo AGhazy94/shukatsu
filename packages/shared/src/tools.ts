@@ -316,8 +316,8 @@ export const get_playbook = tool({
   name: "get_playbook",
   title: "Read a Shukatsu playbook",
   description:
-    "The steps for one job: `round` runs a round of applications, `setup` onboards a new user from their CV, or brings in past applications when they ask for it, `inbox` looks through the user's email for replies to their applications, `site_research` writes a guide for an added site, `cv` builds a CV. Call it before starting any of these and follow it.",
-  input: z.object({ name: z.enum(["round", "setup", "inbox", "site_research", "cv"]) }),
+    "The steps for one job: `round` runs a round of applications, `search` reads the result pages for a round, `setup` onboards a new user from their CV, or brings in past applications when they ask for it, `inbox` looks through the user's email for replies to their applications, `site_research` writes a guide for an added site, `cv` builds a CV. Call it before starting any of these and follow it.",
+  input: z.object({ name: z.enum(["round", "search", "setup", "inbox", "site_research", "cv"]) }),
   ok: [ok("playbook", { name: z.string(), text: z.string() })],
   errors: [],
   annotations: READ,

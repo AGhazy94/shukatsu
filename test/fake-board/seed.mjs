@@ -73,7 +73,7 @@ export const SITE_GUIDES = {
       "Cards carry no links: the id is only in componentkey job-card-component-ref-<id>. The list keeps 6 cards and Show more results removes earlier ones, so note each id before loading more.",
     coverage: {
       kind: "by_place",
-      wordings: "covered_by_title",
+      wordings: "grouped",
       known: [
         { name: "Egypt", value: "106155005" },
         { name: "United Arab Emirates", value: "104305776" },

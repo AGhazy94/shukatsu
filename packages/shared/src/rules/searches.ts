@@ -1,4 +1,11 @@
-import type { CountryCode, Rules, SearchCoverage, SearchedPlace, SiteSearches } from "../domain.js";
+import {
+  type CountryCode,
+  type Rules,
+  SEARCH_WORDS_MAX,
+  type SearchCoverage,
+  type SearchedPlace,
+  type SiteSearches,
+} from "../domain.js";
 import { wholeTitle } from "./identity.js";
 import { countryCalled } from "./places.js";
 import { normaliseForMatch } from "./text.js";
@@ -16,11 +23,11 @@ const withSigns = (words: string) => words.replace(/\+/g, " plus ").replace(/#/g
 const wordsOf = (title: string) => new Set(wholeTitle(withSigns(title)).split(" ").filter(Boolean));
 const covers = (a: ReadonlySet<string>, b: ReadonlySet<string>) => [...a].every((w) => b.has(w));
 
-/** The words to search: each title alone, or with its other wordings, leaving out any that hold every word of a shorter one. */
-export function searchWords(titles: Titles, wordings: "covered_by_title" | "search_each"): string[] {
-  const alone = titles.filter((t) => t.searchAlone);
-  if (wordings === "covered_by_title") return alone.map((t) => t.name);
-  const all = alone.flatMap((t) => [t.name, ...t.wordings]).map((text) => ({ text, words: wordsOf(text) }));
+type Wordings = Exclude<SearchCoverage, { kind: "lists_every_job" }>["wordings"];
+
+/** Leaves out any words that hold every word of a shorter one. */
+function withoutCovered(texts: readonly string[]): string[] {
+  const all = texts.map((text) => ({ text, words: wordsOf(text) }));
   return all
     .filter((a, i) => {
       if (!a.words.size) return true;
@@ -29,6 +36,36 @@ export function searchWords(titles: Titles, wordings: "covered_by_title" | "sear
       );
     })
     .map((a) => a.text);
+}
+
+const TITLES_PER_GROUP = 2;
+const PHRASES_PER_GROUP = 10;
+
+/** One OR search for a few titles: every title's name, then as many of their wordings as fit. */
+function groupSearch(titles: Titles): string {
+  const names = titles.map((t) => t.name);
+  const spelled = new Set(names.map((n) => [...wordsOf(n)].sort().join(" ")));
+  const quoted = (texts: readonly string[]) => texts.map((t) => `"${t.replaceAll('"', "")}"`).join(" OR ");
+  const phrases = [...names];
+  for (const wording of titles.flatMap((t) => t.wordings)) {
+    const key = [...wordsOf(wording)].sort().join(" ");
+    if (spelled.has(key) || phrases.length >= PHRASES_PER_GROUP) continue;
+    if (quoted([...phrases, wording]).length > SEARCH_WORDS_MAX) continue;
+    spelled.add(key);
+    phrases.push(wording);
+  }
+  return phrases.length === 1 ? (phrases[0] as string) : quoted(phrases);
+}
+
+/** The words to search: each title alone, a few titles in one search, or every title and wording by itself. */
+export function searchWords(titles: Titles, wordings: Wordings): string[] {
+  const alone = titles.filter((t) => t.searchAlone);
+  if (wordings === "covered_by_title") return alone.map((t) => t.name);
+  if (wordings === "search_each") return withoutCovered(alone.flatMap((t) => [t.name, ...t.wordings]));
+  const groups: string[] = [];
+  for (let i = 0; i < alone.length; i += TITLES_PER_GROUP)
+    groups.push(groupSearch(alone.slice(i, i + TITLES_PER_GROUP)));
+  return groups;
 }
 
 /** Where to look for remote jobs: the user's own list, else the countries the rules name, else the user's country and anywhere. */

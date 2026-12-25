@@ -1,9 +1,9 @@
-import { SiteGuideContentSchema, type SiteId } from "@shukatsu/shared/domain";
+import { type SiteGuideContent, SiteGuideContentSchema, type SiteId } from "@shukatsu/shared/domain";
 import { checkJobIdRules, extractSiteJobId } from "@shukatsu/shared/rules/identity";
 import { describe, expect, it } from "vitest";
 import { openHarness, T0 } from "../../../test/round-fixtures";
 import { BUILTIN_SITES } from "./builtin-guides";
-import { ensureBuiltinSites, findSite } from "./sites.service";
+import { appendGuide, ensureBuiltinSites, findSite, latestGuide, markGuideBroken } from "./sites.service";
 
 describe("built-in site guides", () => {
   it("covers the six sites in the design", () => {
@@ -55,6 +55,25 @@ describe("built-in site guides", () => {
         ensureBuiltinSites(w, T0);
       });
       expect(seconds()).toBe(10);
+    } finally {
+      h.close();
+    }
+  });
+
+  it("gives a database with an older LinkedIn guide the new one, approved, even when the old one was marked broken", () => {
+    const h = openHarness("grouped");
+    try {
+      const guide = () => h.db.read((r) => latestGuide(r, "linkedin" as SiteId));
+      const old = structuredClone(guide()?.content as SiteGuideContent);
+      h.db.write((w) => {
+        if (old.coverage.kind === "by_place") old.coverage.wordings = "covered_by_title";
+        const version = appendGuide(w, { siteId: "linkedin" as SiteId, origin: "builtin", content: old, now: T0 });
+        markGuideBroken(w, "linkedin" as SiteId, version, "Worldwide has no working id", T0);
+      });
+      expect(guide()?.review.state).toBe("broken");
+      h.db.write((w) => ensureBuiltinSites(w, T0));
+      expect(guide()?.review.state).toBe("approved");
+      expect(guide()?.content.coverage).toMatchObject({ wordings: "grouped" });
     } finally {
       h.close();
     }

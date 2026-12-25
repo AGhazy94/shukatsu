@@ -23,7 +23,8 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 
 - **Guides age.** LinkedIn, Wuzzuf, Bayt and Naukrigulf were tested on 2026-12-20. Indeed and Tanqeeb are written from notes and marked `not_tested`. Each parameter in `apps/api/src/modules/sites/builtin-guides.ts` has its last-verified date.
 - **Most pacing values are guesses.** Only LinkedIn's 10 seconds rests on observed rounds.
-- **Two playbooks are missing.** `get_playbook` lists `site_research` and `cv`, and answers that they arrive in a later version.
+- **One playbook is missing.** `get_playbook` lists `cv`, and answers that it arrives in a later version.
+- **`site_research` has not run on a real site yet.** Its grouping test is the one used by hand on LinkedIn, Indeed and Tanqeeb on 2026-12-25.
 - **Few public feeds.** `find_jobs` reads three public feeds and the boards of watched companies. [ARCHITECTURE.md](../ARCHITECTURE.md#modules-and-flows) lists the files a new one touches.
 
 ## The app

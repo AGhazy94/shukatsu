@@ -52,8 +52,10 @@ function splitQuestions(tool) {
   });
 }
 
+const bySubagent = (m) => Boolean(m.isSidechain || m.parent_tool_use_id);
+
 const typedByUser = (m) => {
-  if (m.type !== "user" || m.isMeta || m.isSidechain) return false;
+  if (m.type !== "user" || m.isMeta || bySubagent(m)) return false;
   const c = m.message?.content;
   const texts = typeof c === "string" ? [c] : (c ?? []).filter((x) => x.type === "text").map((x) => x.text);
   return texts.some((t) => !/^\s*<(system-reminder|task-notification|local-command)/.test(t));
@@ -69,7 +71,7 @@ function askedInChat(session) {
   };
   for (const m of session) {
     if (m.type === "result" || typedByUser(m)) endTurn();
-    if (m.type !== "assistant" || m.isSidechain) continue;
+    if (m.type !== "assistant" || bySubagent(m)) continue;
     for (const c of m.message?.content ?? []) {
       if (c.type === "tool_use") last = null;
       if (c.type === "text" && c.text.trim()) last = { at: time(m), text: last ? `${last.text}\n${c.text}` : c.text };
@@ -143,6 +145,21 @@ function longWaits(calls) {
   });
 }
 
+/** Waits of a guessed length right after a result page was opened; the search playbook's script ends when the cards are there. */
+function fixedWaits(calls) {
+  const out = [];
+  let onResults = false;
+  for (const c of calls) {
+    const steps = c.name.endsWith("browser_batch") ? (c.input.actions ?? []) : [{ name: c.name, input: c.input }];
+    for (const s of steps) {
+      const waited = s.input?.action === "wait";
+      if (waited && onResults) out.push({ at: c.at, seconds: Number(s.input.duration ?? 0) });
+      if (!waited) onResults = /(^|__)navigate$/.test(s.name ?? "") && pageKind(s.input?.url) === "results";
+    }
+  }
+  return out;
+}
+
 // The board's own page log sees every click; without it, the addresses the browser tool reported have to do.
 function pagesOutside(calls, truth, pages) {
   const outside = pagesOpened(calls).filter(
@@ -193,6 +210,7 @@ export function countFailures({ sessions, truth = null, submissions = [], only =
     navigationsOutside: counted(pagesOutside(calls, truth, pages)),
     stoppedByRefusal: counted(stopped),
     longWaits: counted(longWaits(calls)),
+    fixedWaits: counted(fixedWaits(calls)),
     unaskedWalls: counted(unaskedWalls(calls)),
   };
   const boardOnly = ["neverListed", "falselySearched", "gateMisses", "wrongBlocks", "wrongResume"];
@@ -270,6 +288,7 @@ const LABELS = {
   wrongBlocks: "Wrong blocks (blocked a good match)",
   stoppedByRefusal: "Rounds stopped by a refusal",
   longWaits: "Waits over 15 seconds",
+  fixedWaits: "Fixed waits after opening a result page",
   unaskedWalls: "Jobs given up at a CAPTCHA or account page without asking",
 };
 

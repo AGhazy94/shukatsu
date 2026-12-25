@@ -8,7 +8,7 @@ Most of the code needs none. The rules, the modules, the web app and the fake bo
 
 ## Set up
 
-You need Node.js 24.15.0 or later and pnpm (the version in `package.json`'s `packageManager` field). Shukatsu is developed on macOS. To try the packed package on another system, run `node test/platform/smoke.mjs <shukatsu-x.y.z.tgz>` there.
+To work on Shukatsu you need Node.js 24.15.0 or later, though the published package runs on 24.4.1 and later, and pnpm (the version in `package.json`'s `packageManager` field). Shukatsu is developed on macOS. To try the packed package on another system, run `node test/platform/smoke.mjs <shukatsu-x.y.z.tgz>` there.
 
 ```sh
 pnpm install
@@ -75,7 +75,7 @@ It starts `shukatsu open` on a scratch data folder, drives the app in Playwright
 
 Never open your own browser from a test or script. Use Playwright's bundled Chromium, and start Shukatsu with `SHUKATSU_NO_BROWSER=1` or `SHUKATSU_OPENER`.
 
-The browser tests in `e2e/` cover the app and the playbook's upload script. CI does not run them:
+The browser tests in `e2e/` cover the app and the playbooks' page scripts. CI does not run them:
 
 ```sh
 pnpm --filter @shukatsu/e2e e2e

@@ -12,6 +12,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { resolveRef, SITES } from "./data.mjs";
+import { sessionCost } from "./ledger.mjs";
 import { startBoard } from "./server.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -419,7 +420,7 @@ async function main(args) {
       "--add-dir",
       home,
       "--tools",
-      "ToolSearch,Read",
+      "ToolSearch,Read,Agent",
       "--permission-prompts",
       "none",
       "--output-format",
@@ -429,6 +430,7 @@ async function main(args) {
       ...(budget ? ["--max-budget-usd", budget] : []),
       ...(refuse.length ? ["--settings", settingsFile] : []),
       "--allowedTools",
+      "Agent",
       "mcp__shukatsu__*",
       "mcp__claude-in-chrome__*",
       "mcp__user__*",
@@ -502,7 +504,7 @@ async function main(args) {
         for (const [k, v] of Object.entries(pick(s))) acc[k] = (acc[k] ?? 0) + v;
         return acc;
       }, {});
-    const cost = results.reduce((n, r) => n + (r.total_cost_usd ?? 0), 0);
+    const cost = stats.reduce((n, s) => n + sessionCost(s.results), 0);
     const jobsSeen = new Set(report.jobs.map((j) => (j.site ? `${j.site}:${j.siteId}` : j.url))).size;
     const offBoard = stats.flatMap((s) => s.urlsOpened).filter((u) => !u.startsWith(`${board.url}/`));
     const summary = {
@@ -532,7 +534,7 @@ async function main(args) {
         stoppedBy: s.stoppedBy,
         seconds: s.ms ? Math.round(s.ms / 1000) : null,
         result: s.results.at(-1)?.subtype ?? null,
-        costUsd: s.results.reduce((n, r) => n + (r.total_cost_usd ?? 0), 0),
+        costUsd: sessionCost(s.results),
         turns: s.results.at(-1)?.num_turns ?? null,
         permissionDenials: s.results.flatMap((r) => r.permission_denials ?? []).length,
       })),

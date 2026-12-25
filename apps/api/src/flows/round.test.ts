@@ -419,7 +419,7 @@ describe("a search counts only when every title was searched in every place", ()
     const { sites } = await open();
     const of = (id: SiteId) => sites.find((s) => s.siteId === id)?.toSearch;
     expect(of(linkedin)).toEqual({
-      words: ["Frontend Engineer"],
+      words: ['"Frontend Engineer" OR "Frontend Developer"'],
       places: [
         { name: "Brazil", value: null },
         { name: "Europe", value: "100506914" },
@@ -441,7 +441,7 @@ describe("a search counts only when every title was searched in every place", ()
       h.ai.finish_site({ roundId: round.roundId, siteId: linkedin, outcome: o, help: [] });
     expect(err(await finish(partial))).toMatchObject({
       code: "searches_missing",
-      missing: [{ place: "Europe", words: ["Frontend Engineer"] }],
+      missing: [{ place: "Europe", words: ['"Frontend Engineer" OR "Frontend Developer"'] }],
     });
     expect(searchedThrough(linkedin)).toBeNull();
     expect(ok(await finish(outcome))).toMatchObject({ state: { state: "finished" } });
