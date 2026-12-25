@@ -90,7 +90,14 @@ writeFileSync(
 console.log = console.error;
 console.info = console.error;
 console.debug = console.error;
-await import("../dist/shukatsu.js");
+const sqlite = await import("node:sqlite").catch(() => ({}));
+if (sqlite.DatabaseSync && sqlite.backup) await import("../dist/shukatsu.js");
+else {
+  console.error(
+    "Shukatsu cannot run on this Node.js. You have Node " + process.version + ", and it lacks the built-in SQLite that Shukatsu keeps your data in.\\nInstall the newest Node.js from https://nodejs.org, then restart your AI client.",
+  );
+  process.exitCode = 1;
+}
 `,
 );
 chmodSync(join(out, "bin/shukatsu.js"), 0o755);

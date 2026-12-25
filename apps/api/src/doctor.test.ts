@@ -1,11 +1,28 @@
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runChecks } from "@/doctor";
+import { nodeCheck, runChecks, TESTED_NODE } from "@/doctor";
 import { chromeCandidates } from "@/modules/cv/render-pdf";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "shukatsu-doctor-"));
+
+describe("doctor's Node line", () => {
+  it("passes a version Shukatsu is tested on", () => {
+    for (const version of ["v24.4.1", "v24.15.0", "v26.14.0"])
+      expect(nodeCheck(version)).toEqual({ name: "Node", ok: true, detail: version, fix: "" });
+  });
+
+  it("only notes an older one, because Shukatsu is running on it", () => {
+    for (const version of ["v24.4.0", "v23.11.0", "v22.16.0"])
+      expect(nodeCheck(version)).toMatchObject({ ok: true, optional: true, fix: expect.stringMatching(/nodejs\.org/) });
+  });
+
+  it("names the same version as the package npm reads", () => {
+    const { engines } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    expect(engines.node).toBe(`>=${TESTED_NODE.join(".")}`);
+  });
+});
 
 describe("doctor's Chrome line", () => {
   it("names the Chrome that make_cv would print with, and its version", () => {

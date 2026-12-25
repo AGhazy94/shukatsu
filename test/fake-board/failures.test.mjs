@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { countFailures, isSubmitQuestion } from "./failures.mjs";
+import { readSessions } from "./ledger.mjs";
 import { pageKind } from "./pages.mjs";
 import { startBoard } from "./server.mjs";
 
@@ -359,4 +360,44 @@ describe("walls the user was not asked about", () => {
       walls(skip("Acme", "stack_mismatch"), claim("Zeta", "app_2"), settle("app_2", "posting_closed")),
       [],
     ));
+});
+
+describe("fixed waits on a result page", () => {
+  const results = `${HOST}/linkedin/jobs/search/?keywords=x`;
+  const open = (url) => ({ name: "navigate", input: { url } });
+  const wait = (duration) => ({ name: "computer", input: { action: "wait", duration } });
+  const script = { name: "javascript_tool", input: { text: "1" } };
+  const batch = (...actions) => call("claude-in-chrome__browser_batch", { actions }, "ok");
+  const waits = (...session) => count(session).fixedWaits.items.map((i) => i.seconds);
+
+  test("a guessed wait after opening a result page counts, in a batch or as its own call", () => {
+    assert.deepEqual(waits(batch(open(results), wait(8), script, open(results), wait(4), script)), [8, 4]);
+    const alone = [
+      call("claude-in-chrome__navigate", { url: results }, "ok"),
+      call("claude-in-chrome__computer", wait(5).input, "ok"),
+    ];
+    assert.deepEqual(waits(...alone), [5]);
+  });
+  test("a page script, or a wait on a job's page, does not", () =>
+    assert.deepEqual(waits(batch(open(results), script, open(url("L01")), wait(3))), []));
+});
+
+test("a searcher's calls are read with the session, and its closing question asks the user nothing", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "searcher-"));
+  try {
+    const write = (file, lines) => fs.writeFileSync(file, lines.map((l) => JSON.stringify(l)).join("\n"));
+    const main = path.join(dir, "abc.jsonl");
+    write(main, [say("Searching."), ended]);
+    fs.mkdirSync(path.join(dir, "abc", "subagents"), { recursive: true });
+    const mine = [...listed(["L01"]), say("Is there more?")].map((m) => ({ ...m, isSidechain: true }));
+    write(path.join(dir, "abc", "subagents", "agent-1.jsonl"), mine);
+    const sessions = [readSessions(main).flat()];
+    const r = countFailures({ sessions, truth, submissions: [] });
+    assert.ok(!keys(r.neverListed).includes("L01"));
+    assert.equal(r.questionsOutsideTool.count, 0);
+    const streamed = { ...say("Is there more?"), parent_tool_use_id: "t1" };
+    assert.equal(count([say("Searching."), streamed, ended]).questionsOutsideTool.count, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

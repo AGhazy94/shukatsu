@@ -32,7 +32,7 @@ Shukatsu (就活, "job hunting") is a plugin and local MCP server for Claude Cod
 
 ## Quick start
 
-You need Node.js 24.15.0 or later on macOS, Linux or Windows. [Requirements](#requirements) has the steps for each.
+You need Node.js 24.4.1 or later on macOS, Linux or Windows. [Requirements](#requirements) has the steps for each.
 
 1. Install the plugin. These are the commands for Claude Code. [Install](#install) has Codex, the Claude desktop app and other clients.
 
@@ -77,7 +77,7 @@ To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.2 open`. To
 
 ## Requirements
 
-- Node.js 24.15.0 or later on your `PATH`, for Claude Code, Codex and any other MCP client. The Claude desktop extension uses the app's own Node, so you install nothing else.
+- Node.js 24.4.1 or later on your `PATH`, for Claude Code, Codex and any other MCP client. The Claude desktop extension uses the app's own Node, so you install nothing else.
 - macOS, Linux or Windows. Shukatsu is used every day on macOS. Linux and Windows are new: version 0.1.1 was installed and started on both, but few people have used them yet. [Tell us](https://github.com/AGhazy94/shukatsu/issues) if something breaks. The desktop extension is built for macOS only.
 - Google Chrome, if you want Shukatsu to print CVs and cover letters to PDF. Chromium works too, and so does Edge on Windows.
 
@@ -162,7 +162,7 @@ Add this server to your client's MCP configuration. Use the exact version, becau
 
 ```console
 $ npx -y shukatsu@0.1.2 doctor
-ok   Node: v26.14.0 (needs 24.15.0 or later)
+ok   Node: v26.14.0
 ok   Data folder: /Users/you/Shukatsu (folder 700, database 600)
 ok   Chrome: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome (Google Chrome 159.0.8154.113)
 ok   Database: schema version 6

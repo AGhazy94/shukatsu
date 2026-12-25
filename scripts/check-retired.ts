@@ -7,6 +7,16 @@ const root = new URL("..", import.meta.url).pathname;
 
 const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   {
+    pattern: /Run one search per title/i,
+    now: "LinkedIn joins two titles and their wordings in one OR search (`grouped` in `searches.ts`)",
+    decided: "2026-12-25, both ways listed the same software jobs in three countries, in 8 pages against 19",
+  },
+  {
+    pattern: /Open the search pages one by one|wait about \d+ seconds after loading/i,
+    now: "the `search` playbook's scripts wait for the rest of a site's gap and until the cards are there; searchers run it",
+    decided: "2026-12-25, a round guessed 40 minutes of waits on result pages",
+  },
+  {
     pattern: /Sign-in, CAPTCHA, bot check, an upload|Sign-ins and CAPTCHAs stay your job/i,
     now: "the round asks on the spot at a CAPTCHA, bot check, sign-in or account page: clear it, skip the job, or later",
     decided: "2026-12-23, a round gave up a job at a login page and named it only in the report",

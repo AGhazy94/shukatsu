@@ -53,16 +53,24 @@ const parsed = (text) => {
   }
 };
 
-/** The log lines of a run folder, one list per session, or of one .jsonl file. */
+/** Each result of a session carries its running total, so the last one is what the session cost. */
+export const sessionCost = (results) => results.at(-1)?.total_cost_usd ?? 0;
+
+const readLog = (f) => fs.readFileSync(f, "utf8").split("\n").map(parsed).filter(Boolean);
+
+/** The log lines of a run folder, one list per session, or of one .jsonl file with its subagents' lines in time order. */
 export function readSessions(target) {
-  const files = fs.statSync(target).isDirectory()
-    ? fs
-        .readdirSync(target)
-        .filter((f) => /^session-\d+\.jsonl$/.test(f))
-        .sort()
-        .map((f) => path.join(target, f))
-    : [target];
-  return files.map((f) => fs.readFileSync(f, "utf8").split("\n").map(parsed).filter(Boolean));
+  if (fs.statSync(target).isDirectory())
+    return fs
+      .readdirSync(target)
+      .filter((f) => /^session-\d+\.jsonl$/.test(f))
+      .sort()
+      .map((f) => readLog(path.join(target, f)));
+  const dir = path.join(target.replace(/\.jsonl$/, ""), "subagents");
+  const subagents = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".jsonl")) : [];
+  if (!subagents.length) return [readLog(target)];
+  const lines = [readLog(target), ...subagents.map((f) => readLog(path.join(dir, f)))].flat();
+  return [lines.sort((a, b) => String(timeOf(a) ?? "").localeCompare(String(timeOf(b) ?? "")))];
 }
 
 const outcomeOf = (r) => {

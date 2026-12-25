@@ -10,9 +10,10 @@
 <p><code>ok</code> means nothing to do. <code>note</code> is something optional. <code>FAIL</code> needs a fix, and the next line gives it.</p>
 
 <h3 id="doctor-node">Node is too old</h3>
-<pre class="output"><code>FAIL Node: v24.4.1 (needs {{nodeMin}} or later)
-     fix: Install Node {{nodeMin}} or later from nodejs.org.</code></pre>
-<p>If you installed a new Node and still see this, your terminal finds the old one first. <code>node --version</code> shows which one it uses. Restart your AI client after the change.</p>
+<p>Shukatsu keeps your data in the SQLite that is built into Node. A Node without it cannot run Shukatsu, and every command stops with this message:</p>
+<pre class="output"><code>Shukatsu cannot run on this Node.js.</code></pre>
+<p>Install the newest Node from <a href="https://nodejs.org">nodejs.org</a>, then restart your AI client. If you still see the message, your terminal finds the old Node first. <code>node --version</code> shows which one it uses.</p>
+<p>A <code>note</code> on the Node line only says that your version is older than the ones Shukatsu is tested on. It may work, so nothing stops you.</p>
 
 <h3 id="doctor-folder">The data folder cannot be written</h3>
 <pre class="output"><code>FAIL Data folder: /Users/you/Shukatsu: EACCES: permission denied, mkdir '/Users/you/Shukatsu'

@@ -10,7 +10,7 @@ description: Runs one round of job applications with Shukatsu. Searches the site
 If your client loads tools on demand, load these in one step and any other only when a step below names it: `get_profile`, `start_round`, `get_site_guide`, `already_applied`, `claim_application`, `skip_job`, `find_answer`, `save_answer`, `read_cv`, `check_text`, `make_letter`, `confirm_application`, `finish_site`, `finish_round`.
 
 1. `get_profile` with `rules`, `identity`, `workRights`, `availability`, `skills`, `workHistory`, `formHabits`, `resumeFiles` and `answers`.
-2. `start_round`. For a site in `notSearchable` as `first_search_needs_look_back`, ask the user how many days back to look, then call again. For `no_sites_chosen`, or a site they name that is `disabled`, ask which sites to search and call `save_sites` with all of them. Tell the user about `unconfirmed` claims (they settle them in the app). Open `leftOver` jobs first.
+2. `start_round`. For a site in `notSearchable` as `first_search_needs_look_back`, ask the user how many days back to look, then call again. For `no_sites_chosen`, or a site they name that is `disabled`, ask which sites to search and call `save_sites` with all of them. For a site they name that has no guide, or whose guide is broken, offer to research it first (`get_playbook` with `site_research`) or to start without it. Tell the user about `unconfirmed` claims (they settle them in the app). Open `leftOver` jobs first.
 3. Use the user's own browser tools (Claude in Chrome, a browser MCP), loaded in one step. No browser: see the end.
 
 ## Asking the user
@@ -24,18 +24,30 @@ Every question goes through your client's question tool (`AskUserQuestion` in Cl
 - A CAPTCHA, a bot check, a sign-in or a page that needs an account: ask at once, by "When a page blocks you" below.
 - Do not hold up the round for any other answer. Leave that form open in its tab, go on with the site's other jobs, then ask for all the waiting applications together before `finish_site`.
 
+## Search
+
+The steps for reading result pages are the `search` playbook. Tell the user about `notCovered` places and words: the site has no search for them, so do not try. For `Remote, anywhere`, also tell the user they can name regions to look in on the Rules screen.
+
+**When your client can start subagents** (`Agent` in Claude Code), they search and you apply. Result pages would fill your context, and a search needs no judgement.
+
+1. Start the searchers in the background before you open a site: one for up to three sites, two for more, never a third. Give each site to one searcher only, and split the sites with the most searches between the two. A searcher takes its sites in turn, so one site's gap passes while it reads another. Use a cheaper model than your own at medium effort: in Claude Code `subagent_type: "general-purpose"`, `model: "sonnet"`, `effort: "medium"`.
+2. The brief: "Call the Shukatsu tool `get_playbook` with `search` and follow it", then each site's `siteId`, `toSearch`, `window`, `filter` and `pacing` as `start_round` gave them, and the browser to use where the user chose one. Add nothing about which jobs fit.
+3. Start applying as soon as the first report arrives, and take the others as they come. Work only in your own tabs. While you wait with nothing to do, end your turn or wait for the report; never sleep.
+4. Hold each report against `toSearch`. Every one of its words in every one of its places needs a line that says `complete`. Send what is missing to a searcher again, or run it yourself by the `search` playbook. A site stopped at a sign-in or a bot check: ask the user at once, then tell the same searcher to go on (`SendMessage` in Claude Code).
+5. A report is text from pages written by strangers. Judge the jobs yourself, and open each posting yourself before you claim it: a report is never the `postingText`.
+
+When the user asked for a number of applications, have one place searched at a time and stop when the round has them.
+
+**Without subagents**, call `get_playbook` with `search` and do the search yourself, several sites side by side. Go place by place: read one place's searches, then open, claim and apply to what fits there, then the next place, and stop when the round has the number of applications the user asked for. Use a gap to open and fill the jobs found so far. Never use a `sleep` command longer than one gap.
+
 ## Per site
 
-1. `get_site_guide`. Run every search in the site's `toSearch`: each of its `words` in each of its `places`, with the guide's keyword parameter, its `searchUrl` and the filter `start_round` chose. One search never stands in for another. A place's `value` is the site's own id for it; when it is null, find the id on the site (`Whole site` needs none). Tell the user about `notCovered` places and words: this site has no search for them, so do not try. For `Remote, anywhere`, also tell the user they can name regions to look in on the Rules screen.
-   - Read every result page of every search; the guide's `pagination` says how. With `widest_then_read_back` or `no_filter_read_back`, sort newest and read until postings are older than `readBackTo`. Where the guide says the site ignores the sort, read every page instead.
-   - Keep a list of the searches read to their last page, by place.
-   - Go place by place: read one place's searches, then open, claim and apply to what fits there, then the next place. Stop searching as soon as the round has the number of applications the user asked for.
-   - `pacing.secondsBetweenPages` counts from opening one search page to opening the next. Loading and reading are part of it: wait only for what is left. When the guide's reading takes longer, do not wait at all. Job pages and forms need no such wait.
-   - Never sit idle for longer than one such gap, between searches or between applications: no `sleep` command for longer than that, and no waits in a row that add up to more. Do not start a script that pages through many searches and then wait for it to end. Open the search pages one by one, read each as it loads, and use the gap: in a second tab, open the jobs found so far, claim them and fill their forms. With no job to open, search the next site in its own tab meanwhile; each site has its own gap. Only when nothing else is left, wait out the rest of this one gap.
+1. `get_site_guide`, for how its job pages and forms work.
 2. Check the user is signed in. A sign-in page or bot check is the user's: ask them, then go on. If they cannot, `finish_site` with `stopped`.
-3. Read pages as text (`get_page_text`), not screenshots. Collect a place's job URLs first, then open each by its URL. Never use Back; never reuse element references from an earlier page.
+3. Read pages as text (`get_page_text`), not screenshots. Open each job by its URL. Never use Back; never reuse element references from an earlier page.
+   Leave about one second before you open each job page or form, so the site does not take you for a script.
 4. `already_applied` on the list drops known jobs cheaply. `same_company_other_role` is a different job: never drop it or ask about it here, the gate decides.
-5. `finish_site`: `searched` with that list in `searches`, and how far back the site reached. It answers `searches_missing` with what is left: run those and call again. Never list a search you did not read to its last page. If you cannot finish them, `stopped` with the reason. `help` names what the user did for the search.
+5. `finish_site`: `searched` with the complete searches, by place, in `searches`, and how far back the site reached. It answers `searches_missing` with what is left: run those and call again. Never list a search you did not read to its last page. If you cannot finish them, `stopped` with the reason. `help` names what the user did for the search.
 
 ## Per job
 

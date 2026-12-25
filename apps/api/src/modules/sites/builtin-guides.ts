@@ -58,10 +58,10 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
     content: {
       searchUrl: "https://www.linkedin.com/jobs/search/?keywords={keywords}&geoId={geoId}&f_TPR={f_TPR}&sortBy=DD",
       querySyntax: {
-        booleanOr: "unreliable",
+        booleanOr: "works",
         quotedPhrases: "unreliable",
         notes:
-          "The search works by meaning: one title finds its other wordings (checked 2026-12-22 in two countries). Run one search per title; a combined OR query missed an exact title.",
+          "The search works by meaning: one title finds its other wordings. Run each of `toSearch`'s words as it stands, quotes and OR included: two titles in one OR search found the same software jobs as each title alone (checked 2026-12-25 in three countries). One combined query missed an exact title on 2026-12-22, so a group holds two titles at most.",
       },
       parameters: [
         param("keywords", "Search words.", "keywords=frontend%20engineer"),
@@ -109,7 +109,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
         "25 cards per page in a lazy-rendered column; start=25 in the address opens page 2, and the count above the list says how many there are. Cards are not in date order, so only the date filter bounds the window: read every page. Cards hold no link: read the id from componentkey job-card-component-ref-<id>, or from currentJobId after a click. Collect ids first, then open each as /jobs/view/<id>/; never use Back.",
       coverage: {
         kind: "by_place",
-        wordings: "covered_by_title",
+        wordings: "grouped",
         latinWordsOnly: false,
         known: places({
           Egypt: "106155005",
@@ -170,7 +170,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
         booleanOr: "unreliable",
         quotedPhrases: "unreliable",
         notes:
-          "OR queries miss jobs: run one keyword per search. One domain per country (eg., sa., ae.); www is mostly US-only.",
+          "OR queries miss jobs: run one keyword per search. On 2026-12-25 a quoted OR of four titles found nothing in the UAE, and a wider one missed jobs that one title alone listed. One domain per country (eg., sa., ae.); www is mostly US-only.",
       },
       parameters: [
         param("q", "Search words.", "q=frontend"),
@@ -335,9 +335,10 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       searchUrl:
         "https://www.tanqeeb.com/jobs/search?keywords={keyword}&country={countryId}&state=0&category=-1&workplace=0&search_period={days}&lang=all",
       querySyntax: {
-        booleanOr: "unreliable",
+        booleanOr: "not_supported",
         quotedPhrases: "unreliable",
-        notes: "Each country redirects to its own subdomain with its own login; a cross-origin fetch is blocked.",
+        notes:
+          "Run one title per search: on 2026-12-25 two quoted titles joined by OR found nothing, and without quotes 1,189 jobs that matched any one word. Each country redirects to its own subdomain with its own login; a cross-origin fetch is blocked.",
       },
       parameters: [
         param("keywords", "Search words.", "keywords=frontend"),
@@ -353,7 +354,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       dateFilters: [filter("Past day", 1, "search_period", "1"), filter("Past week", 7, "search_period", "7")],
       postedDateShownOn: "nowhere",
       pagination:
-        "Cards are .search-job-card with the title link .search-job-title-link; wait about 2 seconds after loading. Older ids still appear inside a period: a job id above the last round's highest is new.",
+        "Cards are .search-job-card with the title link .search-job-title-link. Older ids still appear inside a period: a job id above the last round's highest is new.",
       coverage: {
         kind: "by_place",
         wordings: "search_each",

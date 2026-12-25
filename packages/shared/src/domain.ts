@@ -930,8 +930,10 @@ export const DateFilterSchema = z.object({
 export type DateFilter = z.infer<typeof DateFilterSchema>;
 
 /** Search syntax only. A guide never holds rules about what to apply to or how to behave. */
-/** `covered_by_title`: the site searches by meaning, so a title finds its other wordings. `search_each`: it matches words. */
-const WordingsSchema = z.enum(["covered_by_title", "search_each"]);
+/** `covered_by_title`: the site searches by meaning, so a title finds its other wordings. `grouped`: so does an OR of two titles. `search_each`: it matches words. */
+const WordingsSchema = z.enum(["covered_by_title", "grouped", "search_each"]);
+
+export const SEARCH_WORDS_MAX = 300;
 
 /** True where the words go in the page address and another script has no page. */
 const LatinWordsOnlySchema = z.boolean().default(false);
@@ -955,15 +957,18 @@ export type SearchCoverage = z.infer<typeof SearchCoverageSchema>;
 
 /** Every one of `words` is searched in every one of `places`; `value` null = the guide does not know the site's id for it. */
 export const SiteSearchesSchema = z.object({
-  words: list(text(100), 200),
+  words: list(text(SEARCH_WORDS_MAX), 200),
   places: list(z.object({ name: text(80), value: text(60).nullable() }), 100),
   /** The user's places and words this site has no search for: tell the user. */
-  notCovered: list(text(100), 300),
+  notCovered: list(text(SEARCH_WORDS_MAX), 300),
 });
 export type SiteSearches = z.infer<typeof SiteSearchesSchema>;
 
 /** Words searched to the last result page in one place. */
-export const SearchedPlaceSchema = z.object({ place: text(80), words: z.array(text(100)).min(1).max(200) });
+export const SearchedPlaceSchema = z.object({
+  place: text(80),
+  words: z.array(text(SEARCH_WORDS_MAX)).min(1).max(200),
+});
 export type SearchedPlace = z.infer<typeof SearchedPlaceSchema>;
 
 export const SiteGuideContentSchema = z.object({

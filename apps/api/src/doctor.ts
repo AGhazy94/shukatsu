@@ -6,19 +6,32 @@ import { DatabaseError, migrations, openDatabase } from "@/lib/db/database";
 import { explainUnusable } from "@/lib/db/unusable";
 import { type ChromeLookup, chromeCandidates, findChrome } from "@/modules/cv/render-pdf";
 
-export const MIN_NODE = [24, 15, 0] as const;
+/** The oldest Node the packed app was run on; an older one may work too. `engines` in package.json names the same version. */
+export const TESTED_NODE = [24, 4, 1] as const;
 
 /** `optional` checks are notes: a failing one never fails doctor. */
 export type Check = { name: string; ok: boolean; detail: string; fix: string; optional?: boolean };
 
-/** Whether `version` ("v24.15.0") is at least `MIN_NODE`. */
-export function nodeIsSupported(version: string) {
+function isTested(version: string) {
   const parts = version.replace(/^v/, "").split(".").map(Number);
-  for (const [i, min] of MIN_NODE.entries()) {
+  for (const [i, min] of TESTED_NODE.entries()) {
     const part = parts[i] ?? 0;
     if (part !== min) return part > min;
   }
   return true;
+}
+
+/** A Node that cannot run Shukatsu never gets here: the start script stops it. */
+export function nodeCheck(version: string): Check {
+  if (isTested(version)) return { name: "Node", ok: true, detail: version, fix: "" };
+  const tested = TESTED_NODE.join(".");
+  return {
+    name: "Node",
+    ok: true,
+    optional: true,
+    detail: `${version} (Shukatsu is tested on ${tested} and later)`,
+    fix: "Nothing, unless something breaks. Then install the newest Node from nodejs.org.",
+  };
 }
 
 const mode = (path: string) => (statSync(path).mode & 0o777).toString(8).padStart(3, "0");
@@ -53,13 +66,7 @@ export function runChecks(
   platform: NodeJS.Platform = process.platform,
 ): Check[] {
   const checks: Check[] = [];
-  const nodeOk = nodeIsSupported(process.version);
-  checks.push({
-    name: "Node",
-    ok: nodeOk,
-    detail: `${process.version} (needs ${MIN_NODE.join(".")} or later)`,
-    fix: "Install Node 24.15.0 or later from nodejs.org.",
-  });
+  checks.push(nodeCheck(process.version));
   checks.push(chromeCheck(chrome(), platform));
   const root = dataFolderPath(env);
   let folder: ReturnType<typeof openDataFolder>;

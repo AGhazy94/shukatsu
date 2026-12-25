@@ -30,7 +30,7 @@
   "bugs": "https://github.com/AGhazy94/shukatsu/issues",
   "type": "module",
   "engines": {
-    "node": ">=24.15.0"
+    "node": ">=24.4.1"
   },
   "bin": {
     "shukatsu": "./bin/shukatsu.js"

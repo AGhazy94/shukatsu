@@ -28,6 +28,9 @@ const playbooks = readdirSync(playbookDir)
     return { name: file.replace(/\.md$/, ""), front, text };
   });
 
+// Another playbook or a tool leads to these, so the user never sees them as commands.
+const WITHOUT_SKILL = ["search", "site_research"];
+
 // The playbook itself comes from the server, so a skill and the tools it names never drift apart.
 const pointer = (p: { name: string; front: string }) => `---
 ${p.front}
@@ -67,7 +70,11 @@ const files: Record<string, string> = {
       logo: "./assets/icon.png",
     },
   }),
-  ...Object.fromEntries(playbooks.map((p) => [join(pluginDir, "skills", p.name, "SKILL.md"), pointer(p)])),
+  ...Object.fromEntries(
+    playbooks
+      .filter((p) => !WITHOUT_SKILL.includes(p.name))
+      .map((p) => [join(pluginDir, "skills", p.name, "SKILL.md"), pointer(p)]),
+  ),
   [join(pluginDir, ".mcp.json")]: json({ mcpServers: { shukatsu: { type: "stdio", ...server } } }),
   [join(pluginDir, "mcp.json")]: json({
     $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",

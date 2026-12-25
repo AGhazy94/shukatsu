@@ -152,7 +152,7 @@ The only network calls Shukatsu makes are in `modules/leads/sources/`, when the 
 
 ## Playbooks and the plugin
 
-The AI's instructions live in `packages/shared/playbooks/*.md`: `setup` for a new user, `round` for a round, and `inbox` for the look through the user's email that a round offers at its end. Each names the tools to load, because a client that loads tools on demand would otherwise load them all. `pnpm plugin:build` compiles them into `packages/shared/src/playbooks.generated.ts`, which the `get_playbook` tool serves, and into the plugin's skills, which only tell the AI to call `get_playbook`. Every client gets the same text from the server, including the Claude desktop app, which cannot load skills. `pnpm plugin:check` fails when a generated file is out of date.
+The AI's instructions live in `packages/shared/playbooks/*.md`: `setup` for a new user, `round` for a round, `search` for reading a round's result pages, `site_research` for writing a new site's guide, and `inbox` for the look through the user's email that a round offers at its end. Each names the tools to load, because a client that loads tools on demand would otherwise load them all. `pnpm plugin:build` compiles them into `packages/shared/src/playbooks.generated.ts`, which the `get_playbook` tool serves, and into the plugin's skills, which only tell the AI to call `get_playbook`. `search` and `site_research` have no skill, because another playbook or a tool leads to them. Every client gets the same text from the server, including the Claude desktop app, which cannot load skills. `pnpm plugin:check` fails when a generated file is out of date.
 
 ## Packaging
 
