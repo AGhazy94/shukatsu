@@ -5,6 +5,17 @@
 <h1>Changelog</h1>
 <p>What changed in each version, newest first. <a href="{{base}}docs/install/#update">How to update</a></p>
 
+<h2 id="v0.1.3">0.1.3</h2>
+<p>Rounds search with fewer waits and fewer pages, and Shukatsu runs on older Node versions.</p>
+<ul class="list">
+  <li>In Claude Code and other clients with subagents, up to two helpers read the search pages on a cheaper model. Your main AI still picks the jobs, applies and asks you.</li>
+  <li>The page itself now times each wait, so your AI no longer guesses. The gap each site needs stays, and at least one second passes between search pages.</li>
+  <li>On LinkedIn, two job titles share one search. The other sites keep one search per title, because joining titles there is not supported or lost jobs.</li>
+  <li>Name a job site Shukatsu does not know, and your AI reads its search help, tests it and writes a guide for you to approve. This is new and has not been tried on a real new site yet, so please <a href="{{repo}}/issues">tell us</a> how it goes.</li>
+  <li>Older Node versions are no longer refused. <code>shukatsu doctor</code> only notes them, and a Node that cannot run Shukatsu gets a plain message.</li>
+</ul>
+<p><a href="{{repo}}/releases/tag/v0.1.3">0.1.3 on GitHub</a></p>
+
 <h2 id="v0.1.2">0.1.2</h2>
 <p>Rounds spend less time waiting, and ask you on the spot when a page blocks them.</p>
 <ul class="list">

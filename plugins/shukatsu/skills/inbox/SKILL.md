@@ -5,4 +5,4 @@ description: Looks through the user's email for replies to their job application
 
 Call the Shukatsu MCP tool `get_playbook` with `{"name": "inbox"}` and follow the steps it returns.
 
-If no Shukatsu tool is available, its server is not running: tell the user to check it (`/mcp` in Claude Code and Codex) and to run `npx -y shukatsu@0.1.2 doctor`, which checks Node, the data folder and the database.
+If no Shukatsu tool is available, its server is not running: tell the user to check it (`/mcp` in Claude Code and Codex) and to run `npx -y shukatsu@0.1.3 doctor`, which checks Node, the data folder and the database.
