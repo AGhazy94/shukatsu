@@ -124,7 +124,7 @@ Only the maintainer releases. A published npm version can never be replaced.
 1. Set the version in `package.json` and `apps/api/package.json`, and in every `shukatsu@<version>` in the README and SECURITY.md. Run `pnpm plugin:build`, then `node scripts/check-release.ts v<version>`.
 2. Merge to `main`, then push the tag `v<version>` on that commit. `.github/workflows/release.yml` runs the checks, builds the package and the desktop extension, stages the package on npm and drafts the GitHub release.
 3. Approve the package under **Staged Packages** on npmjs.com, with two-factor sign-in. Do it soon: the plugin on `main` already asks for the new version.
-4. When `npx -y shukatsu@<version> doctor` works, publish the draft release.
+4. When `npx -y shukatsu@<version> doctor` works, publish the draft release. That also deploys the site, which until then stays at the old version.
 
 npm trusts this repository's `release.yml`, so no npm token is stored on GitHub.
 
