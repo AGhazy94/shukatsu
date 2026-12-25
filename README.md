@@ -73,7 +73,7 @@ From setup to the first round, in a chat with your AI:
 5. It fills the form, uploads your CV and letter, submits, and records the application only after it sees the site's confirmation. When a page needs a CAPTCHA, a sign-in or a new account, it asks you on the spot to do that step or skip the job. The round report counts these steps per site.
 6. After the report it asks whether to check your email for replies, such as interview invitations or tests. On a yes it reads your mailbox through a Gmail connector or your browser, lists what waits for you by deadline, and never replies or opens a link. You can also say "Check my email for replies to my applications" at any time.
 
-To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.3 open`. Today shows what was sent, what was skipped and what still needs you.
+To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.4 open`. Today shows what was sent, what was skipped and what still needs you.
 
 ## Requirements
 
@@ -91,7 +91,7 @@ The commands in this README are the same on every system. These things differ:
 | If Chrome is not found | Set `SHUKATSU_CHROME` to its program | The same. The snap version of Chromium cannot print | The same |
 | Claude desktop extension | Yes | No. Use Claude Code or Codex | No. Use Claude Code or Codex |
 
-`npx -y shukatsu@0.1.3 doctor` checks all of this on your computer and prints what to fix.
+`npx -y shukatsu@0.1.4 doctor` checks all of this on your computer and prints what to fix.
 
 ## Install
 
@@ -153,7 +153,7 @@ Claude warns that an extension can reach everything on your computer. Shukatsu k
 Add this server to your client's MCP configuration. Use the exact version, because Shukatsu refuses a database written by a newer version.
 
 ```json
-{ "mcpServers": { "shukatsu": { "command": "npx", "args": ["-y", "shukatsu@0.1.3", "mcp"] } } }
+{ "mcpServers": { "shukatsu": { "command": "npx", "args": ["-y", "shukatsu@0.1.4", "mcp"] } } }
 ```
 
 </details>
@@ -161,7 +161,7 @@ Add this server to your client's MCP configuration. Use the exact version, becau
 ### Check that it works
 
 ```console
-$ npx -y shukatsu@0.1.3 doctor
+$ npx -y shukatsu@0.1.4 doctor
 ok   Node: v26.14.0
 ok   Data folder: /Users/you/Shukatsu (folder 700, database 600)
 ok   Chrome: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome (Google Chrome 159.0.8154.113)
@@ -190,9 +190,9 @@ Installing through `npx` downloads the `shukatsu` package from the npm registry.
 
 ## Troubleshooting
 
-Run `npx -y shukatsu@0.1.3 doctor` first. Every `FAIL` line comes with a `fix:` line, and the exit code is 1 when any check fails.
+Run `npx -y shukatsu@0.1.4 doctor` first. Every `FAIL` line comes with a `fix:` line, and the exit code is 1 when any check fails.
 
-- **"This window is not connected" in the app.** The tab lost its key, for example after every app tab was closed. Say "Open Shukatsu" to your AI, or run `npx -y shukatsu@0.1.3 open`, to get a connected tab.
+- **"This window is not connected" in the app.** The tab lost its key, for example after every app tab was closed. Say "Open Shukatsu" to your AI, or run `npx -y shukatsu@0.1.4 open`, to get a connected tab.
 - **`update_required` from a tool.** The database was written by a newer Shukatsu. Update the plugin or extension.
 - **Your AI cannot upload your CV in Claude Code.** Add the data folder and the `Read(~/Shukatsu/**)` allow rule, as in [Claude Code](#claude-code).
 - **Claude desktop logs.** The server's log is `~/Library/Logs/Claude/mcp-server-shukatsu.log`.

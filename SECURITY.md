@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Report a vulnerability privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue for it. Include the Shukatsu version you installed (for example `shukatsu@0.1.3`), your AI client and its version, and the steps that reproduce the problem.
+Report a vulnerability privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue for it. Include the Shukatsu version you installed (for example `shukatsu@0.1.4`), your AI client and its version, and the steps that reproduce the problem.
 
 Only the latest release gets security fixes.
 
