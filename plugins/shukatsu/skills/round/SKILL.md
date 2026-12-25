@@ -5,4 +5,4 @@ description: Runs one round of job applications with Shukatsu. Searches the site
 
 Call the Shukatsu MCP tool `get_playbook` with `{"name": "round"}` and follow the steps it returns.
 
-If no Shukatsu tool is available, its server is not running: tell the user to check it (`/mcp` in Claude Code and Codex) and to run `npx -y shukatsu@0.1.3 doctor`, which checks Node, the data folder and the database.
+If no Shukatsu tool is available, its server is not running: tell the user to check it (`/mcp` in Claude Code and Codex) and to run `npx -y shukatsu@0.1.4 doctor`, which checks Node, the data folder and the database.
