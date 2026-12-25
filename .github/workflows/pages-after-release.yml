@@ -1,0 +1,17 @@
+# A published release is on npm, so the site can now name its version. GitHub Pages only takes a deployment from main, not from the tag.
+name: Pages after release
+on:
+  release:
+    types: [published]
+permissions: {}
+jobs:
+  deploy:
+    if: github.repository == 'AGhazy94/shukatsu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
