@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/logo-reversed.svg">
-    <img alt="Shukatsu" src="apps/web/public/logo.svg" width="280">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme-hero-dark.png">
+    <img alt="Shukatsu. Your AI applies to jobs. Your rules decide which. Three sample jobs with their answers: a Product Designer job is claimed, a job at a gambling company is blocked, and a remote job that names no countries is a question for you." src=".github/assets/readme-hero-light.png" width="100%">
   </picture>
 </h1>
 
@@ -25,12 +25,14 @@
 </p>
 
 <p align="center">
-  <img alt="Shukatsu in 36 seconds. You tell your AI &quot;Run a shukatsu round&quot;. It applies in your own browser, checks your rules first and blocks a casino job, and records each application. Every posting and CV is kept, and your records stay on your computer. The app shown holds sample data." src=".github/assets/intro.gif" width="760">
+  <img alt="Shukatsu in 46 seconds, with an invented designer. Every job form asks the same questions, so the designer tells their AI &quot;Run a shukatsu round&quot; once. The app shows the profile the answers come from, a casino job blocked by the rules, the choice to approve each application, the list growing to 10 applications, and the saved posting and CVs. Sample data." src=".github/assets/intro.webp" width="100%">
 </p>
 
 Shukatsu (就活, "job hunting") is a plugin and local MCP server for Claude Code, Codex and the Claude desktop app. It has no account, no server of its own and no telemetry. It is free and MIT licensed.
 
 ## Quick start
+
+Never used a terminal? Follow [Set up without a terminal](https://aghazy94.github.io/shukatsu/docs/easy-setup/), on a Mac with the Claude app.
 
 You need Node.js 24.4.1 or later on macOS, Linux or Windows. [Requirements](#requirements) has the steps for each.
 
@@ -52,6 +54,13 @@ You can also say:
 
 ## What it does
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme-screens-dark.png">
+    <img alt="Two pages of the Shukatsu app with sample data: the tracker with a designer's applications and their stages, and the report of a round with what was sent, skipped and blocked on each site." src=".github/assets/readme-screens-light.png" width="100%">
+  </picture>
+</p>
+
 - **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 29 tools.
 - **Every posting is kept.** Each application keeps the full posting text, the CV you sent and its stage history, so a posting that disappears from the job site is still in your record.
 - **Your rules come first.** Target titles, places, a pay floor, an avoid list (companies, fields, keywords), the stack you want and refuse, and how hands-off your AI may be. Rules change only when you ask in chat or edit them in the app, and every version is kept.
@@ -59,6 +68,13 @@ You can also say:
 - **A local web app.** Do the whole setup there if you prefer a form to a chat. Review and change your profile, rules, sites, saved answers and CVs, and see every application and round. It runs on your computer and opens in your browser.
 
 ## How a round works
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme-round-dark.png">
+    <img alt="A round in five steps. Search: your AI reads the job sites you chose. Check: each job is held against your rules. Fill in: your profile and the right CV go in the form. Send: at once, or after your yes. Keep: the posting and every stage stay on record." src=".github/assets/readme-round-light.png" width="100%">
+  </picture>
+</p>
 
 From setup to the first round, in a chat with your AI:
 
