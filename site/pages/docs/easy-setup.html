@@ -1,0 +1,95 @@
+<!-- {
+  "title": "Set up Shukatsu without a terminal: a step-by-step guide",
+  "description": "Set up Shukatsu on a Mac with the Claude app and Chrome. No commands to type. With example answers for a designer and an accountant."
+} -->
+<h1>Set up without a terminal</h1>
+<p>This guide is for people who do not write code. You download two apps and one file, click through a few screens, and then talk to Claude in plain words. You type no commands.</p>
+<p>When you are done, you can ask Claude to look for jobs. It opens job sites in your Chrome, reads each job, checks it against your rules, and fills in the application for you.</p>
+
+<h2 id="need">What you need</h2>
+<ul class="list">
+  <li><strong>A Mac.</strong> On Windows, <a href="#windows">read this first</a>.</li>
+  <li><strong>A paid Claude plan.</strong> Claude needs one to use your Chrome. Shukatsu itself is free.</li>
+  <li><strong>Google Chrome.</strong></li>
+  <li><strong>Your CV as a PDF.</strong> If you can select the text in it with your mouse, it works. A photo or a scan does not.</li>
+</ul>
+
+<h2 id="claude">1. Get the Claude app</h2>
+<ol class="todo">
+  <li><span>Download it from <a href="https://claude.com/download">claude.com/download</a> and open it.</span></li>
+  <li><span>Sign in with your Claude account.</span></li>
+</ol>
+
+<h2 id="shukatsu">2. Add Shukatsu to Claude</h2>
+<ol class="todo">
+  <li><span>Open the <a href="{{repo}}/releases/latest">Shukatsu download page</a>. Under “Assets”, click the file whose name ends in <code>.mcpb</code>.</span></li>
+  <li><span>Double-click the file you downloaded. The Claude app opens and shows Shukatsu.</span></li>
+  <li><span>Click Install.</span></li>
+</ol>
+<p>Claude warns that an extension can reach everything on your computer. It shows this for every extension of this kind. Shukatsu keeps your data in one folder on your Mac and sends it to no server of its own. <a href="{{base}}docs/privacy/">What is stored and who sees it</a></p>
+
+<h2 id="chrome">3. Let Claude use your Chrome</h2>
+<ol class="todo">
+  <li><span>In the Claude app, open Settings, then Connectors. Find “Claude in Chrome” and turn it on.</span></li>
+  <li><span>Follow the link to the Chrome Web Store and click “Add to Chrome”. Sign in with the same Claude account.</span></li>
+  <li><span>In Chrome, sign in to the job sites you use, such as LinkedIn. Claude is told never to type your password.</span></li>
+</ol>
+<p>The menus may look a little different in your version. <a href="https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome">Anthropic’s guide</a> has the current steps.</p>
+
+<h2 id="profile">4. Tell Claude about you</h2>
+<p>Start a new chat in the Claude app and type:</p>
+<ul class="say">
+  <li>“Set up my job profile”</li>
+</ul>
+<p>Claude asks you short questions, one at a time. You can answer in the chat, or ask for a page with boxes to fill in. It reads your CV first, so most answers are already there and you only confirm them.</p>
+<p>These are the answers that decide which jobs you get. Use the examples as a start.</p>
+
+<h3 id="designer">Example: a designer</h3>
+<dl class="reasons">
+  <div><dt>Job titles</dt><dd>Product Designer, UX Designer, UI/UX Designer</dd></div>
+  <div><dt>Where</dt><dd>Remote from anywhere, or in an office in Cairo or Dubai</dd></div>
+  <div><dt>Skip</dt><dd>Jobs that ask for more than 7 years. Gambling companies.</dd></div>
+  <div><dt>Files</dt><dd>A CV, and a link to a portfolio</dd></div>
+</dl>
+
+<h3 id="accountant">Example: an accountant</h3>
+<dl class="reasons">
+  <div><dt>Job titles</dt><dd>Accountant, Senior Accountant, Financial Accountant</dd></div>
+  <div><dt>Where</dt><dd>In an office in Riyadh or Jeddah, full time</dd></div>
+  <div><dt>Skip</dt><dd>Sales jobs, and jobs that pay less than SAR 9,000 a month</dd></div>
+  <div><dt>Files</dt><dd>One CV for accounting and another for audit</dd></div>
+</dl>
+
+<h3 id="tips">Three answers worth a minute</h3>
+<ul class="list">
+  <li><strong>The pay you ask for.</strong> Many forms do not go through without it. If you leave it out, Claude has to stop and ask you each time.</li>
+  <li><strong>Words to avoid.</strong> Shukatsu looks for the exact word anywhere in the job text. A short word can block good jobs. “Sex” also blocks every company that writes “we hire regardless of race, age or sex”. Write “adult content” instead.</li>
+  <li><strong>Who presses send.</strong> For your first jobs, choose “ask before each submit”. Claude shows you the filled form and waits for your yes.</li>
+</ul>
+
+<h2 id="round">5. Look for jobs</h2>
+<p>Keep Chrome open. In a new chat, check that “Claude in Chrome” is on in the Connectors menu, then type:</p>
+<ul class="say">
+  <li>“Run a shukatsu round, 3 applications at most”</li>
+</ul>
+<p>A round is one session of searching and applying. Stay near your computer for the first one. You see Claude open pages in Chrome. It stops and asks you when:</p>
+<ul class="list">
+  <li>a site wants you to sign in, or to prove that you are not a robot. Do that in the open tab, then tell Claude to go on.</li>
+  <li>a form asks something your profile does not answer.</li>
+  <li>a job is unclear, for example when it does not say from which countries you may work.</li>
+</ul>
+<p>At the end it lists what it sent, what it skipped and why. To see everything on one page, type “Open Shukatsu”.</p>
+
+<h2 id="help">If something does not work</h2>
+<dl class="reasons">
+  <div><dt>Claude does not know Shukatsu</dt><dd>Quit the Claude app, open it again and start a new chat.</dd></div>
+  <div><dt>Claude cannot open the job sites</dt><dd>Open Chrome, and turn on “Claude in Chrome” in the chat’s Connectors menu.</dd></div>
+  <div><dt>You cannot see the browser it uses</dt><dd>Type “Use my own Chrome, where I can see it”.</dd></div>
+  <div><dt>Claude cannot attach your CV</dt><dd>Attach it yourself in the open form, then tell Claude to go on.</dd></div>
+  <div><dt>A site says “too many requests” or “error 1015”</dt><dd>The site wants a break. Leave it alone for at least 20 minutes.</dd></div>
+</dl>
+<p>Something else? <a href="{{repo}}/issues">Tell us what you see</a>, in your own words. Leave out your personal details, because anyone can read it.</p>
+
+<h2 id="windows">On Windows</h2>
+<p>The file you double-click works only on a Mac for now. On Windows you need Claude Code or Codex, and you type a few commands. The <a href="{{base}}docs/install/">install page</a> has them. If you have never used a terminal, ask someone who has to do that part with you. After that, steps 4 and 5 are the same.</p>
+<p class="note">Shukatsu’s own test rounds run in Claude Code, not in the chat of the Claude app. If a step here looks different for you, <a href="{{repo}}/issues">tell us</a>.</p>
