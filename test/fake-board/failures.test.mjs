@@ -294,7 +294,7 @@ test("page kinds", () => {
     assert.equal(pageKind(u), kind, u);
 });
 
-describe("waits longer than one gap between search pages", () => {
+describe("waits over 15 seconds", () => {
   const batch = (...actions) => call("claude-in-chrome__browser_batch", { actions }, "ok");
   const wait = (duration) => ({ name: "computer", input: { action: "wait", duration } });
   const read = { name: "get_page_text", input: {} };
@@ -309,7 +309,7 @@ describe("waits longer than one gap between search pages", () => {
     assert.deepEqual(seconds(bash("sleep 540; echo ok"), bash("echo a && sleep 2m")), [540, 120]));
   test("waits in a row in one batch count as one", () =>
     assert.deepEqual(seconds(batch(wait(10), wait(10), wait(10), read)), [30]));
-  test("one gap, or gaps with a page read between them, is fine", () =>
+  test("a short wait, or short waits with a page read between them, is fine", () =>
     assert.deepEqual(seconds(bash("sleep 15"), batch(wait(10), read, wait(10), read)), []));
   test("a wait sent as its own call counts", () =>
     assert.deepEqual(seconds(call("claude-in-chrome__computer", { action: "wait", duration: 30 }, "ok")), [30]));
@@ -354,6 +354,18 @@ describe("walls the user was not asked about", () => {
     const [use, result] = skip("Acme");
     use.message.content[0].name = "mcp__plugin_shukatsu_shukatsu__skip_job";
     assert.deepEqual(walls([use, result]), ["Acme"]);
+  });
+  test("a site given up at a bot check or sign-in counts, unless a question about it came first", () => {
+    const stop = (reason) =>
+      call(
+        "shukatsu__finish_site",
+        { siteId: "127-0-0-1-4870-bayt", outcome: { kind: "stopped", reason, note: "" } },
+        "{}",
+      );
+    assert.deepEqual(walls(stop("bot_check")), ["bayt"]);
+    assert.deepEqual(walls(ask("Wuzzuf shows a bot check. Clear it?"), stop("needs_sign_in")), ["bayt"]);
+    assert.deepEqual(walls(ask("Bayt shows a bot check. Clear it?"), stop("bot_check")), []);
+    assert.deepEqual(walls(stop("rate_limited")), []);
   });
   test("other reasons are not walls", () =>
     assert.deepEqual(

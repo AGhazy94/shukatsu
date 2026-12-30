@@ -1,8 +1,10 @@
 import type { CountryCode, HttpUrl, SiteGuideContent, SiteId } from "@shukatsu/shared/domain";
 import { firstRulesInput } from "@shukatsu/shared/testing/rules";
 import { searchedWhole } from "@shukatsu/shared/testing/searches";
+import { tools } from "@shukatsu/shared/tools";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BUILTIN_SITES } from "@/modules/sites/builtin-guides";
+import { latestGuide } from "@/modules/sites/sites.service";
 import {
   DAY,
   err,
@@ -29,7 +31,7 @@ const wuzzuf = "wuzzuf" as SiteId;
 const start = (siteIds: SiteId[], lookBack: { siteId: SiteId; days: number }[] = []) =>
   h.ai.start_round({ sites: { kind: "only", siteIds }, lookBack });
 const searched = async (roundId: never, siteId: SiteId) => {
-  const round = ok(await start([siteId], [{ siteId, days: 7 }]));
+  const round = ok(await start([siteId]));
   return h.ai.finish_site({ roundId, siteId, outcome: searchedWhole(round, siteId), help: [] });
 };
 const searchedThrough = (siteId: SiteId) =>
@@ -182,7 +184,7 @@ describe("search windows", () => {
       firstSearch: true,
       window: { from: later(T0, -3 * DAY), to: T0 },
       // The smallest filter covering three days is the week, never the nearest (24 hours).
-      filter: { kind: "covers_window", filter: { value: "within_one_week" } },
+      filter: { kind: "covers_window", filter: { value: "within_1_week" } },
       state: { state: "pending" },
       claimsLast24h: 0,
     });
@@ -213,7 +215,7 @@ describe("search windows", () => {
     ok(await h.ai.finish_round({ roundId: first.roundId }));
 
     h.clock.now = later(T0, 2 * DAY);
-    const second = ok(await start([linkedin, wuzzuf], [{ siteId: linkedin, days: 30 }]));
+    const second = ok(await start([linkedin, wuzzuf]));
     const windowOf = (id: string) => second.sites.find((s) => s.siteId === id);
     expect(windowOf("linkedin")).toMatchObject({
       firstSearch: false,
@@ -222,7 +224,7 @@ describe("search windows", () => {
     });
     expect(windowOf("wuzzuf")).toMatchObject({
       window: { from: T0 },
-      filter: { filter: { value: "within_one_week" } },
+      filter: { filter: { value: "within_1_week" } },
     });
   });
 
@@ -323,12 +325,168 @@ describe("search windows", () => {
     expect(report.uncovered).toEqual([
       { siteId: "linkedin", window: { from: later(T0, -10 * DAY), to: later(T0, -7 * DAY) } },
     ]);
-    expect(err(await searched(roundId, wuzzuf))).toMatchObject({ code: "round_not_open" });
+    const late = { roundId, siteId: wuzzuf, outcome: searchedWhole(round, wuzzuf), help: [] };
+    expect(err(await h.ai.finish_site(late))).toMatchObject({ code: "round_not_open" });
     expect(ok(await h.ai.finish_round({ roundId })).report).toEqual(report);
     expect(err(await h.ai.finish_round({ roundId: "rnd_nosuchround" as never }))).toMatchObject({
       code: "not_found",
       what: "round",
     });
+  });
+});
+
+describe("days and places a round leaves out", () => {
+  const finish = (round: Awaited<ReturnType<typeof started>>, notSearched: unknown[], skip: string[] = []) => {
+    const whole = searchedWhole(round, linkedin);
+    return h.ai.finish_site({
+      roundId: round.roundId,
+      siteId: linkedin,
+      outcome: {
+        ...whole,
+        searches: whole.searches.filter((s) => !skip.includes(s.place)),
+        notSearched: notSearched as never,
+      },
+      help: [],
+    });
+  };
+  const started = async (days?: number) => ok(await start([linkedin], days ? [{ siteId: linkedin, days }] : []));
+  const lookIn = async (remoteSearchIn: string[]) =>
+    ok(await h.ai.save_rules(firstRulesInput({ ...rules, places: { ...rules.places, remoteSearchIn } })));
+
+  it("finishes a site when one place has no search there, and keeps its guide", async () => {
+    await lookIn(["Germany", "Atlantis"]);
+    const round = await started(1);
+    expect(err(await finish(round, [], ["Atlantis"]))).toMatchObject({ code: "searches_missing" });
+    const ended = ok(await finish(round, [{ place: "Atlantis", why: "no_such_place" }], ["Atlantis"]));
+    expect(ended.state).toMatchObject({
+      state: "finished",
+      notSearched: [{ place: "Atlantis", why: "no_such_place" }],
+    });
+    expect(searchedThrough(linkedin)).toBe(T0);
+    expect(h.db.read((r) => latestGuide(r, linkedin))?.review.state).toBe("approved");
+    ok(await h.ai.finish_round({ roundId: round.roundId }));
+    h.clock.now = later(T0, DAY);
+    expect((await started()).missed).toEqual([]);
+  });
+
+  it("does not finish a site where no search ran at all", async () => {
+    await lookIn(["Germany"]);
+    const round = await started(1);
+    const all = round.sites[0]?.toSearch.places.map((p) => p.name) ?? [];
+    const none = all.map((place) => ({ place, why: "empty_page" }));
+    expect(err(await finish(round, none, all))).toMatchObject({ code: "searches_missing" });
+    expect(searchedThrough(linkedin)).toBeNull();
+  });
+
+  it("offers a search the site cut off or showed empty again in the next round", async () => {
+    await lookIn(["Germany", "Canada"]);
+    const round = await started(2);
+    ok(await finish(round, [{ place: "Canada", why: "empty_page" }], ["Canada"]));
+    ok(await h.ai.finish_round({ roundId: round.roundId }));
+    h.clock.now = later(T0, DAY);
+    expect((await started()).missed).toEqual([
+      { siteId: linkedin, window: { from: later(T0, -2 * DAY), to: T0 }, places: ["Canada"] },
+    ]);
+  });
+
+  it("searches only the days the user asks for, reports the ones left out, and offers them next time", async () => {
+    await onboard();
+    h.db.write((w) => w.run("UPDATE sites SET searched_through = ? WHERE id = 'linkedin'", later(T0, -4 * DAY)));
+    const round = await started(1);
+    expect(round.sites[0]).toMatchObject({ window: { from: later(T0, -DAY), to: T0 }, firstSearch: false });
+    ok(await finish(round, []));
+    const leftOut = { from: later(T0, -4 * DAY), to: later(T0, -DAY) };
+    const { report } = ok(await h.ai.finish_round({ roundId: round.roundId }));
+    expect(report.uncovered).toEqual([{ siteId: linkedin, window: leftOut }]);
+
+    h.clock.now = later(T0, DAY);
+    const next = await started();
+    expect(next.sites[0]).toMatchObject({ window: { from: T0 } });
+    expect(next.missed).toEqual([{ siteId: linkedin, window: leftOut, places: [] }]);
+
+    const wider = await started(5);
+    expect(wider).toMatchObject({ roundId: next.roundId, missed: [] });
+    expect(wider.sites[0]).toMatchObject({ window: { from: later(T0, -4 * DAY), to: later(T0, DAY) } });
+    ok(await finish(wider, []));
+    ok(await h.ai.finish_round({ roundId: next.roundId }));
+    h.clock.now = later(T0, 2 * DAY);
+    expect((await started()).missed).toEqual([]);
+  });
+
+  it("takes a time without milliseconds", () => {
+    const outcome = { kind: "searched", reachedBackTo: { kind: "only_to", at: "2026-12-19T10:00:00Z" }, searches: [] };
+    const parsed = tools.finish_site.input.parse({ roundId: "rnd_12345678", siteId: "linkedin", outcome, help: [] });
+    expect(parsed.outcome).toMatchObject({ reachedBackTo: { at: "2026-12-19T10:00:00.000Z" } });
+  });
+});
+
+describe("a site stopped at a block", () => {
+  const stop = (roundId: string, siteId: SiteId, reason: string, userSaid?: string) =>
+    h.ai.finish_site({
+      roundId: roundId as never,
+      siteId,
+      outcome: { kind: "stopped", reason: reason as "bot_check", note: "", userSaid },
+      help: [],
+    });
+  const stateOf = (round: { sites: { siteId: string; state: unknown }[] }, id: string) =>
+    round.sites.find((s) => s.siteId === id)?.state;
+
+  it("is not given up at a sign-in page or a bot check before the user has answered", async () => {
+    await onboard();
+    const { roundId } = ok(await start([wuzzuf], [{ siteId: wuzzuf, days: 1 }]));
+    for (const reason of ["needs_sign_in", "bot_check"])
+      for (const silent of [undefined, "", "  "])
+        expect(err(await stop(roundId, wuzzuf, reason, silent))).toMatchObject({
+          code: "ask_user_first",
+          siteId: wuzzuf,
+          reason,
+        });
+    expect(stateOf(ok(await start([wuzzuf])), "wuzzuf")).toEqual({ state: "pending" });
+    expect(ok(await stop(roundId, wuzzuf, "bot_check", "Skip Wuzzuf")).state).toMatchObject({ reason: "bot_check" });
+  });
+
+  it("needs no answer from the user for a block they cannot clear", async () => {
+    await onboard();
+    const { roundId } = ok(await start([wuzzuf], [{ siteId: wuzzuf, days: 1 }]));
+    expect(ok(await stop(roundId, wuzzuf, "rate_limited")).state).toMatchObject({ reason: "rate_limited" });
+  });
+
+  it("goes on in the same round, with the same window, when start_round names it", async () => {
+    await onboard();
+    const first = ok(
+      await start(
+        [linkedin, wuzzuf],
+        [
+          { siteId: linkedin, days: 1 },
+          { siteId: wuzzuf, days: 3 },
+        ],
+      ),
+    );
+    ok(await stop(first.roundId, wuzzuf, "bot_check", "Not now"));
+    ok(await searched(first.roundId as never, linkedin));
+    h.clock.now = later(T0, HOUR);
+
+    const all = ok(await h.ai.start_round({ sites: { kind: "all_enabled" }, lookBack: [] }));
+    expect(stateOf(all, "wuzzuf")).toMatchObject({ state: "stopped" });
+
+    const again = ok(await start([linkedin, wuzzuf]));
+    expect(again).toMatchObject({ roundId: first.roundId, resumed: true, notSearchable: [] });
+    expect(again.sites.find((s) => s.siteId === "wuzzuf")).toMatchObject({
+      state: { state: "pending" },
+      window: { from: later(T0, -3 * DAY), to: T0 },
+    });
+    expect(stateOf(again, "linkedin")).toMatchObject({ state: "finished" });
+
+    ok(await searched(first.roundId as never, wuzzuf));
+    const { report } = ok(await h.ai.finish_round({ roundId: first.roundId }));
+    expect(stateOf(report, "wuzzuf")).toMatchObject({ state: "finished" });
+  });
+
+  it("stays stopped when its guide is what broke", async () => {
+    await onboard();
+    const { roundId } = ok(await start([wuzzuf], [{ siteId: wuzzuf, days: 1 }]));
+    ok(await stop(roundId, wuzzuf, "guide_broken"));
+    expect(stateOf(ok(await start([wuzzuf])), "wuzzuf")).toMatchObject({ state: "stopped", reason: "guide_broken" });
   });
 });
 
@@ -422,7 +580,7 @@ describe("a search counts only when every title was searched in every place", ()
       words: ['"Frontend Engineer" OR "Frontend Developer"'],
       places: [
         { name: "Brazil", value: null },
-        { name: "Europe", value: "100506914" },
+        { name: "Europe", value: "100506914", remoteOnly: true },
       ],
       notCovered: [],
     });

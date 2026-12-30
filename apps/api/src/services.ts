@@ -19,7 +19,6 @@ import { saveRules } from "@/flows/save-rules";
 import { confirmApplication, settleFromApp } from "@/flows/settle";
 import type { DataFolder } from "@/lib/data-folder";
 import { type Database, DatabaseError } from "@/lib/db/database";
-import { refuseFailingTexts } from "@/lib/text-rules";
 import { deleteAnswer, listAnswers } from "@/modules/answers/answers.service";
 import {
   type ApplicationQuery,
@@ -289,8 +288,6 @@ export function createServices({
 
     update_stage: (input) =>
       guarded(() => {
-        const refused = refuseFailingTexts([{ field: "note", text: input.note }]);
-        if (refused) return refused;
         return db.write((w) => {
           const current = ref(w, input.applicationId);
           if (!current)

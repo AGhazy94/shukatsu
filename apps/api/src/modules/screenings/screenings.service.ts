@@ -1,6 +1,7 @@
 import type {
   ApplicationId,
   AskReason,
+  JobSeen,
   ResolvedAsk,
   RoundId,
   RulesVersion,
@@ -34,6 +35,8 @@ export type NewScreening = {
   /** Set for the gate's verdicts, null for the AI's own skips. */
   rulesVersion: RulesVersion | null;
   applicationId: ApplicationId | null;
+  /** The whole job, kept with an ask for the claim that follows it. */
+  seen?: JobSeen;
   now: UtcDateTime;
 };
 
@@ -41,8 +44,8 @@ export function recordScreening(w: Writer, s: NewScreening): ScreeningId {
   const id = newId("scr") as ScreeningId;
   w.run(
     `INSERT INTO screenings (id, round_id, site_id, site_job_id, url_norm, url, company, title, actor, outcome, detail,
-       rules_version, application_id, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       rules_version, application_id, job, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     s.roundId,
     s.job.siteId,
@@ -56,9 +59,16 @@ export function recordScreening(w: Writer, s: NewScreening): ScreeningId {
     JSON.stringify(s.detail),
     s.rulesVersion,
     s.applicationId,
+    s.seen ? JSON.stringify(s.seen) : null,
     s.now,
   );
   return id;
+}
+
+/** The job an ask kept, or null when it is no ask or an older version kept none. */
+export function askedJob(r: Reader, id: ScreeningId): JobSeen | null {
+  const row = r.get("SELECT job FROM screenings WHERE id = ? AND outcome = 'ask'", id);
+  return row?.job ? fromJson<JobSeen>(row.job) : null;
 }
 
 export type AskProblem = {

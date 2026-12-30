@@ -11,7 +11,11 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 - **`http` and `https` forms of one address are two keys.** The company-and-title check usually catches the repeat. Fold the lookup, not the stored rows, because a stored screening may never change. Keys come from `normaliseUrl` in `rules/identity.ts`. Lookups are `existingFor` and `sameJob` in `applications.service.ts`, `sharesUrl` in `rules/claim.ts`, and `citedAsks` in `screenings.service.ts`, whose trigger also compares the key exactly.
 - **A long posting is skipped.** Text over 100,000 characters is never cut, so the job is skipped and the user told.
 
+- **Searchers have no tool for long lists.** They put more than 150 jobs in a file. A client that cannot write files has to put them all in the report.
+
 ## The gate
+
+- **One current salary, in one currency.** Expected pay can differ by country, current pay cannot. A form in another currency is asked about each time.
 
 - **A pay floor covers every employment type.** The user cannot say "this floor is for full-time work, ask me about freelance", nor "ask for the posting's own minimum when it is higher than mine". The AI says so during setup.
 - **Which stack leads.** A posting that names a refused stack and a wanted one in the same sentence passes. Whether the refused one leads is left to the AI.
@@ -22,7 +26,7 @@ Where Shukatsu falls short today. Each line is a good place to help. Open an iss
 ## Site guides
 
 - **Guides age.** LinkedIn, Wuzzuf, Bayt and Naukrigulf were tested on 2026-12-20. Indeed and Tanqeeb are written from notes and marked `not_tested`. Each parameter in `apps/api/src/modules/sites/builtin-guides.ts` has its last-verified date.
-- **Most pacing values are guesses.** Only LinkedIn's 10 seconds rests on observed rounds.
+- **The wait between pages is not measured per site.** Every page waits a random 1 to 3 seconds, and no real round has run at that pace yet. Wuzzuf keeps a 15 second gap.
 - **One playbook is missing.** `get_playbook` lists `cv`, and answers that it arrives in a later version.
 - **`site_research` has not run on a real site yet.** Its grouping test is the one used by hand on LinkedIn, Indeed and Tanqeeb on 2026-12-25.
 - **Few public feeds.** `find_jobs` reads three public feeds and the boards of watched companies. [ARCHITECTURE.md](../ARCHITECTURE.md#modules-and-flows) lists the files a new one touches.

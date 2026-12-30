@@ -122,7 +122,7 @@ describe("the places to search", () => {
     const r = rules({ inPerson: inPerson("PT"), remoteSearchIn: ["portugal", "Chile"] });
     expect(searchesFor(r, coverage, null).places).toEqual([
       { name: "Portugal", value: "100364837" },
-      { name: "Chile", value: null },
+      { name: "Chile", value: null, remoteOnly: true },
     ]);
   });
 
@@ -151,8 +151,16 @@ describe("the places to search", () => {
     const r = rules({ inPerson: inPerson("AE"), remoteSearchIn: ["UAE", "KSA"] });
     expect(searchesFor(r, { ...byPlace, known }, null).places).toEqual([
       known[0],
-      { name: "Saudi Arabia", value: null },
+      { name: "Saudi Arabia", value: null, remoteOnly: true },
     ]);
+  });
+
+  it("reads Worldwide and Global as anywhere, which no site has an id for", () => {
+    for (const word of ["Worldwide", "global", "Remote worldwide"]) {
+      const r = rules({ inPerson: inPerson("BR"), remoteSearchIn: ["Europe", word] });
+      const { places, notCovered } = searchesFor(r, byPlace, null);
+      expect([places.map((p) => p.name), notCovered]).toEqual([["Brazil", "Europe"], ["Remote, anywhere"]]);
+    }
   });
 
   it("leaves remote places out when remote is not wanted", () => {

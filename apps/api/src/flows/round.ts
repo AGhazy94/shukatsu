@@ -1,12 +1,15 @@
 import {
   type HelpKind,
   HIRING_STAGES,
+  type MissedSearch,
+  type NotSearched,
   type Round,
   type RoundId,
   type RoundReport,
   type RoundSite,
   type RoundSiteReport,
   RULES_SECTIONS,
+  type SearchedPlace,
   type SiteId,
   type SiteNotSearchable,
   type SiteSearches,
@@ -17,7 +20,6 @@ import { missingSearches, searchesFor } from "@shukatsu/shared/rules/searches";
 import { chooseSearchFilter, planSearchWindow, windowCoverage } from "@shukatsu/shared/rules/windows";
 import type { ToolError, ToolInput, ToolOutcome } from "@shukatsu/shared/tools";
 import type { Database, Reader, Writer } from "@/lib/db/database";
-import { refuseFailingTexts } from "@/lib/text-rules";
 import { answersByAi } from "@/modules/answers/answers.service";
 import { claimsSince, roundApplications, unconfirmed } from "@/modules/applications/applications.service";
 import { roundLeftovers, saveRoundLeftover } from "@/modules/leads/leads.service";
@@ -29,8 +31,12 @@ import {
   findRound,
   findRoundSite,
   insertRound,
+  lastSearches,
   listRounds as listStoredRounds,
   openRound,
+  type PlannedSite,
+  reopenRoundSite,
+  replanRoundSite,
   roundSites,
   type StoredRoundSite,
 } from "@/modules/rounds/rounds.service";
@@ -65,12 +71,12 @@ function toSearch(r: Reader, site: Pick<StoredRoundSite, "siteId" | "guideVersio
   return searchesFor(rules.rules, guide.content.coverage, country.state === "answered" ? country.value : null);
 }
 
-function toRoundSite(r: Reader, site: StoredRoundSite, now: UtcDateTime): RoundSite {
+function toRoundSite(r: Reader, { leftOut: _, ...site }: StoredRoundSite, now: UtcDateTime): RoundSite {
   const stored = findSite(r, site.siteId);
   return {
     ...site,
     toSearch: toSearch(r, site),
-    pacing: stored?.pacing ?? { secondsBetweenPages: 0, dailyApplyCap: 1 },
+    pacing: stored?.pacing ?? { dailyApplyCap: 1 },
     claimsLast24h: claimsSince(r, site.siteId, dayBefore(now)).count,
   };
 }
@@ -81,7 +87,7 @@ function planSite(
   siteId: SiteId,
   to: UtcDateTime,
   lookBackDays: number | undefined,
-): SiteNotSearchable | Omit<StoredRoundSite, "state" | "help"> {
+): SiteNotSearchable | PlannedSite {
   const site = findSite(r, siteId);
   if (!site) return { reason: "unknown_site", siteId };
   if (!site.enabled) return { reason: "disabled", siteId };
@@ -105,11 +111,35 @@ function planSite(
     guideVersion: guide.version,
     window: plan.window,
     firstSearch: plan.firstSearch,
+    leftOut: plan.leftOut,
     filter: chooseSearchFilter(filters, plan.window),
   };
 }
 
-/** Opens the round, or resumes the open one and adds the sites it lacks. Nothing here moves a `searched_through`. */
+const MISSED_DAYS = 30;
+
+/** What each site's last finished search left out, unless this round's window already reaches it or the postings are old. */
+function missedSearches(r: Reader, inRound: readonly StoredRoundSite[], now: UtcDateTime): MissedSearch[] {
+  const oldest = new Date(Date.parse(now) - MISSED_DAYS * DAY_MS).toISOString();
+  return lastSearches(r)
+    .flatMap((last): MissedSearch[] => {
+      if (last.state.state !== "finished") return [];
+      const { coverage, notSearched } = last.state;
+      const places = [...new Set(notSearched.filter((n) => n.why !== "no_such_place").map((n) => n.place))];
+      return [
+        ...(last.leftOut ? [{ siteId: last.siteId, window: last.leftOut, places: [] }] : []),
+        ...(coverage.kind === "partial" ? [{ siteId: last.siteId, window: coverage.uncovered, places: [] }] : []),
+        ...(places.length ? [{ siteId: last.siteId, window: last.window, places }] : []),
+      ];
+    })
+    .filter(({ siteId, window }) => {
+      const site = inRound.find((s) => s.siteId === siteId);
+      const reached = site && (site.state.state === "finished" || site.window.from <= window.from);
+      return !reached && window.to > oldest;
+    });
+}
+
+/** Opens the round, or resumes the open one, adds the sites it lacks and reopens a stopped site the caller names. Nothing here moves a `searched_through`. */
 export function startRound(db: Database, input: ToolInput<"start_round">, client = ""): ToolOutcome<"start_round"> {
   const now = db.now();
   return db.write((w) => {
@@ -135,7 +165,13 @@ export function startRound(db: Database, input: ToolInput<"start_round">, client
     const present = new Set(roundSites(w, round.id).map((s) => s.siteId));
     const notSearchable: SiteNotSearchable[] = [];
     for (const siteId of wanted) {
-      if (present.has(siteId)) continue;
+      if (present.has(siteId)) {
+        if (input.sites.kind === "only") reopenRoundSite(w, round.id, siteId);
+        const days = lookBack.get(siteId);
+        const plan = days ? planSite(w, siteId, round.startedAt, days) : null;
+        if (plan && !("reason" in plan)) replanRoundSite(w, round.id, plan);
+        continue;
+      }
       const plan = planSite(w, siteId, round.startedAt, lookBack.get(siteId));
       if ("reason" in plan) notSearchable.push(plan);
       // Two rounds in the same millisecond leave nothing to search.
@@ -152,6 +188,7 @@ export function startRound(db: Database, input: ToolInput<"start_round">, client
         notSearchable,
         unconfirmed: unconfirmed(w),
         leftOver: roundLeftovers(w),
+        missed: missedSearches(w, roundSites(w, round.id), now),
       },
     };
   });
@@ -186,9 +223,6 @@ function pendingSite(
 
 /** Ends one site's search; only `searched` moves its `searched_through`, to the end of its window. */
 export function finishSite(db: Database, input: ToolInput<"finish_site">): ToolOutcome<"finish_site"> {
-  const refused =
-    input.outcome.kind === "stopped" ? refuseFailingTexts([{ field: "outcome.note", text: input.outcome.note }]) : null;
-  if (refused) return refused;
   const now = db.now();
   return db.write((w) => {
     const pending = pendingSite(w, input.roundId, input.siteId);
@@ -196,6 +230,17 @@ export function finishSite(db: Database, input: ToolInput<"finish_site">): ToolO
     const { site } = pending;
     const { outcome } = input;
     if (outcome.kind === "stopped") {
+      const { reason } = outcome;
+      if ((reason === "needs_sign_in" || reason === "bot_check") && !outcome.userSaid?.trim())
+        return {
+          error: {
+            code: "ask_user_first",
+            message:
+              "Only the user can clear a sign-in page or a bot check. Leave the tab open, ask them to clear it, then go on with this site. If they choose to skip it, call again with their answer in userSaid. If they have not answered yet, leave the site pending and go on with the others.",
+            siteId: input.siteId,
+            reason,
+          },
+        };
       endRoundSite(w, input.roundId, input.siteId, { kind: "stopped", reason: outcome.reason }, input.help, now);
       if (outcome.reason === "guide_broken") markGuideBroken(w, input.siteId, site.guideVersion, outcome.note, now);
     } else {
@@ -213,17 +258,25 @@ export function finishSite(db: Database, input: ToolInput<"finish_site">): ToolO
         const coverage = windowCoverage(site.window, reached.at);
         uncovered = coverage.kind === "partial" ? coverage.uncovered : null;
       }
-      const missing = missingSearches(toSearch(w, site), outcome.searches);
+      const needed = toSearch(w, site);
+      const notSearched: NotSearched[] = (outcome.notSearched ?? []).map((n) => ({
+        ...n,
+        words: n.words?.length ? n.words : needed.words,
+      }));
+      const count = (searches: readonly SearchedPlace[]) => searches.reduce((n, s) => n + s.words.length, 0);
+      const notRun = missingSearches(needed, outcome.searches);
+      const nothingRan = notRun.length > 0 && count(notRun) === needed.places.length * needed.words.length;
+      const missing = nothingRan ? notRun : missingSearches(needed, [...outcome.searches, ...notSearched]);
       if (missing.length)
         return {
           error: {
             code: "searches_missing",
             message:
-              "These searches have not run to their last result page. Run them and call again, or end the site as stopped.",
+              "These searches have not run to their last result page. Run them and call again. A place or words the site cannot search go in notSearched, once at least one search ran. Otherwise end the site as stopped.",
             missing,
           },
         };
-      endRoundSite(w, input.roundId, input.siteId, { kind: "finished", uncovered }, input.help, now);
+      endRoundSite(w, input.roundId, input.siteId, { kind: "finished", uncovered, notSearched }, input.help, now);
       moveSearchedThrough(w, input.siteId, site.window.to);
     }
     const ended = findRoundSite(w, input.roundId, input.siteId) as StoredRoundSite;
@@ -234,12 +287,6 @@ export function finishSite(db: Database, input: ToolInput<"finish_site">): ToolO
 
 /** Records the jobs a round passed over; jobs over a daily cap are kept as leads for the next round. */
 export function skipJob(db: Database, input: ToolInput<"skip_job">): ToolOutcome<"skip_job"> {
-  const refused = refuseFailingTexts(
-    input.jobs.flatMap((job, i) =>
-      job.why.kind === "skipped" ? [{ field: `jobs[${i}].why.note`, text: job.why.note }] : [],
-    ),
-  );
-  if (refused) return refused;
   const now = db.now();
   return db.write((w) => {
     const pending = pendingSite(w, input.roundId, input.siteId);
@@ -355,11 +402,18 @@ function report(r: Reader, roundId: RoundId): RoundReport {
       .sort((a, b) => a - b)
       .slice(0, 50),
     sites: sites.map(siteReport),
-    uncovered: sites.flatMap((s) =>
-      s.state.state === "finished" && s.state.coverage.kind === "partial"
-        ? [{ siteId: s.siteId, window: s.state.coverage.uncovered }]
-        : [],
-    ),
+    uncovered: sites
+      .flatMap((s) =>
+        s.state.state === "finished"
+          ? [
+              ...(s.leftOut ? [{ siteId: s.siteId, window: s.leftOut }] : []),
+              ...(s.state.coverage.kind === "partial"
+                ? [{ siteId: s.siteId, window: s.state.coverage.uncovered }]
+                : []),
+            ]
+          : [],
+      )
+      .slice(0, 60),
   };
 }
 

@@ -79,6 +79,55 @@ describe("asks past the tenth", () => {
     expect(ok(fits)).toMatchObject({ kind: "claimed" });
   });
 
+  it("claims a job by the ask that kept it, without the posting again, and refuses an id that kept none", async () => {
+    await onboard({});
+    const seen = { ...job(["https://careers.example.com/jobs/12"]), title: "Workflows and Integrations" };
+    const asked = ok(await claim(seen));
+    if (asked.kind !== "ask") throw new Error(`expected an ask, got ${asked.kind}`);
+    const again = (askedAs: string) =>
+      h.ai.claim_application({
+        origin: { kind: "elsewhere" },
+        askedAs: askedAs as ScreeningId,
+        resolvedAsks: [],
+        titleFits: "Asks for React and Stripe billing, both in the profile.",
+      });
+    expect(await again("scr_nosuchask")).toMatchObject({ error: { code: "ask_not_for_this_job" } });
+    const claimed = ok(await again(asked.screeningId));
+    if (claimed.kind !== "claimed") throw new Error(`expected a claim, got ${claimed.kind}`);
+    const kept = await readsBack(claimed.applicationId);
+    expect(kept).toMatchObject({ title: seen.title });
+    expect(h.db.read((r) => r.get("SELECT text FROM postings WHERE id = ?", claimed.postingId)?.text)).toBe(
+      seen.postingText,
+    );
+  });
+
+  it("asks about a currency without a floor once in a round", async () => {
+    const floor = { currency: "EGP", period: "month", scope: { kind: "any" }, floor: 40_000, ask: 50_000 };
+    const pay = { ...sampleRules().pay, floors: [floor] as never, belowFloor: "skip" as const };
+    await onboard({ pay });
+    const siteId = "linkedin" as never;
+    const { roundId } = ok(
+      await h.ai.start_round({ sites: { kind: "only", siteIds: [siteId] }, lookBack: [{ siteId, days: 2 }] }),
+    );
+    const inRound = (n: number, currency: string, resolvedAsks: ScreeningId[] = []) =>
+      h.ai.claim_application({
+        origin: { kind: "round", roundId, siteId },
+        job: {
+          ...job([`https://www.linkedin.com/jobs/view/40000000${n}/`]),
+          employer: { kind: "named", name: `Company ${n}` },
+          pay: { kind: "stated", currency: currency as never, period: "year", upTo: 90_000 },
+        },
+        resolvedAsks,
+      });
+    const first = ok(await inRound(10, "USD"));
+    if (first.kind !== "ask") throw new Error(`expected an ask, got ${first.kind}`);
+    expect(first.reasons).toMatchObject([{ code: "pay_currency_without_floor", currency: "USD" }]);
+    expect(ok(await inRound(11, "USD")).kind).toBe("ask");
+    expect(ok(await inRound(10, "USD", [first.screeningId])).kind).toBe("claimed");
+    expect(ok(await inRound(12, "USD")).kind).toBe("claimed");
+    expect(ok(await inRound(13, "EUR")).kind).toBe("ask");
+  });
+
   it("warns about a company whose posting reads like AI-training work, for all its posts, until the user says yes", async () => {
     await onboard({});
     const at = (n: number, company: string, postingText: string) => ({

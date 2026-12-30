@@ -103,62 +103,42 @@ describe("tools that store text refuse a failing text", () => {
     expect(detail.textsSent).toEqual([{ kind: "cover_letter", question: "", text: HAND_WRITTEN }]);
   });
 
-  it("refuses a failing note on update_stage, a not-sent claim, skip_job and finish_site", async () => {
+  it("takes a private note as it is: no employer reads it", async () => {
+    const note = "A pivotal role — not for me!";
     const id = await claimed();
-    expect(
-      err(
-        await h.ai.confirm_application({
-          applicationId: id as never,
-          outcome: { kind: "not_submitted", reason: "site_error", note: "Moreover, it was pivotal!", help: [] },
-        }),
-      ),
-    ).toMatchObject({ code: "text_rules_failed", texts: [{ field: "note" }] });
     ok(
       await h.ai.confirm_application({
         applicationId: id as never,
-        outcome: { kind: "not_submitted", reason: "site_error", note: "The form would not load.", help: [] },
+        outcome: { kind: "not_submitted", reason: "site_error", note, help: [] },
       }),
     );
-    const app = ok(await h.ai.get_application({ applicationId: id as never })).application;
-    expect(
-      err(
-        await h.ai.update_stage({
-          applicationId: id as never,
-          baseRevision: app.revision,
-          change: { kind: "deadline_only" },
-          deadline: { kind: "keep" },
-          note: "I hope this helps.",
-        }),
-      ),
-    ).toMatchObject({ code: "text_rules_failed", texts: [{ field: "note" }] });
-
-    expect(
-      err(
-        await h.ai.skip_job({
-          roundId,
-          siteId: linkedin,
-          jobs: [
-            {
-              url: "https://www.linkedin.com/jobs/view/4099999999/" as never,
-              employer: { kind: "named", name: "Acme" },
-              title: "Backend Engineer",
-              why: { kind: "skipped", reason: "other", note: "A pivotal role — not for me." },
-            },
-          ],
-        }),
-      ),
-    ).toMatchObject({ code: "text_rules_failed", texts: [{ field: "jobs[0].why.note" }] });
-
-    expect(
-      err(
-        await h.ai.finish_site({
-          roundId,
-          siteId: linkedin,
-          outcome: { kind: "stopped", reason: "rate_limited", note: "Studies show the site is slow." },
-          help: [],
-        }),
-      ),
-    ).toMatchObject({ code: "text_rules_failed", texts: [{ field: "outcome.note" }] });
+    const { revision } = ok(await h.ai.get_application({ applicationId: id as never })).application;
+    const change = { kind: "deadline_only" } as const;
+    ok(
+      await h.ai.update_stage({
+        applicationId: id as never,
+        baseRevision: revision,
+        change,
+        deadline: { kind: "keep" },
+        note,
+      }),
+    );
+    ok(
+      await h.ai.skip_job({
+        roundId,
+        siteId: linkedin,
+        jobs: [
+          {
+            url: "https://www.linkedin.com/jobs/view/4099999999/" as never,
+            employer: { kind: "named", name: "Acme" },
+            title: "Backend Engineer",
+            why: { kind: "skipped", reason: "talent_pool", note },
+          },
+        ],
+      }),
+    );
+    const outcome = { kind: "stopped", reason: "rate_limited", note } as const;
+    ok(await h.ai.finish_site({ roundId, siteId: linkedin, outcome, help: [] }));
   });
 });
 

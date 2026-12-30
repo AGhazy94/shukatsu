@@ -6,6 +6,7 @@ import {
   type IsoDate,
   type RoundId,
   RULES_SECTIONS,
+  type ScreeningId,
   type SiteId,
   type UtcDateTime,
 } from "@shukatsu/shared/domain";
@@ -27,6 +28,7 @@ import { claimRoundLeftover, moveLeads } from "@/modules/leads/leads.service";
 import { readProfile, readRules } from "@/modules/profile/profile.service";
 import { findRound, findRoundSite } from "@/modules/rounds/rounds.service";
 import {
+  askedJob,
   citedAsks,
   companyWarning,
   passedInRound,
@@ -78,7 +80,17 @@ export function claimApplication(
             missing: [...RULES_SECTIONS],
           },
         };
-      const { origin, job } = input;
+      const { origin } = input;
+      const job = input.job ?? (input.askedAs ? askedJob(w, input.askedAs) : null);
+      if (!job)
+        return {
+          error: {
+            code: "ask_not_for_this_job",
+            message: "No job is kept under this ask. Call again with the whole job in `job`.",
+            screeningId: input.askedAs as ScreeningId,
+            problem: "unknown",
+          },
+        };
       let roundId: RoundId | null = null;
       let originSite: SiteId | null = null;
       if (origin.kind === "round") {
@@ -166,6 +178,7 @@ export function claimApplication(
           ...screening,
           detail: { outcome: "ask", reasons },
           applicationId: null,
+          seen: job,
         });
         return { result: { kind: "ask", screeningId, reasons, rulesVersion } };
       }

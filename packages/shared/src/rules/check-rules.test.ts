@@ -310,12 +310,13 @@ describe("checkRules", () => {
       expect(check({ pay: stated(SAR, 4_000) }, with_("apply"))).toEqual({ verdict: "pass" });
       expect(check({ pay: stated(SAR, 5_600) })).toEqual({ verdict: "pass" });
     });
-    it("never converts: a currency or period with no floor asks", () => {
+    it("reads a monthly floor by the year, and asks about a currency with none", () => {
       expect(check({ pay: stated("USD" as CurrencyCode, 99_999) })).toEqual({
         verdict: "ask",
         reasons: [{ code: "pay_currency_without_floor", currency: "USD", period: "month" }],
       });
-      expect(check({ pay: stated(EGP, 2_000_000, "year") })).toEqual(asked("pay_currency_without_floor"));
+      expect(check({ pay: stated(EGP, 2_000_000, "year") })).toEqual({ verdict: "pass" });
+      expect(check({ pay: stated(EGP, 60_000, "year") })).not.toEqual({ verdict: "pass" });
     });
     it("asks when the posting states no pay and calls the role unpaid or equity-only", () => {
       expect(check({ postingText: "This is an unpaid position." })).toEqual({

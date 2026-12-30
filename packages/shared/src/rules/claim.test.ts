@@ -18,6 +18,7 @@ import {
   classifyDuplicate,
   decideClaim,
   type ExistingApplication,
+  matchTargetTitle,
   type PassedAsk,
   pickPayFloor,
   savedRowsFor,
@@ -32,6 +33,17 @@ const floor = (scope: PayFloor["scope"], amount: number, currency = EGP): PayFlo
   scope,
   floor: amount,
   ask: amount + 10_000,
+});
+
+describe("a target title in other words", () => {
+  const titles = [{ name: "Frontend Engineer", wordings: ["AI Engineer"], searchAlone: true }];
+  it.each(["Senior Frontend Software Engineer", "Lead GenAI Engineer", "Front-End Software Engineer (Remote)"])(
+    "%s is a target",
+    (title) => expect(matchTargetTitle(titles, title).kind).toBe("matched"),
+  );
+  it.each(["Software Engineer", "Backend Software Engineer"])("%s is not", (title) =>
+    expect(matchTargetTitle(titles, title).kind).toBe("none"),
+  );
 });
 
 describe("pickPayFloor", () => {
@@ -50,10 +62,19 @@ describe("pickPayFloor", () => {
     expect(pickPayFloor(floors, stated, hybrid)).toEqual({ kind: "floor", floor: any });
   });
 
-  it("never converts: another currency or period has no floor", () => {
+  it("reads a monthly figure by the year and back, and never converts a currency or an hour", () => {
     const place = { kind: "unclear" } as const;
     expect(pickPayFloor(floors, { ...stated, currency: "USD" as CurrencyCode }, place)).toEqual({ kind: "none" });
-    expect(pickPayFloor(floors, { ...stated, period: "year" }, place)).toEqual({ kind: "none" });
+    expect(pickPayFloor(floors, { ...stated, period: "hour" }, place)).toEqual({ kind: "none" });
+    expect(pickPayFloor(floors, { ...stated, period: "year" }, place)).toEqual({
+      kind: "floor",
+      floor: { ...any, period: "year", floor: any.floor * 12, ask: any.ask * 12 },
+    });
+    const yearly = { ...any, period: "year", floor: 600_000, ask: 720_000 } as const;
+    expect(pickPayFloor([yearly], stated, place)).toMatchObject({
+      floor: { period: "month", floor: 50_000, ask: 60_000 },
+    });
+    expect(pickPayFloor([any, yearly], { ...stated, period: "year" }, place)).toEqual({ kind: "floor", floor: yearly });
   });
 });
 

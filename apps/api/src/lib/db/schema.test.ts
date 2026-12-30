@@ -19,7 +19,7 @@ beforeEach(() => {
       AT,
     );
     w.run(
-      "INSERT INTO sites (id, name, home_url, origin, enabled, seconds_between_pages, daily_apply_cap, created_at) VALUES ('wuzzuf', 'Wuzzuf', 'https://wuzzuf.net', 'builtin', 1, 5, 20, ?)",
+      "INSERT INTO sites (id, name, home_url, origin, enabled, daily_apply_cap, created_at) VALUES ('wuzzuf', 'Wuzzuf', 'https://wuzzuf.net', 'builtin', 1, 20, ?)",
       AT,
     );
   });

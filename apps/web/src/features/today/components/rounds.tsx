@@ -15,7 +15,7 @@ import { clockTime, percent, plural, stamp, weekdayDate } from "@/lib/format";
 import { useRounds, useSites } from "@/lib/queries";
 import { cn } from "@/utils/cn";
 import { scrollOnMount } from "@/utils/scroll-on-mount";
-import { BLOCK_LABELS, NOT_SENT_LABELS, reasonText, SKIP_LABELS, STOP_LABELS } from "./labels";
+import { BLOCK_LABELS, NOT_SEARCHED_LABELS, NOT_SENT_LABELS, reasonText, SKIP_LABELS, STOP_LABELS } from "./labels";
 
 type Name = (siteId: string) => string;
 
@@ -82,6 +82,11 @@ function stateLine(state: RoundSiteState, window: SearchWindow): ReactNode {
           · the site could not show <Mono>{windowText(state.coverage.uncovered)}</Mono>
         </>
       )}
+      {state.notSearched.map((n) => (
+        <span key={`${n.place} ${n.why}`} className="block">
+          Not searched: <Bdi>{n.place}</Bdi>, {NOT_SEARCHED_LABELS[n.why]}.
+        </span>
+      ))}
     </>
   );
 }
@@ -178,7 +183,7 @@ function ReportBody({ report, name }: { report: RoundReport; name: Name }) {
         <div className="border-destructive mb-2 grid gap-1 border-l-2 pl-4 text-sm">
           <p className="font-semibold">No search covered these days</p>
           {report.uncovered.map((u) => (
-            <p key={u.siteId}>
+            <p key={`${u.siteId} ${u.window.from}`}>
               <Bdi>{name(u.siteId)}</Bdi>: <Mono>{windowText(u.window)}</Mono>
             </p>
           ))}

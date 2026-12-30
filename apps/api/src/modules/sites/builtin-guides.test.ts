@@ -45,16 +45,13 @@ describe("built-in site guides", () => {
       expect(linkedin?.pacing.dailyApplyCap).toBeLessThanOrEqual(other.pacing.dailyApplyCap);
   });
 
-  it("spaces LinkedIn's pages by the pace measured safe, in a database an older version made too", () => {
+  it("asks for a longer wait on Wuzzuf alone, in a stored site too", () => {
     const h = openHarness("pacing");
     try {
-      const seconds = () => h.db.read((r) => findSite(r, "linkedin" as SiteId))?.pacing.secondsBetweenPages;
-      expect(seconds()).toBe(10);
-      h.db.write((w) => {
-        w.run("UPDATE sites SET seconds_between_pages = 20 WHERE id = 'linkedin'");
-        ensureBuiltinSites(w, T0);
-      });
-      expect(seconds()).toBe(10);
+      const gaps = h.db.read((r) =>
+        BUILTIN_SITES.map(({ id }) => [id, findSite(r, id)?.pacing.resultPageGapSeconds] as const),
+      );
+      expect(gaps.filter(([, gap]) => gap !== undefined)).toEqual([["wuzzuf", 15]]);
     } finally {
       h.close();
     }

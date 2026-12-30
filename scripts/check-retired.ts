@@ -7,13 +7,28 @@ const root = new URL("..", import.meta.url).pathname;
 
 const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   {
+    pattern: /secondsBetweenPages|(page every|open|at least) (5|10|15) (s|seconds)( apart|\b)|rest of a site's gap/i,
+    now: "every page waits a random 1 to 3 seconds; only Wuzzuf has a gap (`resultPageGapSeconds`)",
+    decided: "2026-12-30, reading a page already takes the AI several seconds",
+  },
+  {
+    pattern: /about one second before you open|one second when the gap has passed|never waits less than one second/i,
+    now: "a script waits a random 1 to 3 seconds before every page",
+    decided: "2026-12-30, a site limited a user's connection, and a fixed wait is no longer wanted",
+  },
+  {
+    pattern: /stop that site, leave its tab open, go on with the others and report it/i,
+    now: "an AI that searches by itself asks the user at once, and `finish_site` refuses a sign-in or bot-check stop without `userSaid`",
+    decided: "2026-12-30, a round gave up four sites at a sign-in or a bot check without asking",
+  },
+  {
     pattern: /Run one search per title/i,
     now: "LinkedIn joins two titles and their wordings in one OR search (`grouped` in `searches.ts`)",
     decided: "2026-12-25, both ways listed the same software jobs in three countries, in 8 pages against 19",
   },
   {
     pattern: /Open the search pages one by one|wait about \d+ seconds after loading/i,
-    now: "the `search` playbook's scripts wait for the rest of a site's gap and until the cards are there; searchers run it",
+    now: "the `search` playbook's scripts wait 1 to 3 seconds before a page and until the cards are there; searchers run it",
     decided: "2026-12-25, a round guessed 40 minutes of waits on result pages",
   },
   {
@@ -23,7 +38,7 @@ const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   },
   {
     pattern: /per site, one at a time/i,
-    now: "sites may be searched side by side, each in its own tab with its own gap, so the AI never sleeps through a gap",
+    now: "sites may be searched side by side, each in its own tab, a page of each in turn",
     decided: "2026-12-23, a round slept 82 of its 150 working minutes",
   },
   {
@@ -38,7 +53,7 @@ const RETIRED: { pattern: RegExp; now: string; decided: string }[] = [
   },
   {
     pattern: /search page every 20 seconds|20 s between pages/i,
-    now: "LinkedIn search pages open 10 s apart, counted from one opening to the next (`BUILTIN_SITES`)",
+    now: "every page waits a random 1 to 3 seconds",
     decided: "2026-12-22, half of the owner's round went to waiting between search pages",
   },
   {

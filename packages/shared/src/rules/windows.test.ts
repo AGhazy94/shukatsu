@@ -18,10 +18,15 @@ const month = filter("Past month", 30 * DAY);
 const now = t("2026-12-20T12:00:00.000Z");
 
 describe("planSearchWindow", () => {
-  it("starts where the last finished search ended and ignores a look-back", () => {
-    expect(
-      planSearchWindow({ kind: "through", at: t("2026-12-17T09:00:00.000Z") }, now, { kind: "days", days: 30 }),
-    ).toEqual({ kind: "window", window: { from: "2026-12-17T09:00:00.000Z", to: now }, firstSearch: false });
+  it("starts where the last finished search ended, or as far back as the user asks", () => {
+    const at = t("2026-12-17T12:00:00.000Z");
+    const plan = (days?: number) =>
+      planSearchWindow({ kind: "through", at }, now, days ? { kind: "days", days } : { kind: "not_given" });
+    const window = (from: string) => ({ kind: "window", window: { from, to: now }, firstSearch: false });
+    expect(plan()).toEqual({ ...window(at), leftOut: null });
+    expect(plan(10)).toEqual({ ...window("2026-12-10T12:00:00.000Z"), leftOut: null });
+    const from = "2026-12-19T12:00:00.000Z";
+    expect(plan(1)).toEqual({ ...window(from), leftOut: { from: at, to: from } });
   });
 
   it("asks for a look-back on a first search, then uses it", () => {
@@ -30,6 +35,7 @@ describe("planSearchWindow", () => {
       kind: "window",
       window: { from: "2026-12-17T12:00:00.000Z", to: now },
       firstSearch: true,
+      leftOut: null,
     });
   });
 

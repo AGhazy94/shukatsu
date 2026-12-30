@@ -12,7 +12,7 @@ Shukatsu has no AI of its own and never touches a job site. The user's AI client
 | --- | --- |
 | Round | One run of searching and applying, from `start_round` to `finish_round` |
 | Playbook | The instructions an AI follows for a task, served by `get_playbook` |
-| Site guide | A job site's search syntax, paging, job-id rule and pacing |
+| Site guide | A job site's search syntax, paging and job-id rule |
 | Gate | The duplicate and rule check inside `claim_application` |
 | Claim | An application the gate let through and nobody has settled yet, in stage `submitting` |
 | Screening | The stored verdict on one job: claimed, blocked, asked, skipped or left over |
@@ -39,7 +39,7 @@ Shukatsu has no AI of its own and never touches a job site. The user's AI client
 4. `claim_application` sends one posting through the gate, before its form is opened.
 5. `find_answer` and `save_answer` settle the form's questions. `check_text` checks a letter, and `make_letter` prints it when the form wants a file.
 6. The AI submits. `confirm_application` settles the claim with the site's own success text, or with the reason nothing was sent.
-7. `finish_site` closes a site, and refuses while a title or place is unsearched. `finish_round` builds the report from the stored rows.
+7. `finish_site` closes a site. It refuses `searched` while a title or place is unsearched, and refuses to stop at a sign-in page or a bot check without the user's answer. `start_round` opens a stopped site again when it is named. A place the site cannot search goes in `notSearched` and does not stop the site. `finish_round` builds the report from the stored rows.
 
 ## Processes
 

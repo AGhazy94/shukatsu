@@ -67,6 +67,8 @@ describe("typedFactTopic", () => {
   it.each([
     ["What is your expected salary in AED?", "pay"],
     ["Current monthly compensation", "pay"],
+    ["What is your hourly rate?", "pay"],
+    ["Your expected rate", "pay"],
     ["How many years of experience do you have with React?", "skill_years"],
     ["Years of React experience", "skill_years"],
     ["Total years of professional experience", "total_years"],
@@ -93,6 +95,8 @@ describe("typedFactTopic", () => {
     "Are you willing to relocate?",
     "Company name",
     "Preferred work location",
+    "How would you rate your English?",
+    "WhatsApp number",
   ])("%s is not a typed fact", (question) => {
     expect(typedFactTopic(question)).toEqual({ kind: "none" });
   });

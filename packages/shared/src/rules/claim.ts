@@ -27,7 +27,14 @@ import type {
 } from "../domain.js";
 import { matchAvoidList } from "./avoid.js";
 import { employmentTypesIn } from "./employment.js";
-import { isHiddenEmployer, leavesRoleOpen, normaliseCompany, normaliseTitle, wholeTitle } from "./identity.js";
+import {
+  isHiddenEmployer,
+  leavesRoleOpen,
+  normaliseCompany,
+  normaliseTitle,
+  roleWords,
+  wholeTitle,
+} from "./identity.js";
 import { matchLanguages } from "./language.js";
 import { remoteScopeFromText, residencyLocks } from "./places.js";
 import { matchStack } from "./stack.js";
@@ -40,21 +47,21 @@ export function matchTargetTitle(
   titles: readonly TargetTitle[],
   jobTitle: string,
 ): { kind: "none" } | { kind: "matched"; target: TargetTitle } {
-  const whole = wholeTitle(jobTitle);
-  const core = normaliseTitle(jobTitle);
+  const whole = roleWords(wholeTitle(jobTitle));
+  const core = roleWords(normaliseTitle(jobTitle));
   // "Engineer - AI" is an AI Engineer: an open first part is also read after its tail.
   const read = (leavesRoleOpen(jobTitle) ? `${whole} ${core.split(" ").at(-1)}` : core) as NormalisedText;
   const target = titles.find((t) =>
     [t.name, ...t.wordings].some((wording) => {
       const asTyped = wholeTitle(wording);
       const tailed = asTyped !== normaliseTitle(wording);
-      return containsWholeWords(tailed ? whole : read, asTyped);
+      return containsWholeWords(tailed ? whole : read, roleWords(asTyped));
     }),
   );
   return target ? { kind: "matched", target } : { kind: "none" };
 }
 
-/** The one floor that applies to a job in this currency and period: the most specific scope wins (country + mode, then mode, then any). "none" when no entry has that currency and period; nothing is ever converted. */
+/** The one floor that applies to a job in this currency and period: the most specific scope wins (country + mode, then mode, then any). A monthly figure answers for a year and a yearly one for a month; "none" when no entry has that currency. Currencies and hours are never converted. */
 export function pickPayFloor(
   floors: readonly PayFloor[],
   pay: Extract<JobPay, { kind: "stated" }>,
@@ -64,13 +71,22 @@ export function pickPayFloor(
   return floorFor(floors, pay, { mode, country: place.kind === "in_person" ? place.country : null });
 }
 
+const byPeriod = (f: PayFloor, period: PayFloor["period"]): PayFloor[] => {
+  if (f.period === "month" && period === "year") return [{ ...f, period, floor: f.floor * 12, ask: f.ask * 12 }];
+  if (f.period === "year" && period === "month")
+    return [{ ...f, period, floor: Math.round(f.floor / 12), ask: Math.round(f.ask / 12) }];
+  return [];
+};
+
 /** `pickPayFloor` by where the job is done: its work mode and country, null when the posting gives none. */
 export function floorFor(
   floors: readonly PayFloor[],
   pay: Pick<PayFloor, "currency" | "period">,
   { mode, country }: { mode: WorkMode | null; country: CountryCode | null },
 ): { kind: "none" } | { kind: "floor"; floor: PayFloor } {
-  const fits = floors.filter((f) => f.currency === pay.currency && f.period === pay.period);
+  const inCurrency = floors.filter((f) => f.currency === pay.currency);
+  const exact = inCurrency.filter((f) => f.period === pay.period);
+  const fits = exact.length ? exact : inCurrency.flatMap((f) => byPeriod(f, pay.period));
   const found =
     fits.find((f) => f.scope.kind === "country" && f.scope.country === country && f.scope.mode === mode) ??
     fits.find((f) => f.scope.kind === "mode" && f.scope.mode === mode) ??
@@ -428,6 +444,11 @@ export function decideClaim(input: {
         normaliseCompany(ask.company) === duplicate.company &&
         ask.reasons.some((r) => r.code === "same_company_other_role"),
     );
+  // The user's yes to one job paid in a currency without a floor holds for that currency until the round ends.
+  const currencyPassed = (currency: string) =>
+    passedInRound.some((ask) =>
+      ask.reasons.some((r) => r.code === "pay_currency_without_floor" && r.currency === currency),
+    );
   const asked: AskReason[] = [
     ...(leftForUser ? [{ code: "left_for_user" as const, applicationId: leftForUser }] : []),
     ...(duplicate.kind === "possible" ? [{ code: "possible_duplicate" as const, existing: duplicate.existing }] : []),
@@ -437,7 +458,8 @@ export function decideClaim(input: {
     ...(rules.verdict === "ask" ? rules.reasons : []).filter(
       (r) =>
         !(titleFits && r.code === "title_not_targeted") &&
-        !(companyWarning?.accepted && r.code === "data_collection_signs"),
+        !(companyWarning?.accepted && r.code === "data_collection_signs") &&
+        !(r.code === "pay_currency_without_floor" && currencyPassed(r.currency)),
     ),
   ];
   // Another post of a company already warned about, with none of the wording itself.

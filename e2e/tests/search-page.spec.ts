@@ -3,11 +3,16 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 
-const text = readFileSync(new URL("../../packages/shared/playbooks/search.md", import.meta.url), "utf8");
-const [gapScript = "", cardsScript = ""] = [...text.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]);
+const scripts = (playbook: string) =>
+  [
+    ...readFileSync(new URL(`../../packages/shared/playbooks/${playbook}.md`, import.meta.url), "utf8").matchAll(
+      /```js\n([\s\S]*?)```/g,
+    ),
+  ].map((m) => m[1]);
+const [resultPageScript = "", cardsScript = ""] = scripts("search");
+const [jobPageScript = ""] = scripts("round");
 // Chrome's page-script tool allows `await` at the top level; Playwright's `evaluate` does not.
 const run = (script: string) => `(async () => { return ${script.trim()} })()`;
-const gap = (seconds: number) => run(gapScript.replace("GAP", String(seconds)));
 const cards = run(cardsScript.replace("CARDS", "li.card"));
 
 let server: Server;
@@ -54,21 +59,32 @@ test("a page with no cards answers 0 after a short wait", async ({ page }) => {
   expect(ms).toBeLessThan(6000);
 });
 
-test("the gap counts from when the page was opened, and a second still passes when it is over", async ({ page }) => {
+/** Every wait lies between 1 and 3 seconds, and no two are the same. */
+const expectRandom = (waits: number[]) => {
+  for (const ms of waits) {
+    expect(ms).toBeGreaterThan(990);
+    expect(ms).toBeLessThan(3400);
+  }
+  expect(Math.max(...waits) - Math.min(...waits)).toBeGreaterThan(20);
+};
+
+const gap = (seconds: number) => run(resultPageScript.replace("GAP", String(seconds)));
+
+for (const [what, script] of [
+  ["a result page on a site with no gap", gap(0)],
+  ["a job page or a form", run(jobPageScript)],
+])
+  test(`${what} waits a random 1 to 3 seconds`, async ({ page }) => {
+    await page.goto(`${host}/ready`);
+    const waits = await Promise.all([1, 2, 3, 4, 5].map(() => timed(() => page.evaluate(script))));
+    expectRandom(waits.map((w) => w.ms));
+  });
+
+test("a gap counts from when the last page opened, with the random wait on top", async ({ page }) => {
   const opened = Date.now();
   await page.goto(`${host}/ready`);
-  await page.waitForTimeout(1000);
-  await page.evaluate(gap(3));
-  expect(Date.now() - opened).toBeGreaterThan(2800);
-  expect(Date.now() - opened).toBeLessThan(4500);
-  const { ms } = await timed(() => page.evaluate(gap(3)));
-  expect(ms).toBeGreaterThan(900);
-  expect(ms).toBeLessThan(1600);
-});
-
-test("results loaded in place start a new gap", async ({ page }) => {
-  await page.goto(`${host}/ready`);
   await page.waitForTimeout(1500);
-  await page.evaluate("window.lastLoad = Date.now()");
-  expect((await timed(() => page.evaluate(gap(1)))).ms).toBeGreaterThan(800);
+  await page.evaluate(gap(4));
+  expect(Date.now() - opened).toBeGreaterThan(4900);
+  expect(Date.now() - opened).toBeLessThan(8000);
 });
