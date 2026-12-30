@@ -1,6 +1,6 @@
 <!-- {
   "title": "Install the job search MCP server | Shukatsu",
-  "description": "Add the Shukatsu job search MCP server to Claude Code, Codex, the Claude desktop app or another client, set up a browser for your AI, and update it."
+  "description": "Add the Shukatsu job search MCP server to Claude Code, Codex, the Claude desktop app, Cursor, Grok Build, Hermes or another app, and set up a browser for your AI."
 } -->
 <h1>Install Shukatsu</h1>
 <p>Shukatsu is a job search MCP server that runs on your own computer. Your AI client starts it and gets {{toolCount}} tools to check jobs against your rules, keep your profile and record applications. Pick your client below.</p>
@@ -32,10 +32,25 @@
 </ol>
 <p>It uses the app’s own Node, so you install nothing else. Claude warns that an extension can reach everything on your computer. Shukatsu keeps to its data folder. Outside it, it reads only a CV you name, and uses a temporary folder to print a PDF.</p>
 
-<h2 id="other-clients">Another MCP client</h2>
-<p>Any client that starts a local MCP server over stdio can use Shukatsu. Add this to its MCP configuration:</p>
+<h2 id="other-clients">Cursor, Grok Build, Hermes and other apps</h2>
+<p>One command finds the AI apps on your computer and adds Shukatsu to the ones you pick:</p>
+<pre class="cmd"><code>{{installAny}}</code></pre>
+<p><a href="https://github.com/neon-solutions/add-mcp">add-mcp</a> is a separate open source tool. It knows Cursor, Grok Build, Hermes, Gemini CLI, VS Code, OpenCode, Windsurf, Zed and about 20 more. You need Node.js {{nodeMin}} or later. Restart the app afterwards, then say “Set up my job profile”.</p>
+<p>To add it to one app only, use its own way. Each app also needs <a href="#browser-other">a browser you can see</a>.</p>
+
+<h3 id="cursor">Cursor</h3>
+<p><a href="{{cursorLink}}">Add Shukatsu to Cursor</a>. Cursor opens and asks you to confirm. If nothing happens, add the configuration under “Any other app” to <code>~/.cursor/mcp.json</code>.</p>
+
+<h3 id="grok-build">Grok Build</h3>
+<pre class="cmd"><code>{{installGrok}}</code></pre>
+
+<h3 id="hermes">Hermes</h3>
+<pre class="cmd"><code>{{installHermes}}</code></pre>
+
+<h3 id="any-app">Any other app</h3>
+<p>Any app that starts a local MCP server over stdio can use Shukatsu. Add this to its MCP configuration:</p>
 <pre class="cmd"><code>{{mcpConfig}}</code></pre>
-<p>Keep the exact version. An older Shukatsu refuses a database that a newer one has written, so two clients on different versions can lock one of them out.</p>
+<p>Keep the exact version, and the same one in every app. An older Shukatsu refuses a database that a newer one has written, so two apps on different versions can lock one of them out.</p>
 
 <h2 id="check">Check that it works</h2>
 <pre class="cmd"><code>{{doctor}}</code></pre>
@@ -57,8 +72,8 @@ ok   Database: schema version 7</code></pre>
 <p>To start with the browser and CV uploads together:</p>
 <pre class="cmd"><code>{{claudeChromeUploads}}</code></pre>
 
-<h3 id="browser-codex">In Codex and other clients</h3>
-<p>In the ChatGPT desktop app, use <a href="https://developers.openai.com/codex/app/chrome-extension">OpenAI’s ChatGPT browser extension</a>, which works in the Chrome where you are signed in. In another client, use its own browser pane or Chrome extension if it has one. No Shukatsu round has been tested with these yet.</p>
+<h3 id="browser-codex">In Codex</h3>
+<p>In the ChatGPT desktop app, use <a href="https://developers.openai.com/codex/app/chrome-extension">OpenAI’s ChatGPT browser extension</a>, which works in the Chrome where you are signed in. No Shukatsu round has been tested with it yet.</p>
 <p>Otherwise use a browser MCP server that opens a window on your screen. OpenAI’s <a href="https://learn.chatgpt.com/docs/extend/mcp">MCP guide for Codex</a> names Playwright as one. This is the command from <a href="https://github.com/microsoft/playwright-mcp">Playwright MCP’s own page</a>:</p>
 <pre class="cmd"><code>{{codexBrowser}}</code></pre>
 <p>Know these three things first:</p>
@@ -67,6 +82,16 @@ ok   Database: schema version 7</code></pre>
   <li>By default it reads only files in the folder Codex is working in, so it may refuse a CV from <code>~/Shukatsu</code>. Your AI then hands that upload to you.</li>
   <li>It is a separate project. Shukatsu’s own test rounds use Claude in Chrome, so expect more steps to come back to you.</li>
 </ul>
+
+<h3 id="browser-other">In Cursor, Grok Build, Hermes and other apps</h3>
+<ul class="list">
+  <li><strong>Cursor</strong> has a browser built in. Run the agent on your own computer. A cloud agent uses a browser you cannot see and saves your profile on another machine.</li>
+  <li><strong>Hermes</strong> hides its browser at first. Put this in <code>~/.hermes/config.yaml</code>, or use <code>/browser connect</code> to let it use your own Chrome:</li>
+</ul>
+<pre class="cmd"><code>{{hermesBrowser}}</code></pre>
+<p>An app without a browser of its own can use Playwright’s. It opens a window with its own profile, so sign in to your job sites there:</p>
+<pre class="cmd"><code>{{anyBrowser}}</code></pre>
+<p>Shukatsu’s own test rounds run in Claude Code. In other apps, expect it to hand you more steps, and please <a href="{{repo}}/issues">tell us</a> how it goes.</p>
 
 <h3 id="no-browser">Without a browser</h3>
 <p>Your AI can still find jobs in public job feeds and on the job boards of companies you choose to watch, and show you each match. You apply yourself and tell your AI when it is sent.</p>

@@ -188,7 +188,7 @@ await check(
 await check("the home page shows every client's commands at once", async () => {
   await page.goto(base);
   const text = await page.locator("#install").innerText();
-  return ["claude plugin install", "codex plugin add", "download the extension", "mcpServers"]
+  return ["claude plugin install", "codex plugin add", "download the extension", "add-mcp"]
     .filter((words) => !text.includes(words))
     .map((words) => `the install section does not show "${words}"`);
 });
