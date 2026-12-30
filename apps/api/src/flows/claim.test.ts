@@ -479,7 +479,7 @@ describe("claim_application", () => {
       await h.ai.finish_site({
         roundId,
         siteId: bayt,
-        outcome: { kind: "stopped", reason: "bot_check", note: "" },
+        outcome: { kind: "stopped", reason: "bot_check", note: "", userSaid: "Skip it" },
         help: [],
       }),
     );

@@ -18,6 +18,12 @@ const list = <T extends z.ZodType>(item: T, max: number) => z.array(item).max(ma
 export const UtcDateTimeSchema = z.iso.datetime({ precision: 3 }).brand<"UtcDateTime">();
 export type UtcDateTime = z.infer<typeof UtcDateTimeSchema>;
 
+/** A time an AI sends, with or without milliseconds. */
+export const UtcDateTimeInputSchema = z.iso
+  .datetime()
+  .transform((at) => new Date(at).toISOString())
+  .pipe(UtcDateTimeSchema);
+
 export const IsoDateSchema = z.iso.date().brand<"IsoDate">();
 export type IsoDate = z.infer<typeof IsoDateSchema>;
 
@@ -958,7 +964,8 @@ export type SearchCoverage = z.infer<typeof SearchCoverageSchema>;
 /** Every one of `words` is searched in every one of `places`; `value` null = the guide does not know the site's id for it. */
 export const SiteSearchesSchema = z.object({
   words: list(text(SEARCH_WORDS_MAX), 200),
-  places: list(z.object({ name: text(80), value: text(60).nullable() }), 100),
+  /** `remoteOnly`: wanted for its remote jobs alone, so search it with the site's remote filter where that works. */
+  places: list(z.object({ name: text(80), value: text(60).nullable(), remoteOnly: z.literal(true).optional() }), 100),
   /** The user's places and words this site has no search for: tell the user. */
   notCovered: list(text(SEARCH_WORDS_MAX), 300),
 });
@@ -970,6 +977,15 @@ export const SearchedPlaceSchema = z.object({
   words: z.array(text(SEARCH_WORDS_MAX)).min(1).max(200),
 });
 export type SearchedPlace = z.infer<typeof SearchedPlaceSchema>;
+
+export const NOT_SEARCHED_REASONS = ["no_such_place", "empty_page", "cut_off", "site_error"] as const;
+/** Words that could not be searched in one place while the rest of the site could. The site's guide stays as it is. */
+export const NotSearchedSchema = z.object({
+  place: text(80),
+  words: z.array(text(SEARCH_WORDS_MAX)).max(200),
+  why: z.enum(NOT_SEARCHED_REASONS),
+});
+export type NotSearched = z.infer<typeof NotSearchedSchema>;
 
 export const SiteGuideContentSchema = z.object({
   searchUrl: text(500),
@@ -1030,8 +1046,9 @@ export const SiteSchema = z.object({
   enabled: z.boolean(),
   searchedThrough: SearchedThroughSchema,
   pacing: z.object({
-    secondsBetweenPages: z.number().int().min(0).max(600),
     dailyApplyCap: z.number().int().min(1).max(500),
+    /** Seconds from opening one result page to opening the next, on a site that has limited a user before. */
+    resultPageGapSeconds: z.number().int().min(1).max(60).optional(),
   }),
 });
 export type Site = z.infer<typeof SiteSchema>;
@@ -1073,6 +1090,7 @@ export const RoundSiteStateSchema = z.discriminatedUnion("state", [
       /** The site could not show postings this far back; the user is told which days. */
       z.object({ kind: z.literal("partial"), uncovered: SearchWindowSchema }),
     ]),
+    notSearched: list(NotSearchedSchema, 200),
   }),
   /** The window stays where it was; the next round searches it again. */
   z.object({ state: z.literal("stopped"), at: UtcDateTimeSchema, reason: SiteStopReasonSchema }),
@@ -1095,6 +1113,14 @@ export const RoundSiteSchema = z.object({
   state: RoundSiteStateSchema,
 });
 export type RoundSite = z.infer<typeof RoundSiteSchema>;
+
+/** Days or places the last finished search of a site left out; `places` empty = every place. */
+export const MissedSearchSchema = z.object({
+  siteId: SiteIdSchema,
+  window: SearchWindowSchema,
+  places: list(text(80), 200),
+});
+export type MissedSearch = z.infer<typeof MissedSearchSchema>;
 
 /** Why a site the caller asked for is not in the round. */
 export const SiteNotSearchableSchema = z.discriminatedUnion("reason", [
@@ -1539,8 +1565,11 @@ export const SKIP_REASONS = [
   "place_mismatch",
   "residency_locked",
   "pay_mismatch",
+  "language_required",
   "avoid_list",
+  "talent_pool",
   "posting_closed",
+  "source_unreachable",
   "posting_unreadable",
   "likely_scam",
   "needs_account",

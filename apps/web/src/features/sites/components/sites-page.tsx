@@ -242,8 +242,13 @@ function RoundsToggle({ site }: { site: Site }) {
         label={`Search ${site.name} in rounds`}
       />
       <Note>
-        One page every <Mono>{site.pacing.secondsBetweenPages} s</Mono>, at most{" "}
-        <Mono>{site.pacing.dailyApplyCap}</Mono> applications a day.
+        At most <Mono>{site.pacing.dailyApplyCap}</Mono> applications a day.
+        {site.pacing.resultPageGapSeconds && (
+          <>
+            {" "}
+            Result pages open <Mono>{site.pacing.resultPageGapSeconds} s</Mono> apart, because this site limits bursts.
+          </>
+        )}
       </Note>
       <p role="status" className="min-h-6 text-sm">
         {said && <span className="animate-fade-in">{said}</span>}

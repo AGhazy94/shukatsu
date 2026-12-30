@@ -12,7 +12,7 @@ All entries date from December 2026. Measurements were taken on macOS.
 Shukatsu began as a hosted service and became a local program. A record of applications, pay and work rights is private, and the user already has an AI and a signed-in browser. The cost: no phone access and no sync.
 
 ### Shukatsu never opens a job site
-LinkedIn forbids scraping and blocks bots. The user's AI reads postings in the user's own browser and sends the text. Public job APIs are the exception, for `find_jobs`. The cost: Shukatsu knows only what the AI sends, and it cannot see the browser.
+LinkedIn blocks bots. The user's AI reads postings in the user's own browser and sends the text. Public job APIs are the exception, for `find_jobs`. The cost: Shukatsu knows only what the AI sends, and it cannot see the browser.
 
 ### One bundled package with no dependencies
 Rolldown bundles the server and everything it imports into one file. The tarball is about 1.5 MB and installs offline in 0.25 s. With dependencies left outside, `npx` installed 95 packages (40 MB) in about 7 s. esbuild made a larger file with the same start time. Minifying saved no start time, so the bundle stays readable for stack traces.
@@ -67,7 +67,7 @@ Only identical questions used to be filled, and one session sent 47 of 60 real f
 `find_answer` always answers `none` to a question that asks the applicant to sign, attest or declare. "Type your full name to sign" used to return the profile's name.
 
 ### Stored text must pass the writing rules
-Tools that store a letter, an answer or a note run `check_text` and refuse a failing one, whoever wrote it. One rule for every writer keeps the stored text uniform.
+Tools that store a letter, an essay, an answer or a CV line run `check_text` and refuse a failing one, whoever wrote it. Private notes are not checked: a round had its skip notes refused for style, and no employer reads them.
 
 ### A refusal needs the user's words
 A new user gave a birth date in reply to one question about four personal details, and the AI stored the other three as refused. `save_profile` now takes a newly declined fact from the AI only with the user's words for it, and the playbook asks one question per detail. The cost: an AI can still invent the words.
@@ -133,23 +133,35 @@ The built-in sites used to start on, so a new user found sites they never named 
 ### LinkedIn searches two titles at a time
 Each title used to be its own search. On 2026-12-25 the same three countries were searched both ways within minutes. Two OR searches listed every software job that five separate titles listed, in 8 pages against 19. What only the separate searches listed was other work, such as mechanical engineering. The guide's `grouped` wording now joins two titles and their wordings, so `finish_site` still asks for every title. The cost: no forward deployed job was posted that day, and one earlier combined search missed an exact title, so a group stays at two. Sites that match words one by one keep one search per wording. The same test failed on Indeed, where the joined search missed real jobs, and on Tanqeeb, where it found nothing or matched any single word.
 
+### One search that cannot run does not stop a site
+A round could not search LinkedIn for "Worldwide", so it ended the site as `guide_broken`, and the next round could not search LinkedIn at all. `finish_site` now takes `notSearched`, with a reason, once at least one search ran. The cost: it believes the AI's reason, so the report names every search left out.
+
+### The user's days win over the site's own window
+`lookBack` was ignored on a site searched before. An AI told to search one day narrowed the window by hand, and four days were never searched. The number of days the user names now sets the window, shorter or longer. What a search left out is reported, and offered once, in the next round.
+
+### Pay is compared by the month or the year, never across currencies
+A monthly floor answers for a yearly salary, twelve to one. A currency without a floor is asked about once in a round, because rates change and a wrong conversion hides a job.
+
 ### A new site's search is tested, not assumed
 `site_research` has the AI read a site's own help first, then test each filter and run the same titles joined and apart. A site gets `grouped` only when the joined search lost no target job in two tests. Otherwise every wording is searched by itself, which is slower and loses nothing. The user still approves the guide in the app.
 
-### LinkedIn search pages open 10 seconds apart
-The first value, 20 seconds, was a guess, and half of one round's time went to waiting. Rounds run at 6 to 12 seconds met no block. A round also applies place by place, so applying starts before all the searching is done.
+### Every page waits a random 1 to 3 seconds, and only Wuzzuf has a longer gap
+Each site used to have its own gap of 5 to 15 seconds between result pages. Reading a page already takes the AI several seconds, so the gap was mostly lost time. A site limits a burst, so pages still open one at a time, and the sites take turns. Wuzzuf is the one site that answered a round with a rate limit (error 1015), so its result pages stay 15 seconds apart. That costs a round about 4 minutes at most. Another site gets a gap only after it limits a user.
 
-### The AI works through the gap between search pages
-One round spent 82 of its 150 working minutes asleep. The AI started scripts that paged through whole sites, then slept up to 9 minutes for each to end. The gaps stay, because a site blocks a burst of searches. The playbook now forbids any wait longer than one gap. `test/fake-board/failures.mjs` counts the waits over 15 seconds in a round's log.
+### The AI never sleeps
+One round spent 82 of its 150 working minutes asleep. The AI started scripts that paged through whole sites, then slept up to 9 minutes for each to end. The playbook now allows only the waits its scripts hold. `test/fake-board/failures.mjs` counts the waits over 15 seconds in a round's log.
 
 ### The page times the wait, not the AI
-The next round still spent about 40 minutes in waits of 4 to 8 seconds, because the AI has no clock and guessed. The `search` playbook now holds two scripts. One waits for what is left of a site's gap, counted from when its last page opened. It never waits less than one second, so pages do not open in a burst. The other ends when the list of cards stops growing. Every search and every gap stays. `e2e/tests/search-page.spec.ts` runs the playbook's own text, and `failures.mjs` counts fixed waits after a result page.
+The next round still spent about 40 minutes in waits of 4 to 8 seconds, because the AI has no clock and guessed. The `search` playbook now holds two scripts. One waits a random 1 to 3 seconds before a page opens, and job pages and forms get the same wait. One site never has two pages opening at once, and pages are never loaded by `fetch` or a script. The other ends when the list of cards stops growing. Every search stays. `e2e/tests/search-page.spec.ts` runs the playbook's own text, and `failures.mjs` counts fixed waits after a result page.
 
 ### Subagents search, the main AI applies
-Search pages were the largest part of a round's context, about 37 % of what one round added. Where the client has subagents, a cheaper model now reads the result pages and returns every card, and the main AI judges, claims and applies. There are at most two searchers, and each takes its sites in turn, because browser calls ran one after another in that round, so a searcher waiting out its only site's gap would hold up the rest. The cost: `finish_site` believes the searches it is told about, so the main AI must check each report against `toSearch`. A client without subagents runs the same playbook itself.
+Search pages were the largest part of a round's context, about 37 % of what one round added. Where the client has subagents, a cheaper model now reads the result pages and returns every card, and the main AI judges, claims and applies. There are at most two searchers, and each takes its sites in turn, because browser calls ran one after another in that round. The cost: `finish_site` believes the searches it is told about, so the main AI must check each report against `toSearch`. A client without subagents runs the same playbook itself.
 
 ### A blocked page is asked about at once
-One round reached a company's login page, recorded that the job needed an account, and told the user only in the report. The user can clear a CAPTCHA or create an account in a minute while the form is still open, so the round now stops and asks. The cost: the round waits while the user is away. Other questions still wait until the end of the site.
+One round reached a company's login page, recorded that the job needed an account, and told the user only in the report. The user can clear a CAPTCHA or create an account in a minute while the form is still open, so the round now stops and asks. A second round, run by another client, gave up four sites at a sign-in or a bot check and said so only when asked. The `search` playbook had told an AI that searches by itself to stop the site and report it. Now `finish_site` refuses to stop a site there without the user's answer, and `start_round` opens a stopped site again in the same round. The server cannot tell whether the quoted answer is real. The cost: the round waits while the user is away. Other questions still wait until the end of the site.
+
+### The browser is one the user can see
+A client on a cloud machine ran a round in a browser the user could not see. They could not sign in there, and their own signed-in tabs were of no use to it. The round now uses the client's built-in browser pane or an extension in the user's Chrome, never a headless or remote browser. It says so before searching when it has nothing else. Shukatsu cannot see the browser, so this is an instruction and not a check.
 
 ### Past applications are imported only when asked
 Reading old lists is slow, and most old rows do not matter. The cost: without history, a repeat rests on the site's own "Applied" mark.

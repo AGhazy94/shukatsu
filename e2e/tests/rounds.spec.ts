@@ -58,7 +58,7 @@ test("Today shows a round in progress, then its report with the help share per s
   await mcp.call("finish_site", {
     roundId,
     siteId: "wuzzuf",
-    outcome: { kind: "stopped", reason: "needs_sign_in", note: "" },
+    outcome: { kind: "stopped", reason: "needs_sign_in", note: "", userSaid: "Skip it" },
     help: ["sign_in"],
   });
   await mcp.call("finish_round", { roundId });

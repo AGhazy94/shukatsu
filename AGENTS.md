@@ -102,7 +102,7 @@ Shukatsu adds no dependency without the owner's approval. Before you add one, wr
 
 ## Constraints
 
-- Shukatsu never opens a job site such as LinkedIn or Bayt. LinkedIn forbids scraping and blocks bots. The only job data it fetches itself comes from public job APIs in `apps/api/src/modules/leads/sources/`. The user's AI reads postings in the user's own browser and sends the text.
+- Shukatsu never opens a job site such as LinkedIn or Bayt. The only job data it fetches itself comes from public job APIs in `apps/api/src/modules/leads/sources/`. The user's AI reads postings in the user's own browser and sends the text.
 - Plan work in milestones, each with a "done when", never in days or weeks.
 
 ## Rules and what enforces them

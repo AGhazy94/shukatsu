@@ -80,6 +80,7 @@ export const migrations: Migrations = [
   { version: 4, name: "texts-sent", up: (db) => db.exec(sqlFile("004-texts-sent.sql")) },
   { version: 5, name: "resume-titles", up: (db) => db.exec(sqlFile("005-resume-titles.sql")) },
   { version: 6, name: "answer-source", up: (db) => db.exec(sqlFile("006-answer-source.sql")) },
+  { version: 7, name: "searches-left-out", up: (db) => db.exec(sqlFile("007-searches-left-out.sql")) },
 ];
 
 export type OpenOptions = {

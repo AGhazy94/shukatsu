@@ -110,7 +110,7 @@ async function makeCv(browser) {
   const page = await browser.newPage();
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>body{font:11pt/1.4 Helvetica,Arial}</style>
 <h1>${PERSON.fullName}</h1><p>${PERSON.headline} · ${PERSON.city} · ${PERSON.email}</p>
-<h2>Experience</h2><p>Senior Full Stack Developer, Gantrywell, Mar 2022 to present</p>
+<h2>Experience</h2><p>Senior Product Designer, Gantrywell, Mar 2022 to present</p>
 <ul>${SECTIONS.workHistory.jobs[0].achievements.map((a) => `<li>${a.text}</li>`).join("")}</ul>
 <h2>Skills</h2><p>${SKILLS.map(([name]) => name).join(", ")}</p>`);
   const path = join(root, "Lina-Farid-CV.pdf");
@@ -192,7 +192,7 @@ async function seed(cvPath) {
       "save_profile",
       await mcp.call("save_profile", { baseRevision: profile.revision, sections, confirm: confirmed }),
     );
-    const keep = { kind: "as_resume_file", label: "Full stack CV", makeDefault: true };
+    const keep = { kind: "as_resume_file", label: "Product design CV", makeDefault: true };
     ok("read_cv", await mcp.call("read_cv", { path: cvPath, userSaid: cvPath, keep }));
     const said = "Remote or hybrid in Cairo, at least 3,500 dollars a month remote, and never gambling.";
     ok("save_rules", await mcp.call("save_rules", firstRulesInput(rules(NOW), said)));
@@ -214,7 +214,7 @@ async function seed(cvPath) {
     moveClock(localTime(8, 14, 20));
     await move("Osprelle", "assessment", "Take-home task arrived by email.");
     moveClock(localTime(7, 11, 5));
-    await move("Fennlark", "interview", "First call with the engineering lead.");
+    await move("Fennlark", "interview", "First call with the design lead.");
     moveClock(localTime(6, 16, 40));
     await move("Pelloway", "rejected", "They hired someone already in the office.");
 
@@ -385,7 +385,7 @@ async function watchNetwork(roundId, browser, withFeeds) {
       await page.close();
     });
     await during("a claim, then 5 s", async () => {
-      const entry = { ...GATE_CASES[0], job: { ...GATE_CASES[0].job, title: "UI Engineer" } };
+      const entry = { ...GATE_CASES[0], job: { ...GATE_CASES[0].job, title: "UI Designer" } };
       const input = { ...claimInput(roundId, entry), origin: { kind: "site", siteId: "linkedin" } };
       input.job.urls = ["https://www.linkedin.com/jobs/view/9000599001/"];
       ok("claim_application", await mcp.call("claim_application", input));

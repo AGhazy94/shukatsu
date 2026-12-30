@@ -173,7 +173,7 @@ const rngless: Rng = { int: () => 0, pick: (items) => items[0] as never, chance:
 
 describe("pay, generated", () => {
   const CURRENCIES = ["EGP", "SAR", "AED", "USD", "EUR"] as CurrencyCode[];
-  it("compares only with a floor of the same currency and period, never a converted one", () => {
+  it("compares with the floor of the same currency, a monthly one read by the year and back, never another currency", () => {
     forAll(
       (r) => {
         const floors: PayFloor[] = [];
@@ -191,7 +191,14 @@ describe("pay, generated", () => {
       ({ floors, pay }) => {
         const rules = open({ pay: { ...open().pay, floors, belowFloor: "skip" } });
         const verdict = checkRules(rules, facts, job({ pay }), today);
-        const floor = floors.find((f) => f.currency === pay.currency && f.period === pay.period);
+        const same = floors.filter((f) => f.currency === pay.currency);
+        const [other] = same;
+        const converted = other && {
+          ...other,
+          period: pay.period,
+          floor: pay.period === "year" ? other.floor * 12 : Math.round(other.floor / 12),
+        };
+        const floor = same.find((f) => f.period === pay.period) ?? converted;
         if (!floors.length) expect(verdict).toEqual({ verdict: "pass" });
         else if (!floor)
           expect(verdict).toEqual({

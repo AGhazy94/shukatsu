@@ -1665,7 +1665,7 @@ const FEATURES = {
         ],
       });
       check("two skips recorded", skipped?.result?.skipped === 2, JSON.stringify(skipped));
-      await app.mcp.call("finish_site", { roundId, siteId: "wuzzuf", outcome: { kind: "stopped", reason: "needs_sign_in", note: "Signed out" }, help: ["sign_in"] });
+      await app.mcp.call("finish_site", { roundId, siteId: "wuzzuf", outcome: { kind: "stopped", reason: "needs_sign_in", note: "Signed out", userSaid: "Skip it" }, help: ["sign_in"] });
       const finished = await app.mcp.call("finish_round", { roundId });
       check("round finished", finished?.result?.kind === "finished", JSON.stringify(finished));
       await page.reload();
@@ -1902,7 +1902,7 @@ const FEATURES = {
         siteId: "wuzzuf",
         jobs: [{ url: WUZZUF_JOB("a1"), employer: { kind: "named", name: "Delta Works" }, title: "Sales Engineer", why: { kind: "skipped", reason: "title_mismatch", note: "" } }],
       });
-      await app.mcp.call("finish_site", { roundId, siteId: "wuzzuf", outcome: { kind: "stopped", reason: "needs_sign_in", note: "Signed out" }, help: ["sign_in"] });
+      await app.mcp.call("finish_site", { roundId, siteId: "wuzzuf", outcome: { kind: "stopped", reason: "needs_sign_in", note: "Signed out", userSaid: "Skip it" }, help: ["sign_in"] });
       const finished = await app.mcp.call("finish_round", { roundId });
       check("a finished round", finished?.result?.kind === "finished", JSON.stringify(finished));
       await claim(app.mcp, { kind: "elsewhere" }, "Qamar Health", "Senior Frontend Engineer", "https://jobs.example/qamar/1");

@@ -1,6 +1,6 @@
 # Product evidence for the landing page
 
-Captured on 23 December 2026 from Shukatsu 0.1.1 in this checkout. Every person, company and posting is invented. The rules engine, the database, the web app and the gate are the real ones.
+Captured on 30 December 2026 from this checkout, after 0.1.4. Every person, company and posting is invented. The rules engine, the database, the web app and the gate are the real ones.
 
 ## Run it again
 

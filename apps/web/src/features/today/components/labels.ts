@@ -1,4 +1,4 @@
-import type { BlockReason, NotSubmittedReason, SiteStopReason, SkipReason } from "@shukatsu/shared/domain";
+import type { BlockReason, NotSearched, NotSubmittedReason, SiteStopReason, SkipReason } from "@shukatsu/shared/domain";
 
 /** Why nothing was sent, as the user would say it. */
 export const NOT_SENT_LABELS: Record<NotSubmittedReason, string> = {
@@ -21,8 +21,11 @@ export const SKIP_LABELS: Record<SkipReason, string> = {
   place_mismatch: "Place or work mode did not fit",
   residency_locked: "Residents or nationals only",
   pay_mismatch: "Pay under your floor",
+  language_required: "Needs a language you did not list",
   avoid_list: "On your avoid list",
+  talent_pool: "A talent pool, not an open job",
   posting_closed: "Posting closed",
+  source_unreachable: "Its apply link led nowhere",
   posting_unreadable: "Posting could not be read",
   likely_scam: "Looked like a scam",
   needs_account: "Needed an account",
@@ -43,6 +46,13 @@ export const BLOCK_LABELS: Record<BlockReason["code"], string> = {
   years_above_limit: "Asks for more years than your limit",
   shortlist_only: "Shortlist only: you apply yourself",
   daily_cap: "Daily cap reached",
+};
+
+export const NOT_SEARCHED_LABELS: Record<NotSearched["why"], string> = {
+  no_such_place: "the site has no such place",
+  empty_page: "the site showed an empty page",
+  cut_off: "the site cut the results off",
+  site_error: "the site showed an error",
 };
 
 export const STOP_LABELS: Record<SiteStopReason, string> = {

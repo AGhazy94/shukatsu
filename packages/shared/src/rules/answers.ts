@@ -18,7 +18,10 @@ const TYPED: [TypedFactTopic, RegExp][] = [
     "work_rights",
     /\b(authori[sz]ed|eligible|permitted|entitled|legally (able|allowed)) to work\b|\bright to work\b|\bwork (permit|authori[sz]ation)\b|تصريح عمل/,
   ],
-  ["pay", /\b(salary|salaries|compensation|pay|wage|wages|remuneration|ctc|package|rate)\b|راتب|الراتب|الاجر|اجر/],
+  [
+    "pay",
+    /\b(salary|salaries|compensation|pay|wage|wages|remuneration|ctc|package|(hourly|daily|day|monthly) rate|rate per (hour|day|month))\b|\byour (current |expected |desired )?rate$|راتب|الراتب|الاجر|اجر/,
+  ],
   [
     "total_years",
     /\b(total|overall|professional|relevant|work) (years|experience)\b.*\b(years|experience)\b|^years of (professional |work |relevant )?experience$|^how many years of (professional |work |relevant )?experience (do you have)?$|سنوات الخبره$/,
@@ -30,7 +33,7 @@ const TYPED: [TypedFactTopic, RegExp][] = [
   ],
   [
     "contact",
-    /\b(phone|mobile|telephone|cell|whatsapp|e ?mail|email address)\b|رقم الهاتف|البريد الالكتروني|الجوال|\b(first|last|given|family|full|middle|sur) ?name\b|\bforename\b|^(your )?name$|\bgender\b|^sex$|^(current |your )?(city|location|country)( of residence)?$|\bcountry of residence\b|الاسم|الجنس|^المدينه$|^الدوله$|بلد الاقامه/,
+    /\b(phone|mobile|telephone|cell|e ?mail|email address)\b|رقم الهاتف|البريد الالكتروني|الجوال|\b(first|last|given|family|full|middle|sur) ?name\b|\bforename\b|^(your )?name$|\bgender\b|^sex$|^(current |your )?(city|location|country)( of residence)?$|\bcountry of residence\b|الاسم|الجنس|^المدينه$|^الدوله$|بلد الاقامه/,
   ],
 ];
 

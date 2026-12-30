@@ -75,16 +75,16 @@ export function confirmApplication(
         },
       };
   }
-  const refused = refuseFailingTexts(
-    outcome.kind === "submitted"
-      ? outcome.textsSent.map((t, i) => ({
-          field: `textsSent[${i}]`,
-          text: t.text,
-          limit: t.limit,
-          maxLetterWords: t.kind === "cover_letter" ? writing?.maxLetterWords : undefined,
-        }))
-      : [{ field: "note", text: outcome.note }],
-  );
+  const refused =
+    outcome.kind === "submitted" &&
+    refuseFailingTexts(
+      outcome.textsSent.map((t, i) => ({
+        field: `textsSent[${i}]`,
+        text: t.text,
+        limit: t.limit,
+        maxLetterWords: t.kind === "cover_letter" ? writing?.maxLetterWords : undefined,
+      })),
+    );
   if (refused) return refused;
   let settlement: Settlement;
   if (outcome.kind === "submitted") {

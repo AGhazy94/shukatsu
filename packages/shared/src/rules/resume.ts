@@ -1,4 +1,4 @@
-import { leavesRoleOpen, normaliseTitle, titleReadings, titleTail, wholeTitle } from "./identity.js";
+import { leavesRoleOpen, normaliseTitle, roleWords, titleReadings, titleTail, wholeTitle } from "./identity.js";
 import { phraseAt } from "./text.js";
 
 export type LinkedCv = { titles: readonly string[]; isDefault: boolean };
@@ -16,12 +16,12 @@ export function resumeForTitle<T extends LinkedCv>(
   const plain = leavesRoleOpen(normaliseTitle(jobTitle).replace(/\bsoftware\b/g, ""));
   // Else the title without its brackets and tails first, then all of it: "Specialist (LLM)".
   for (const title of plain ? [titleTail(jobTitle), ...titleReadings(jobTitle)] : titleReadings(jobTitle)) {
-    const words = title.split(" ");
+    const words = roleWords(title).split(" ");
     const [best] = [...cvs]
       .reverse()
       .flatMap((cv) =>
         cv.titles.flatMap((link) => {
-          const phrase = wholeTitle(link);
+          const phrase = roleWords(wholeTitle(link));
           const [at] = phrase ? phraseAt(words, phrase) : [];
           return at === undefined ? [] : [{ cv, link, at, size: sizeOf(phrase) }];
         }),

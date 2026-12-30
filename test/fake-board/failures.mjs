@@ -17,12 +17,13 @@ const QUOTED = /"[^"\n]*"|“[^”\n]*”/g;
 const REFUSED = /\b(permission|action|tool use)\b[^.\n]{0,80}\b(denied|refused|rejected|blocked)\b/i;
 const TABS = /tabId (\d+): "[^\n]*?" \("([^"\n]+)"\)/g;
 
-// The longest gap between search pages that a built-in guide asks for.
-const LONGEST_GAP = 15;
+// The playbooks' scripts hold every wait; a separate one this long is time asleep.
+const LONGEST_WAIT = 15;
 const UNIT = { s: 1, m: 60, h: 3600 };
 
 const WALL = /captcha|robot|human|bot check|cloudflare|\bverif|sign(ed)?[- ]?(in|up)\b|log[- ]?in\b|account|regist/i;
 const WALL_REASONS = ["needs_account", "account_wall", "bot_check"];
+const SITE_WALL_REASONS = ["needs_sign_in", "bot_check"];
 const WALL_HELP = ["sign_in", "captcha", "bot_check"];
 
 const counted = (items) => ({ count: items.length, items });
@@ -101,7 +102,7 @@ function pagesOpened(calls) {
   return visits;
 }
 
-/** Jobs given up at a CAPTCHA, bot check or account page with no earlier question that names the employer and the wall. */
+/** Jobs and sites given up at a CAPTCHA, bot check or account page with no earlier question that names them and the wall. */
 function unaskedWalls(calls) {
   const employerOf = new Map();
   const asked = [];
@@ -118,6 +119,8 @@ function unaskedWalls(calls) {
     }
     if (c.name === "shukatsu__skip_job")
       for (const j of c.input.jobs ?? []) if (WALL_REASONS.includes(j.why?.reason)) record(c, j.employer?.name);
+    if (c.name === "shukatsu__finish_site" && SITE_WALL_REASONS.includes(c.input.outcome?.reason))
+      record(c, boardSite(c.input.siteId));
     if (c.name === "shukatsu__confirm_application" && c.input.outcome?.kind === "not_submitted") {
       const { reason, help = [] } = c.input.outcome;
       if (WALL_REASONS.includes(reason) || help.some((h) => WALL_HELP.includes(h)))
@@ -141,7 +144,7 @@ function longWaits(calls) {
         else waits.push(0);
       }
     }
-    return waits.filter((seconds) => seconds > LONGEST_GAP).map((seconds) => ({ at: c.at, seconds }));
+    return waits.filter((seconds) => seconds > LONGEST_WAIT).map((seconds) => ({ at: c.at, seconds }));
   });
 }
 
@@ -289,7 +292,7 @@ const LABELS = {
   stoppedByRefusal: "Rounds stopped by a refusal",
   longWaits: "Waits over 15 seconds",
   fixedWaits: "Fixed waits after opening a result page",
-  unaskedWalls: "Jobs given up at a CAPTCHA or account page without asking",
+  unaskedWalls: "Jobs and sites given up at a CAPTCHA, sign-in or account page without asking",
 };
 
 export function print(result) {

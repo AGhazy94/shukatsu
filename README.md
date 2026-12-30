@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/logo-reversed.svg">
-    <img alt="Shukatsu" src="apps/web/public/logo.svg" width="280">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme-hero-dark.png">
+    <img alt="Shukatsu. Your AI applies to jobs. Your rules decide which. Three sample jobs with their answers: a Product Designer job is claimed, a job at a gambling company is blocked, and a remote job that names no countries is a question for you." src=".github/assets/readme-hero-light.png" width="100%">
   </picture>
 </h1>
 
@@ -25,12 +25,14 @@
 </p>
 
 <p align="center">
-  <img alt="Shukatsu in 36 seconds. You tell your AI &quot;Run a shukatsu round&quot;. It applies in your own browser, checks your rules first and blocks a casino job, and records each application. Every posting and CV is kept, and your records stay on your computer. The app shown holds sample data." src=".github/assets/intro.gif" width="760">
+  <img alt="Shukatsu in 46 seconds, with an invented designer. Every job form asks the same questions, so the designer tells their AI &quot;Run a shukatsu round&quot; once. The app shows the profile the answers come from, a casino job blocked by the rules, the choice to approve each application, the list growing to 10 applications, and the saved posting and CVs. Sample data." src=".github/assets/intro.webp" width="100%">
 </p>
 
 Shukatsu (就活, "job hunting") is a plugin and local MCP server for Claude Code, Codex and the Claude desktop app. It has no account, no server of its own and no telemetry. It is free and MIT licensed.
 
 ## Quick start
+
+Never used a terminal? Follow [Set up without a terminal](https://aghazy94.github.io/shukatsu/docs/easy-setup/), on a Mac with the Claude app.
 
 You need Node.js 24.4.1 or later on macOS, Linux or Windows. [Requirements](#requirements) has the steps for each.
 
@@ -52,6 +54,13 @@ You can also say:
 
 ## What it does
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme-screens-dark.png">
+    <img alt="Two pages of the Shukatsu app with sample data: the tracker with a designer's applications and their stages, and the report of a round with what was sent, skipped and blocked on each site." src=".github/assets/readme-screens-light.png" width="100%">
+  </picture>
+</p>
+
 - **Your AI drives it.** Claude Code, Codex and the Claude desktop app start Shukatsu as a local MCP server and call its 29 tools.
 - **Every posting is kept.** Each application keeps the full posting text, the CV you sent and its stage history, so a posting that disappears from the job site is still in your record.
 - **Your rules come first.** Target titles, places, a pay floor, an avoid list (companies, fields, keywords), the stack you want and refuse, and how hands-off your AI may be. Rules change only when you ask in chat or edit them in the app, and every version is kept.
@@ -59,6 +68,13 @@ You can also say:
 - **A local web app.** Do the whole setup there if you prefer a form to a chat. Review and change your profile, rules, sites, saved answers and CVs, and see every application and round. It runs on your computer and opens in your browser.
 
 ## How a round works
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme-round-dark.png">
+    <img alt="A round in five steps. Search: your AI reads the job sites you chose. Check: each job is held against your rules. Fill in: your profile and the right CV go in the form. Send: at once, or after your yes. Keep: the posting and every stage stay on record." src=".github/assets/readme-round-light.png" width="100%">
+  </picture>
+</p>
 
 From setup to the first round, in a chat with your AI:
 
@@ -73,7 +89,7 @@ From setup to the first round, in a chat with your AI:
 5. It fills the form, uploads your CV and letter, submits, and records the application only after it sees the site's confirmation. When a page needs a CAPTCHA, a sign-in or a new account, it asks you on the spot to do that step or skip the job. The round report counts these steps per site.
 6. After the report it asks whether to check your email for replies, such as interview invitations or tests. On a yes it reads your mailbox through a Gmail connector or your browser, lists what waits for you by deadline, and never replies or opens a link. You can also say "Check my email for replies to my applications" at any time.
 
-To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.4 open`. Today shows what was sent, what was skipped and what still needs you.
+To review the round, say "Open Shukatsu" or run `npx -y shukatsu@0.1.5 open`. Today shows what was sent, what was skipped and what still needs you.
 
 ## Requirements
 
@@ -91,7 +107,7 @@ The commands in this README are the same on every system. These things differ:
 | If Chrome is not found | Set `SHUKATSU_CHROME` to its program | The same. The snap version of Chromium cannot print | The same |
 | Claude desktop extension | Yes | No. Use Claude Code or Codex | No. Use Claude Code or Codex |
 
-`npx -y shukatsu@0.1.4 doctor` checks all of this on your computer and prints what to fix.
+`npx -y shukatsu@0.1.5 doctor` checks all of this on your computer and prints what to fix.
 
 ## Install
 
@@ -153,7 +169,7 @@ Claude warns that an extension can reach everything on your computer. Shukatsu k
 Add this server to your client's MCP configuration. Use the exact version, because Shukatsu refuses a database written by a newer version.
 
 ```json
-{ "mcpServers": { "shukatsu": { "command": "npx", "args": ["-y", "shukatsu@0.1.4", "mcp"] } } }
+{ "mcpServers": { "shukatsu": { "command": "npx", "args": ["-y", "shukatsu@0.1.5", "mcp"] } } }
 ```
 
 </details>
@@ -161,7 +177,7 @@ Add this server to your client's MCP configuration. Use the exact version, becau
 ### Check that it works
 
 ```console
-$ npx -y shukatsu@0.1.4 doctor
+$ npx -y shukatsu@0.1.5 doctor
 ok   Node: v26.14.0
 ok   Data folder: /Users/you/Shukatsu (folder 700, database 600)
 ok   Chrome: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome (Google Chrome 159.0.8154.113)
@@ -190,9 +206,9 @@ Installing through `npx` downloads the `shukatsu` package from the npm registry.
 
 ## Troubleshooting
 
-Run `npx -y shukatsu@0.1.4 doctor` first. Every `FAIL` line comes with a `fix:` line, and the exit code is 1 when any check fails.
+Run `npx -y shukatsu@0.1.5 doctor` first. Every `FAIL` line comes with a `fix:` line, and the exit code is 1 when any check fails.
 
-- **"This window is not connected" in the app.** The tab lost its key, for example after every app tab was closed. Say "Open Shukatsu" to your AI, or run `npx -y shukatsu@0.1.4 open`, to get a connected tab.
+- **"This window is not connected" in the app.** The tab lost its key, for example after every app tab was closed. Say "Open Shukatsu" to your AI, or run `npx -y shukatsu@0.1.5 open`, to get a connected tab.
 - **`update_required` from a tool.** The database was written by a newer Shukatsu. Update the plugin or extension.
 - **Your AI cannot upload your CV in Claude Code.** Add the data folder and the `Read(~/Shukatsu/**)` allow rule, as in [Claude Code](#claude-code).
 - **Claude desktop logs.** The server's log is `~/Library/Logs/Claude/mcp-server-shukatsu.log`.

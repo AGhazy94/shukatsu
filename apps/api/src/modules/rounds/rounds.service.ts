@@ -1,6 +1,7 @@
 import type {
   FilterChoice,
   HelpKind,
+  NotSearched,
   RoundId,
   RoundSiteState,
   SearchWindow,
@@ -23,6 +24,8 @@ export type StoredRoundSite = {
   filter: FilterChoice;
   state: RoundSiteState;
   help: HelpKind[];
+  /** Days since the last search that the user's shorter look-back leaves out. */
+  leftOut: SearchWindow | null;
 };
 
 const toRound = (row: Row): StoredRound => ({
@@ -44,6 +47,7 @@ function toState(row: Row): RoundSiteState {
               uncovered: { from: row.uncovered_from as UtcDateTime, to: row.uncovered_to as UtcDateTime },
             }
           : { kind: "complete" },
+      notSearched: fromJson<NotSearched[]>(row.not_searched),
     };
   if (row.state === "stopped")
     return { state: "stopped", at: row.ended_at as UtcDateTime, reason: row.stop_reason as SiteStopReason };
@@ -58,6 +62,7 @@ const toRoundSite = (row: Row): StoredRoundSite => ({
   filter: fromJson<FilterChoice>(row.filter),
   state: toState(row),
   help: fromJson<HelpKind[]>(row.help),
+  leftOut: row.left_out_from ? { from: row.left_out_from as UtcDateTime, to: row.window_from as UtcDateTime } : null,
 });
 
 /** The round open across every process sharing the file, if any. */
@@ -96,14 +101,16 @@ export function findRoundSite(r: Reader, roundId: RoundId, siteId: SiteId): Stor
   return row ? toRoundSite(row) : null;
 }
 
-export function addRoundSite(
-  w: Writer,
-  roundId: RoundId,
-  site: Pick<StoredRoundSite, "siteId" | "guideVersion" | "window" | "firstSearch" | "filter">,
-) {
+/** What a round decides about a site before it is searched. */
+export type PlannedSite = Pick<
+  StoredRoundSite,
+  "siteId" | "guideVersion" | "window" | "firstSearch" | "filter" | "leftOut"
+>;
+
+export function addRoundSite(w: Writer, roundId: RoundId, site: PlannedSite) {
   w.run(
-    `INSERT INTO round_sites (round_id, site_id, guide_version, window_from, window_to, first_search, filter, state)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
+    `INSERT INTO round_sites (round_id, site_id, guide_version, window_from, window_to, first_search, filter, left_out_from, state)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
     roundId,
     site.siteId,
     site.guideVersion,
@@ -111,11 +118,41 @@ export function addRoundSite(
     site.window.to,
     site.firstSearch ? 1 : 0,
     JSON.stringify(site.filter),
+    site.leftOut?.from ?? null,
   );
 }
 
+/** Gives a pending site of an open round the window the user just asked for. */
+export function replanRoundSite(w: Writer, roundId: RoundId, site: PlannedSite) {
+  w.run(
+    `UPDATE round_sites SET guide_version = ?, window_from = ?, window_to = ?, first_search = ?, filter = ?, left_out_from = ?
+     WHERE round_id = ? AND site_id = ? AND state = 'pending'`,
+    site.guideVersion,
+    site.window.from,
+    site.window.to,
+    site.firstSearch ? 1 : 0,
+    JSON.stringify(site.filter),
+    site.leftOut?.from ?? null,
+    roundId,
+    site.siteId,
+  );
+}
+
+/** Each site's latest finished search in a closed round. */
+export function lastSearches(r: Reader): StoredRoundSite[] {
+  return r
+    .all(
+      `SELECT s.* FROM round_sites AS s JOIN rounds AS o ON o.id = s.round_id
+       WHERE s.state = 'finished' AND o.status = 'finished' AND NOT EXISTS (
+         SELECT 1 FROM round_sites AS n JOIN rounds AS p ON p.id = n.round_id
+         WHERE n.site_id = s.site_id AND n.state = 'finished' AND p.status = 'finished' AND n.ended_at > s.ended_at)
+       ORDER BY s.site_id`,
+    )
+    .map(toRoundSite);
+}
+
 export type SiteEnd =
-  | { kind: "finished"; uncovered: SearchWindow | null }
+  | { kind: "finished"; uncovered: SearchWindow | null; notSearched: readonly NotSearched[] }
   | { kind: "stopped"; reason: SiteStopReason };
 
 /** Ends a pending site's search; a site already ended is left as it is. */
@@ -130,15 +167,26 @@ export function endRoundSite(
   const finished = end.kind === "finished";
   const uncovered = finished ? end.uncovered : null;
   w.run(
-    `UPDATE round_sites SET state = ?, coverage = ?, uncovered_from = ?, uncovered_to = ?, stop_reason = ?, help = ?, ended_at = ?
+    `UPDATE round_sites SET state = ?, coverage = ?, uncovered_from = ?, uncovered_to = ?, not_searched = ?, stop_reason = ?, help = ?, ended_at = ?
      WHERE round_id = ? AND site_id = ? AND state = 'pending'`,
     end.kind,
     finished ? (uncovered ? "partial" : "complete") : null,
     uncovered?.from ?? null,
     uncovered?.to ?? null,
+    JSON.stringify(finished ? end.notSearched : []),
     finished ? null : end.reason,
     JSON.stringify([...new Set(help)]),
     now,
+    roundId,
+    siteId,
+  );
+}
+
+/** Puts a stopped site back in its open round with the window it had. A broken guide needs a new guide, so that site stays stopped. */
+export function reopenRoundSite(w: Writer, roundId: RoundId, siteId: SiteId) {
+  w.run(
+    `UPDATE round_sites SET state = 'pending', stop_reason = NULL, ended_at = NULL
+     WHERE round_id = ? AND site_id = ? AND state = 'stopped' AND stop_reason <> 'guide_broken'`,
     roundId,
     siteId,
   );

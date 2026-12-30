@@ -76,8 +76,11 @@ function remotePlaces({ places }: Rules, home: CountryCode | null): string[] {
   return home && !places.inPerson.length ? [countryName(home), REMOTE_ANYWHERE] : [REMOTE_ANYWHERE];
 }
 
-/** "UAE" and "United Arab Emirates" are one place to search. */
+const ANYWHERE = /^(remote )?(worldwide|world|global|globally|anywhere|everywhere)$/;
+
+/** "UAE" and "United Arab Emirates" are one place to search, and so are "Worldwide" and "Anywhere". */
 function placeName(name: string): string {
+  if (ANYWHERE.test(normaliseForMatch(name))) return REMOTE_ANYWHERE;
   const code = countryCalled(name);
   return code ? countryName(code) : name;
 }
@@ -91,9 +94,10 @@ export function searchesFor(rules: Rules, coverage: SearchCoverage, home: Countr
   if (coverage.kind === "one_place") return { words, places: [WHOLE_SITE], notCovered: [...notCovered] };
   const known = new Map(coverage.known.map((k) => [normaliseForMatch(k.name), k]));
   const remote = remotePlaces(rules, home);
-  const names = [...rules.places.inPerson.map((p) => countryName(p.country)), ...remote].map(
-    (name) => known.get(normaliseForMatch(name))?.name ?? placeName(name),
-  );
+  const spelled = (name: string) => known.get(normaliseForMatch(name))?.name ?? placeName(name);
+  const inPerson = new Set(rules.places.inPerson.map((p) => spelled(countryName(p.country))));
+  const names = [...inPerson, ...remote.map(spelled)];
+  const remoteOnly = (name: string) => (inPerson.has(name) ? {} : { remoteOnly: true as const });
   const places = new Map<string, SiteSearches["places"][number]>();
   for (const name of names) {
     const key = normaliseForMatch(name);
@@ -102,11 +106,12 @@ export function searchesFor(rules: Rules, coverage: SearchCoverage, home: Countr
       // No site has an id for "anywhere", so it is searched there only when nothing narrower is.
       (coverage.elsewhere === "look_up" && (name !== REMOTE_ANYWHERE || names.length === 1)) ||
       (coverage.elsewhere === "countries_only" && countryCalled(name));
-    if (site || canLookUp) places.set(key, { name: site?.name ?? name, value: site?.value ?? null });
+    if (site || canLookUp)
+      places.set(key, { name: site?.name ?? name, value: site?.value ?? null, ...remoteOnly(name) });
     else notCovered.add(name);
   }
   const ownRemote = known.get(normaliseForMatch(REMOTE_ANYWHERE));
-  if (ownRemote && remote.some((name) => notCovered.has(name)))
+  if (ownRemote && remote.some((name) => notCovered.has(spelled(name))))
     places.set(normaliseForMatch(REMOTE_ANYWHERE), ownRemote);
   return { words, places: [...places.values()], notCovered: [...notCovered] };
 }

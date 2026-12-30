@@ -1,0 +1,212 @@
+/* GitHub shows these about 830 px wide, so nothing here is under 24 px. */
+body {
+  width: 1280px;
+  margin: 0;
+}
+section {
+  position: relative;
+  width: 1280px;
+  overflow: hidden;
+}
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+i {
+  font-style: normal;
+}
+
+#hero {
+  display: grid;
+  grid-template-columns: 1fr 626px;
+  height: 640px;
+  border-left: 20px solid var(--seal);
+}
+#hero .say {
+  padding: 72px 0 0 56px;
+}
+#hero .logo {
+  width: 230px;
+  height: 42px;
+  background: var(--foreground);
+  mask: url("logo.svg") left center / contain no-repeat;
+}
+#hero .headline {
+  margin-top: 88px;
+  font-size: 71px;
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+#hero .headline span {
+  display: block;
+  margin-top: 18px;
+  color: var(--seal);
+}
+.slips {
+  display: grid;
+  align-content: center;
+  gap: 20px;
+  padding-right: 64px;
+}
+.slips li {
+  position: relative;
+  padding: 22px 26px 24px;
+  border-radius: 2px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.slips li:nth-child(2) {
+  margin-left: 28px;
+  margin-right: -28px;
+}
+.slips b {
+  display: block;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.slips i {
+  font-size: 24px;
+  color: var(--muted-foreground);
+}
+.slips p {
+  margin-top: 12px;
+  font-size: 24px;
+}
+.slips .stamp {
+  position: absolute;
+  right: 18px;
+  top: 34px;
+  margin: 0;
+}
+.slips .stamp span {
+  font-size: 30px;
+}
+
+#round {
+  padding: 44px 56px 48px;
+  background: var(--background);
+}
+#round ol {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 36px;
+}
+#round b {
+  display: block;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 3px solid var(--foreground);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+#round p {
+  margin-top: 8px;
+  font-size: 24px;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+}
+/* The drawings are the logo's bar and rules, put to work. */
+.art {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  height: 150px;
+}
+.art s {
+  display: block;
+  height: 14px;
+  background: var(--border);
+}
+.search s:nth-child(1) {
+  width: 90%;
+}
+.search s:nth-child(2) {
+  width: 64%;
+}
+.search .hit {
+  width: 100%;
+  background: var(--seal);
+}
+.search s:nth-child(4) {
+  width: 76%;
+}
+.check .stamp {
+  margin: 0 0 0 10px;
+}
+.check .stamp span {
+  padding: 12px 18px 14px;
+  font-size: 38px;
+}
+.form s {
+  height: 36px;
+  border: 3px solid var(--foreground);
+  background: linear-gradient(var(--foreground), var(--foreground)) 10px center / 52% 8px no-repeat;
+}
+.form s:nth-child(2) {
+  background-size: 74% 8px;
+}
+.form s:nth-child(3) {
+  background-size: 30% 8px;
+}
+.yes s {
+  width: 58px;
+  height: 122px;
+  margin: -18px 0 0 62px;
+  background: none;
+  border: solid var(--seal);
+  border-width: 0 20px 20px 0;
+  rotate: 42deg;
+}
+.keep {
+  padding-left: 28px;
+  border-left: 14px solid var(--foreground);
+}
+.keep s {
+  background: var(--foreground);
+}
+.keep s:nth-child(2),
+.keep s:nth-child(4) {
+  width: 78%;
+}
+
+#screens {
+  height: 720px;
+  background: var(--sunk);
+}
+#screens figure {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  border: 2px solid var(--foreground);
+  border-radius: 2px;
+  background: var(--background);
+}
+#screens img {
+  display: block;
+  max-width: none;
+}
+#screens .front {
+  left: 56px;
+  top: 56px;
+  width: 740px;
+  height: 700px;
+}
+#screens .front img {
+  width: 1080px;
+  margin-left: -182px;
+}
+#screens .back {
+  right: 48px;
+  top: 132px;
+  width: 640px;
+  height: 620px;
+}
+#screens .back img {
+  width: 1000px;
+  margin: -46px 0 0 -228px;
+}

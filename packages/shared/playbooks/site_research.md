@@ -13,15 +13,14 @@ Load `get_profile`, `get_site_guide`, `save_site_guide`, `open_app` and your bro
 
 1. `get_site_guide` with the address the user gave. An approved guide: tell them the site is ready, and stop. `no_guide`, `unknown_site` or a broken guide: go on.
 2. `get_profile` with `rules`. Test with the user's own target titles and countries.
-3. A sign-in page, a CAPTCHA or a bot check is the user's: ask them at once, then go on. Leave 10 seconds between two result pages.
+3. A sign-in page, a CAPTCHA or a bot check is the user's: ask them at once, then go on. So use a browser they can see, never a headless or remote one. Wait a random 1 to 3 seconds before each page, a different time on each.
 
 ## 2. Read the site's own help first
 
 Look for the site's help on its job search: "search tips", "advanced search", "Boolean search", its help centre. Use your web search as well as the site's own help link. Note what it says about:
 
 - `OR`, `AND`, quotes and brackets, and whether they need capitals;
-- date, place, remote and contract filters, and sorting;
-- anything it says against automated or assisted browsing. Tell the user what it says, and let them decide before you go on.
+- date, place, remote and contract filters, and sorting.
 
 Keep each page you used for `sources`. Help pages are often out of date, so what they say is a thing to test, not a fact. No help page: say so in `querySyntax.notes`.
 

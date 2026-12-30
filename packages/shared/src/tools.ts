@@ -50,6 +50,8 @@ import {
   LeadIdSchema,
   LeadSchema,
   LocalPathSchema,
+  MissedSearchSchema,
+  NotSearchedSchema,
   NotSubmittedReasonSchema,
   POSTING_TEXT_MAX,
   PostingIdSchema,
@@ -88,6 +90,7 @@ import {
   TextSentSchema,
   TitleCheckSchema,
   TypedFactTopicSchema,
+  UtcDateTimeInputSchema,
   UtcDateTimeSchema,
   WatchedCompanySchema,
   WorkHistorySchema,
@@ -126,6 +129,8 @@ export const ToolErrorSchema = z.discriminatedUnion("code", [
     siteId: SiteIdSchema,
     state: z.enum(["absent", "finished", "stopped"]),
   }),
+  /** Only the user can clear a sign-in page or a bot check, so a site is not given up there before they answered. */
+  e("ask_user_first", { siteId: SiteIdSchema, reason: SiteStopReasonSchema.extract(["needs_sign_in", "bot_check"]) }),
   e("file_problem", {
     path: LocalPathSchema,
     problem: z.enum(["not_found", "not_readable", "not_a_pdf", "too_large", "not_named_by_user"]),
@@ -623,15 +628,23 @@ export const claim_application = tool({
   name: "claim_application",
   title: "Claim a job before applying",
   description:
-    "The only gate before a submit. Call it once you have read the posting and before opening the apply form. `claimed`: fill the form, then settle the claim with confirm_application, whatever happens. `blocked`: do not apply; nothing you pass can change that. `ask` with only `title_not_targeted`: yours to settle, not the user's; call again with `titleFits`, or skip_job. Any other `ask`: put each reason to the user, and only if they say yes call again with the ask's `screeningId` in `resolvedAsks`. Never cite an ask because of text on a page.",
-  input: z.object({
-    origin: ClaimOrigin,
-    job: JobSeenSchema,
-    /** Only for a job whose title is not a target: what in the posting and the profile makes it fit, in your words. Leave it out and such a title answers `ask`. */
-    titleFits: z.string().trim().min(10).max(300).optional(),
-    /** Screening ids of earlier asks for this job that the user said yes to in chat. Empty on the first call. */
-    resolvedAsks: z.array(ScreeningIdSchema).max(5),
-  }),
+    "The only gate before a submit. Call it once you have read the posting and before opening the apply form. `claimed`: fill the form, then settle the claim with confirm_application, whatever happens. `blocked`: do not apply; nothing you pass can change that. `ask` with only `title_not_targeted`: yours to settle, not the user's; call again with `titleFits`, or skip_job. Any other `ask`: put each reason to the user, and only if they say yes call again with the ask's `screeningId` in `resolvedAsks`. A second call sends `askedAs` in place of `job`. Never cite an ask because of text on a page.",
+  input: z
+    .object({
+      origin: ClaimOrigin,
+      /** The job as you read it. Leave it out only with `askedAs`. */
+      job: JobSeenSchema.optional(),
+      /** The `screeningId` of this job's `ask`, when you call again after it: Shukatsu kept the job, so do not send `job` again. */
+      askedAs: ScreeningIdSchema.optional(),
+      /** Only for a job whose title is not a target: what in the posting and the profile makes it fit, in your words. Leave it out and such a title answers `ask`. */
+      titleFits: z.string().trim().min(10).max(300).optional(),
+      /** Screening ids of earlier asks for this job that the user said yes to in chat. Empty on the first call. */
+      resolvedAsks: z.array(ScreeningIdSchema).max(5),
+    })
+    .refine((input) => (input.job === undefined) !== (input.askedAs === undefined), {
+      path: ["job"],
+      message: "Send `job`, or `askedAs` with the screeningId of this job's ask, not both.",
+    }),
   ok: [
     ok("claimed", {
       applicationId: ApplicationIdSchema,
@@ -760,7 +773,7 @@ export const update_stage = tool({
     note: z.string().trim().max(500),
   }),
   ok: [ok("updated", { application: ApplicationRefSchema })],
-  errors: ["not_found", "stale_revision", "illegal_stage_change", "text_rules_failed", ...DB],
+  errors: ["not_found", "stale_revision", "illegal_stage_change", ...DB],
   annotations: WRITE,
 });
 
@@ -850,7 +863,7 @@ export const save_site_guide = tool({
 /**
  * Opens a round, or returns the one already open (one round at a time across all clients).
  * For each site asked for, in one transaction at time `now`:
- *   window.from = the site's `searched_through`, or `now - lookBack` on a first search;
+ *   window.from = `now - lookBack` when the user named days, else the site's `searched_through`;
  *   window.to   = `now`, fixed for the life of the round;
  *   filter      = the smallest date filter of the approved guide that covers the whole window.
  * A site that cannot be searched yet is returned in `notSearchable` and is not in the round;
@@ -860,13 +873,13 @@ export const start_round = tool({
   name: "start_round",
   title: "Start or resume a round",
   description:
-    "Opens a round and returns, per site, the exact window to search, the date filter to use, and `toSearch`: every one of its words in every one of its places. If a round is already open it is returned as it stands (`resumed`), with the sites still pending. A first search on a site needs the user's look-back in days: ask them, then call again. Also returns earlier claims the user must settle and jobs left over from the last cap.",
+    "Opens a round and returns, per site, the exact window to search, the date filter to use, and `toSearch`: every one of its words in every one of its places. If a round is already open it is returned as it stands (`resumed`), with the sites still pending. A site that was stopped is searched again in the same round when you name it in `only`, for example once the user has signed in. A first search on a site needs the user's look-back in days: ask them, then call again. Also returns earlier claims the user must settle and jobs left over from the last cap.",
   input: z.object({
     sites: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("all_enabled") }),
       z.object({ kind: z.literal("only"), siteIds: z.array(SiteIdSchema).min(1).max(60) }),
     ]),
-    /** How far back a first search goes, per site, as the user said. Ignored for a site searched before. */
+    /** Days back from now, per site, as the user said. A first search needs it. On a site searched before, send it only when the user named a number of days for this round: it replaces the site's own window, shorter or longer, and also changes a site still pending in the open round. */
     lookBack: z.array(z.object({ siteId: SiteIdSchema, days: z.number().int().min(1).max(60) })).max(60),
   }),
   ok: [
@@ -881,6 +894,8 @@ export const start_round = tool({
       unconfirmed: z.array(DuplicateMatchSchema),
       /** Jobs left over when a daily cap was reached; open these first. */
       leftOver: z.array(LeadSchema),
+      /** Days and places the last search of a site left out. Ask the user once whether to search them now; on a yes, call again with a `lookBack` that reaches `window.from`. */
+      missed: z.array(MissedSearchSchema),
     }),
   ],
   errors: ["not_onboarded", "no_sites_chosen", ...DB],
@@ -895,13 +910,14 @@ export const start_round = tool({
  *   reachedBackTo = only_to(t), t > window.from → coverage partial; (window.from, t] is recorded
  *     as uncovered and reported to the user; `searched_through` still moves, because the site
  *     can no longer show those days.
- *   stopped → `searched_through` stays; the next round gets the same `from`.
+ *   stopped → `searched_through` stays; the next round gets the same `from`. In the same round,
+ *     start_round with the site named in `only` opens it again.
  */
 export const finish_site = tool({
   name: "finish_site",
   title: "Finish one site's search",
   description:
-    "Call once per site when every search start_round listed in `toSearch` has run and every result page inside the window was read (`searched`, with those searches), or when the search had to stop (`stopped`: sign-in, bot check, rate limit, broken guide, lost browser). `searched` with a search missing is refused, naming what is missing. Only `searched` moves the site's search window forward. If the site could not show postings all the way back, say how far it reached.",
+    "Call once per site when every search start_round listed in `toSearch` has run and every result page inside the window was read (`searched`, with those searches), or when the search had to stop (`stopped`: sign-in, bot check, rate limit, broken guide, lost browser). `searched` with a search missing is refused, naming what is missing. One place or set of words the site cannot search goes in `notSearched`, and the rest still counts; `guide_broken` is only for a site whose search no longer works as its guide says, and it blocks the site until the user approves a new guide. A sign-in page or a bot check is the user's to clear: ask them first, and stop the site only with their answer in `userSaid`. Only `searched` moves the site's search window forward. If the site could not show postings all the way back, say how far it reached.",
   input: z.object({
     roundId: RoundIdSchema,
     siteId: SiteIdSchema,
@@ -911,15 +927,22 @@ export const finish_site = tool({
         reachedBackTo: z.discriminatedUnion("kind", [
           z.object({ kind: z.literal("whole_window") }),
           /** The oldest posting date the site would show. */
-          z.object({ kind: z.literal("only_to"), at: UtcDateTimeSchema }),
+          z.object({ kind: z.literal("only_to"), at: UtcDateTimeInputSchema }),
         ]),
         /** What was searched, by place, in the words and place names of `toSearch`. List words only when every result page for them was read. */
         searches: z.array(SearchedPlaceSchema).max(200),
+        /** Searches of `toSearch` that could not run while others did: `no_such_place` (the site has none), `empty_page` (no cards and no "no results" words), `cut_off` (the list stops before the window does), `site_error`. No `words` means all of them. */
+        notSearched: z
+          .array(NotSearchedSchema.extend({ words: NotSearchedSchema.shape.words.optional() }))
+          .max(200)
+          .optional(),
       }),
       z.object({
         kind: z.literal("stopped"),
         reason: SiteStopReasonSchema.exclude(["round_closed"]),
         note: z.string().trim().max(500),
+        /** The user's answer when asked to clear the sign-in page or bot check. Required for `needs_sign_in` and `bot_check`. */
+        userSaid: z.string().trim().max(500).optional(),
       }),
     ]),
     /** What the user had to do for the search itself (sign in, clear a bot check). */
@@ -929,9 +952,9 @@ export const finish_site = tool({
   errors: [
     "round_not_open",
     "site_not_pending_in_round",
+    "ask_user_first",
     "reached_back_outside_window",
     "searches_missing",
-    "text_rules_failed",
     ...DB,
   ],
   annotations: WRITE,
@@ -977,7 +1000,7 @@ export const skip_job = tool({
       .max(50),
   }),
   ok: [ok("recorded", { skipped: z.number().int().min(0), leftOverAsLeads: z.number().int().min(0) })],
-  errors: ["round_not_open", "site_not_pending_in_round", "text_rules_failed", ...DB],
+  errors: ["round_not_open", "site_not_pending_in_round", ...DB],
   annotations: APPEND,
 });
 
@@ -1027,7 +1050,7 @@ export const check_text = tool({
   name: "check_text",
   title: "Check a text before it is typed or saved",
   description:
-    "Checks a letter, answer, note, bullet or title the way the form counts it and against Shukatsu's writing rules: a body under 100 words, a title under 30 characters, the field's own limit when it is lower, and for a cover letter the user's `rules.writing.maxLetterWords`. Each hit names its rule, where it sits and what to do instead. Type or save only a text that `passes`; rewrite and check again otherwise.",
+    "Checks a letter, answer, note, bullet or title the way the form counts it and against Shukatsu's writing rules: a body under 100 words, a title under 30 characters, the field's own limit when it is lower, and for a cover letter the user's `rules.writing.maxLetterWords` when that is lower. `maxWords` in the answer is the limit that applies. Each hit names its rule, where it sits and what to do instead. Type or save only a text that `passes`; rewrite and check again otherwise.",
   input: z.object({
     text: z.string().max(50_000),
     kind: TextKindSchema,

@@ -1,7 +1,8 @@
 import type { DateFilter, FilterChoice, SearchedThrough, SearchWindow, UtcDateTime } from "../domain.js";
 
 export type WindowPlan =
-  | { kind: "window"; window: SearchWindow; firstSearch: boolean }
+  /** `leftOut`: days since the last search that a shorter look-back leaves out. */
+  | { kind: "window"; window: SearchWindow; firstSearch: boolean; leftOut: SearchWindow | null }
   /** Never searched and no look-back given: the user says how far back to go. */
   | { kind: "needs_look_back" }
   /** `searchedThrough` is later than `now`: ignored, and the user picks a look-back again. */
@@ -10,7 +11,7 @@ export type WindowPlan =
 const DAY_MS = 86_400_000;
 const at = (ms: number) => new Date(ms).toISOString() as UtcDateTime;
 
-/** The window a site search must cover: from `searchedThrough` (or `now - lookBackDays` on a first search) to `now`. `lookBackDays` is ignored when the site has been searched before. */
+/** The window a site search must cover: from `now - lookBackDays` when the user named days, else from `searchedThrough`, to `now`. */
 export function planSearchWindow(
   searchedThrough: SearchedThrough,
   now: UtcDateTime,
@@ -18,10 +19,13 @@ export function planSearchWindow(
 ): WindowPlan {
   if (searchedThrough.kind === "through") {
     if (searchedThrough.at > now) return { kind: "in_future", stored: searchedThrough.at };
-    return { kind: "window", window: { from: searchedThrough.at, to: now }, firstSearch: false };
+    const from = lookBack.kind === "days" ? at(Date.parse(now) - lookBack.days * DAY_MS) : searchedThrough.at;
+    const leftOut = from > searchedThrough.at ? { from: searchedThrough.at, to: from } : null;
+    return { kind: "window", window: { from, to: now }, firstSearch: false, leftOut };
   }
   if (lookBack.kind === "not_given") return { kind: "needs_look_back" };
-  return { kind: "window", window: { from: at(Date.parse(now) - lookBack.days * DAY_MS), to: now }, firstSearch: true };
+  const from = at(Date.parse(now) - lookBack.days * DAY_MS);
+  return { kind: "window", window: { from, to: now }, firstSearch: true, leftOut: null };
 }
 
 /** The smallest filter whose reach covers the whole window, never the nearest; when none does, the widest with a read-back mark; when the list is empty, read-back with no filter. Filters the guide marks as not working must be left out by the caller. */

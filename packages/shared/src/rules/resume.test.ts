@@ -16,6 +16,7 @@ describe("the résumé for a job title", () => {
   it.each([
     ["AI Engineer", "ai", "AI"],
     ["AI Automation Specialist, Riyadh", "ai", "AI"],
+    ["Lead GenAI Engineer", "ai", "AI"],
     ["Senior Front-End Developer (React/Node)", "front", "Frontend"],
     ["Senior Software Engineer", "full", "Software Engineer"],
   ])("%s goes with the file linked to it", (title, id, word) => {

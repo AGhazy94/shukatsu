@@ -10,7 +10,7 @@ export type BuiltinSite = {
   id: SiteId;
   name: string;
   homeUrl: HttpUrl;
-  pacing: { secondsBetweenPages: number; dailyApplyCap: number };
+  pacing: { dailyApplyCap: number; resultPageGapSeconds?: number };
   content: SiteGuideContent;
 };
 
@@ -53,8 +53,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
     id: "linkedin" as SiteId,
     name: "LinkedIn",
     homeUrl: "https://www.linkedin.com/jobs/" as HttpUrl,
-    // Four hand-run rounds opened a search page every 6 to 12 s (medians) with no LinkedIn block or warning.
-    pacing: { secondsBetweenPages: 10, dailyApplyCap: 25 },
+    pacing: { dailyApplyCap: 25 },
     content: {
       searchUrl: "https://www.linkedin.com/jobs/search/?keywords={keywords}&geoId={geoId}&f_TPR={f_TPR}&sortBy=DD",
       querySyntax: {
@@ -106,7 +105,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       ],
       postedDateShownOn: "result_card",
       pagination:
-        "25 cards per page in a lazy-rendered column; start=25 in the address opens page 2, and the count above the list says how many there are. Cards are not in date order, so only the date filter bounds the window: read every page. Cards hold no link: read the id from componentkey job-card-component-ref-<id>, or from currentJobId after a click. Collect ids first, then open each as /jobs/view/<id>/; never use Back.",
+        "25 cards per page in a lazy-rendered column; start=25 in the address opens page 2, and the count above the list says how many there are. Cards are not in date order, so only the date filter bounds the window: read every page. No cards come from start=1000 on: a search that long is cut off, so search each title alone. Cards hold no link: read the id from componentkey job-card-component-ref-<id>, or from currentJobId after a click. Collect ids first, then open each as /jobs/view/<id>/; never use Back.",
       coverage: {
         kind: "by_place",
         wordings: "grouped",
@@ -148,7 +147,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       },
       userSteps: steps("sign_in", "bot_check"),
       notes: [
-        "Request budget: one search page every 10 seconds, counted from opening one to opening the next, and no parallel fetches; the guest endpoints answer 429 after a handful of calls.",
+        "Request budget: one page at a time and no parallel fetches; the guest endpoints answer 429 after a handful of calls.",
         "The posting is under About the job and may be cut at 'more': expand it before saving it.",
         'Easy Apply: the first click right after load is often lost; the résumé list order varies; untick Follow company; the salary box takes about 20 characters; long text typed by key can lose letters, so set it with form_input and read it back; the letter box may hold a letter to an earlier employer. External apply opens /safety/go/ in a new tab. The résumé step may have a cover letter upload; its file input exists only after the click, so use the playbook\'s "Uploading a file" steps.',
       ].join(" "),
@@ -163,7 +162,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
     id: "indeed" as SiteId,
     name: "Indeed",
     homeUrl: "https://www.indeed.com/" as HttpUrl,
-    pacing: { secondsBetweenPages: 10, dailyApplyCap: 30 },
+    pacing: { dailyApplyCap: 30 },
     content: {
       searchUrl: "https://{country}.indeed.com/jobs?q={keywords}&l={place}&fromage={days}&sort=date",
       querySyntax: {
@@ -211,7 +210,8 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       },
       userSteps: steps("bot_check", "captcha", "sign_in"),
       notes: [
-        "Request budget: one page every 10 seconds; expect a Cloudflare check on view pages at least once per round per country domain, which the user clears.",
+        "A list with no cards and no 'no results' text is an empty page, not an answer (seen on 2026-12-29 for the UAE, Saudi Arabia and most of Canada). Ignore the hidden card with the key 123456789abcdef0.",
+        "Request budget: one page at a time; expect a Cloudflare check on view pages at least once per round per country domain, which the user clears.",
         "Apply flow: contact, location, résumé (the default CV can change), screening questions, review, often a reCAPTCHA at the end. Each country domain has its own Smart Apply and phone prefix. A saved cover letter may be stale.",
         "Not captured on the date above: parameters come from round notes.",
       ].join(" "),
@@ -223,7 +223,8 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
     id: "wuzzuf" as SiteId,
     name: "Wuzzuf",
     homeUrl: "https://wuzzuf.net/" as HttpUrl,
-    pacing: { secondsBetweenPages: 15, dailyApplyCap: 40 },
+    // The one site that answered a round with a rate limit (Cloudflare error 1015).
+    pacing: { dailyApplyCap: 40, resultPageGapSeconds: 15 },
     content: {
       searchUrl: "https://wuzzuf.net/search/jobs/?q={keyword}&a=hpb&filters[post_date][0]={post_date}",
       querySyntax: {
@@ -239,7 +240,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       ],
       dateFilters: [
         filter("Past 24 hours", 1, "filters[post_date][0]", "within_24_hours"),
-        filter("Past week", 7, "filters[post_date][0]", "within_one_week"),
+        filter("Past week", 7, "filters[post_date][0]", "within_1_week"),
         filter("Past month", 30, "filters[post_date][0]", "within_one_month"),
       ],
       postedDateShownOn: "job_page",
@@ -257,7 +258,8 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       },
       userSteps: steps("bot_check", "sign_in"),
       notes: [
-        "Request budget: one search page at a time, at least 15 seconds apart; a burst of fetches gives Cloudflare error 1015 for about 20 minutes.",
+        "Request budget: one page at a time; a burst of fetches gives Cloudflare error 1015 for about 20 minutes.",
+        "A round on 2026-12-29 saw the site ignore within_one_week and accept within_1_week. The month value was not tried since: when old postings show, try within_1_month and check the dates.",
         "Apply is one click (sometimes two); 'Already applied' on the page is reliable. The CV comes from the site profile; screening text areas need real typing.",
       ].join(" "),
       sources: [
@@ -271,7 +273,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
     id: "naukrigulf" as SiteId,
     name: "Naukrigulf",
     homeUrl: "https://www.naukrigulf.com/" as HttpUrl,
-    pacing: { secondsBetweenPages: 5, dailyApplyCap: 40 },
+    pacing: { dailyApplyCap: 40 },
     content: {
       searchUrl: "https://www.naukrigulf.com/{keyword-slug}-jobs?country={countryIds}&sort=date",
       querySyntax: {
@@ -316,7 +318,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       },
       userSteps: steps("sign_in"),
       notes: [
-        "Request budget: one page every 5 seconds; job pages open in a new tab, close it after.",
+        "Request budget: one page at a time; job pages open in a new tab, close it after.",
         "Easy Apply sends the one CV on file; success is a redirect with applied=1 or a banner. Dropdowns filter as you type and an open list swallows the next click. The headline field takes 80 characters.",
       ].join(" "),
       sources: [
@@ -330,7 +332,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
     id: "tanqeeb" as SiteId,
     name: "Tanqeeb",
     homeUrl: "https://www.tanqeeb.com/" as HttpUrl,
-    pacing: { secondsBetweenPages: 5, dailyApplyCap: 40 },
+    pacing: { dailyApplyCap: 40 },
     content: {
       searchUrl:
         "https://www.tanqeeb.com/jobs/search?keywords={keyword}&country={countryId}&state=0&category=-1&workplace=0&search_period={days}&lang=all",
@@ -381,7 +383,8 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       },
       userSteps: steps("sign_in", "other"),
       notes: [
-        "Request budget: one page every 5 seconds.",
+        "The Apply link often reopens Tanqeeb's own page (six of ten jobs on 2026-12-29): then look for the job on the employer's careers page and the other sites.",
+        "Request budget: one page at a time.",
         "Almost every tech job is a re-list of LinkedIn, Naukrigulf, Bayt, Wuzzuf or a Saudi portal: Apply Now opens the source, which needs a real click (a modal and a Telegram link can intercept). Claim and apply on the source page, under the source's guide. Tanqeeb's copy can be stale.",
         "The job-id URL forms were not captured: check one job URL in the first round and save a corrected guide if the id is not found.",
       ].join(" "),
@@ -393,7 +396,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
     id: "bayt" as SiteId,
     name: "Bayt",
     homeUrl: "https://www.bayt.com/" as HttpUrl,
-    pacing: { secondsBetweenPages: 10, dailyApplyCap: 30 },
+    pacing: { dailyApplyCap: 30 },
     content: {
       searchUrl:
         "https://www.bayt.com/en/{country}/jobs/{keyword-slug}-jobs/?filters[jb_last_modification_date_interval][]={interval}&options[sort][]=d",
@@ -451,7 +454,7 @@ export const BUILTIN_SITES: readonly BuiltinSite[] = [
       },
       userSteps: steps("bot_check", "sign_in", "consent"),
       notes: [
-        "Request budget: one page every 10 seconds; job pages fetched in parallel get 429, and search pages sit behind Cloudflare.",
+        "Request budget: one page at a time; job pages fetched in parallel get 429, and search pages sit behind Cloudflare.",
         "A cookie banner blocks clicks until answered (decline non-essential). Easy Apply shows an upsell first; dropdowns are custom widgets over hidden selects, so set both. Apply on company site leads to a register wall, which is the user's.",
       ].join(" "),
       sources: [

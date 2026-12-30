@@ -46,6 +46,13 @@
 <h2 id="no-browser">Your AI cannot open the job sites</h2>
 <p>It has no browser tool, or the tool is not connected. In Claude Code, run <code>/chrome</code> to see the state. <a href="{{base}}docs/install/#browser">Set up a browser</a></p>
 
+<h2 id="hidden-browser">Your AI uses a browser you cannot see</h2>
+<p>Then you cannot sign in or clear a bot check for it. This happens when the AI runs in the cloud or uses a headless browser. Ask it to use a browser on your own screen. <a href="{{base}}docs/install/#browser">Set up a browser</a></p>
+
+<h2 id="site-blocked">A job site shows a sign-in page, a bot check or error 1015</h2>
+<p>Clear a sign-in page or a bot check in the open tab, then tell your AI to go on. If it already stopped that site, ask it to search the site again in the same round.</p>
+<p>Error 1015 and “too many requests” are different. The site is limiting your connection for a while, and you cannot clear that. Leave the site alone for at least 20 minutes.</p>
+
 <h2 id="upload">Your AI cannot upload your CV</h2>
 <p>In Claude Code, the session must be allowed to read your data folder. Start it like this:</p>
 <pre class="cmd"><code>claude --add-dir ~/Shukatsu --allowedTools "Read(~/Shukatsu/**)"</code></pre>
@@ -70,6 +77,7 @@
 <dl class="reasons">
   <div><dt><code>not_onboarded</code></dt><dd>No rules are saved yet. Say “Set up my job profile”.</dd></div>
   <div><dt><code>no_sites_chosen</code></dt><dd>No job site is turned on. Tell your AI which ones to search.</dd></div>
+  <div><dt><code>ask_user_first</code></dt><dd>Your AI tried to give up a site at a sign-in page or a bot check without asking you.</dd></div>
   <div><dt><code>database_busy</code></dt><dd>Another Shukatsu window is saving. Try again in a moment.</dd></div>
   <div><dt><code>no_text_in_pdf</code></dt><dd>The CV is a scan. Export it as a PDF from the program you wrote it in, or paste its text.</dd></div>
   <div><dt><code>file_problem</code></dt><dd>The file was not found, could not be read, is too large or is not a PDF. It also appears when your words did not name the file.</dd></div>

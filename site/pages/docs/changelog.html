@@ -5,6 +5,21 @@
 <h1>Changelog</h1>
 <p>What changed in each version, newest first. <a href="{{base}}docs/install/#update">How to update</a></p>
 
+<h2 id="v0.1.5">0.1.5</h2>
+<p>Rounds ask you before they give up a site, and no longer lose a site or a day of postings without telling you.</p>
+<ul class="list">
+  <li>At a sign-in page or a bot check on a whole site, your AI asks you to clear it. Shukatsu refuses to drop the site without your answer, and a site that was dropped can be searched again in the same round.</li>
+  <li>Your AI is told to use a browser you can see and click in, never a hidden one or one on another computer.</li>
+  <li>Every page waits a random 1 to 3 seconds. The longer waits each site had are gone, except on Wuzzuf. At a rate limit, your AI leaves the site alone.</li>
+  <li>One place a site cannot search no longer blocks the whole site.</li>
+  <li>When you name a number of days, the round searches those days. Days and places it left out are in the report, and the next round offers them.</li>
+  <li>A yearly salary is compared with your monthly pay floor. A currency without a floor is asked about once in a round.</li>
+  <li>Setup asks which pay forms should state, even when you have no pay floor.</li>
+  <li>There is a <a href="{{base}}docs/easy-setup/">setup guide without a terminal</a>, for a Mac with the Claude app.</li>
+</ul>
+<p>This version updates your database when it first opens it. An older Shukatsu then refuses to open the database, so update every AI app you use it with.</p>
+<p><a href="{{repo}}/releases/tag/v0.1.5">0.1.5 on GitHub</a></p>
+
 <h2 id="v0.1.4">0.1.4</h2>
 <p>The plugin names its developer and links to this site. Rounds work as in 0.1.3.</p>
 <ul class="list">

@@ -17,6 +17,7 @@ import { fromJson } from "@/lib/json";
 import { BUILTIN_SITES } from "./builtin-guides";
 
 function toSite(row: Row): Site {
+  const gap = BUILTIN_SITES.find((site) => site.id === row.id)?.pacing.resultPageGapSeconds;
   return {
     id: row.id as SiteId,
     name: String(row.name),
@@ -27,8 +28,8 @@ function toSite(row: Row): Site {
       ? { kind: "through", at: row.searched_through as UtcDateTime }
       : { kind: "never" },
     pacing: {
-      secondsBetweenPages: Number(row.seconds_between_pages),
       dailyApplyCap: Number(row.daily_apply_cap),
+      ...(gap && { resultPageGapSeconds: gap }),
     },
   };
 }
@@ -114,7 +115,7 @@ export function siteIdForHost(homeUrl: HttpUrl): SiteId {
   return (id.length >= 2 ? id : `site-${id}`) as SiteId;
 }
 
-const DEFAULT_PACING = { secondsBetweenPages: 10, dailyApplyCap: 30 };
+const DEFAULT_DAILY_APPLY_CAP = 30;
 
 /** Adds a site the user named; `exists` when its id is taken. */
 export function addSite(
@@ -124,13 +125,12 @@ export function addSite(
   const siteId = siteIdForHost(input.homeUrl);
   if (findSite(w, siteId)) return { kind: "exists", siteId };
   w.run(
-    `INSERT INTO sites (id, name, home_url, origin, enabled, seconds_between_pages, daily_apply_cap, created_at)
-     VALUES (?, ?, ?, 'added', 1, ?, ?, ?)`,
+    `INSERT INTO sites (id, name, home_url, origin, enabled, daily_apply_cap, created_at)
+     VALUES (?, ?, ?, 'added', 1, ?, ?)`,
     siteId,
     input.name,
     input.homeUrl,
-    DEFAULT_PACING.secondsBetweenPages,
-    DEFAULT_PACING.dailyApplyCap,
+    DEFAULT_DAILY_APPLY_CAP,
     input.now,
   );
   return { kind: "added", siteId };
@@ -200,22 +200,20 @@ export function moveSearchedThrough(w: Writer, siteId: SiteId, to: UtcDateTime):
   return (findSite(w, siteId) as Site).searchedThrough;
 }
 
-/** Adds the built-in sites a database lacks, off until the user picks them, a new approved version when a built-in guide changed in code, and the pace the code gives. */
+/** Adds the built-in sites a database lacks, off until the user picks them, a new approved version when a built-in guide changed in code, and the daily cap the code gives. */
 export function ensureBuiltinSites(w: Writer, now: UtcDateTime) {
   for (const site of BUILTIN_SITES) {
     w.run(
-      `INSERT OR IGNORE INTO sites (id, name, home_url, origin, enabled, seconds_between_pages, daily_apply_cap, created_at)
-       VALUES (?, ?, ?, 'builtin', 0, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO sites (id, name, home_url, origin, enabled, daily_apply_cap, created_at)
+       VALUES (?, ?, ?, 'builtin', 0, ?, ?)`,
       site.id,
       site.name,
       site.homeUrl,
-      site.pacing.secondsBetweenPages,
       site.pacing.dailyApplyCap,
       now,
     );
     w.run(
-      "UPDATE sites SET seconds_between_pages = ?, daily_apply_cap = ? WHERE id = ? AND origin = 'builtin'",
-      site.pacing.secondsBetweenPages,
+      "UPDATE sites SET daily_apply_cap = ? WHERE id = ? AND origin = 'builtin'",
       site.pacing.dailyApplyCap,
       site.id,
     );

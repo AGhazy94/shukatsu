@@ -115,6 +115,15 @@ export function normaliseTitle(title: string): NormalisedText {
 const unifyWords = (words: string) =>
   WORD_VARIANTS.reduce((text, [pattern, word]) => text.replace(pattern, word), words) as NormalisedText;
 
+/** The role a title names, for matching a target or a CV: "GenAI" holds "AI", and a "Frontend Software Engineer" is a Frontend Engineer. */
+export const roleWords = (title: NormalisedText): NormalisedText =>
+  title
+    .replace(/\bgenai\b/g, "gen ai")
+    .replace(
+      /\b(frontend|backend|fullstack|web|mobile|ai) software (engineer|developer)\b/g,
+      "$1 $2",
+    ) as NormalisedText;
+
 /** A title with its brackets and tails kept, spelled as `normaliseTitle` spells it. */
 export const wholeTitle = (title: string): NormalisedText => unifyWords(normaliseForMatch(title));
 

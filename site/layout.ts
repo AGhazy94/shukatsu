@@ -13,6 +13,7 @@ export type Page = {
 /** The docs in reading order. The first is the docs' own front page. */
 export const DOCS = [
   { file: "quick-start", path: "docs/", nav: "Quick start" },
+  { file: "easy-setup", path: "docs/easy-setup/", nav: "Setup without a terminal" },
   { file: "install", path: "docs/install/", nav: "Install" },
   { file: "rounds", path: "docs/rounds/", nav: "How a round works" },
   { file: "rules", path: "docs/rules/", nav: "Rules and the gate" },

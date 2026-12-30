@@ -4,6 +4,7 @@
 } -->
 <h1>Install Shukatsu</h1>
 <p>Shukatsu is a job search MCP server that runs on your own computer. Your AI client starts it and gets {{toolCount}} tools to check jobs against your rules, keep your profile and record applications. Pick your client below.</p>
+<p class="note">Never used a terminal? <a href="{{base}}docs/easy-setup/">Set up without one</a>, on a Mac with the Claude app.</p>
 
 <h2 id="claude-code">Claude Code</h2>
 <pre class="cmd"><code>{{installClaudeCode}}</code></pre>
@@ -42,11 +43,12 @@
 <pre class="output"><code>ok   Node: v26.14.0
 ok   Data folder: /Users/you/Shukatsu (folder 700, database 600)
 ok   Chrome: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
-ok   Database: schema version 6</code></pre>
+ok   Database: schema version 7</code></pre>
 <p>If a line starts with <code>FAIL</code>, follow the <code>fix:</code> line under it, or read <a href="{{base}}docs/troubleshooting/#doctor">Troubleshooting</a>.</p>
 
 <h2 id="browser">Give your AI a browser</h2>
 <p>Shukatsu never opens a job site. Your AI does that, so it needs a browser tool, and you sign in to the job sites in that browser yourself.</p>
+<p>Use a browser you can see and click in: the browser pane inside your AI app, or an extension in your own Chrome. You clear sign-ins and bot checks there. A hidden browser does not work for this, and neither does one on another computer. If your AI runs in the cloud, it cannot use the sites you are signed in to, and your profile is saved on that cloud machine. Run it in an app on your own computer.</p>
 
 <h3 id="browser-claude-code">In Claude Code</h3>
 <p>Use Claude in Chrome, Anthropic’s own extension. It works in the browser where you are already signed in. Install the extension as <a href="https://code.claude.com/docs/en/chrome">Anthropic’s guide</a> describes, then start Claude Code with it:</p>
@@ -56,7 +58,8 @@ ok   Database: schema version 6</code></pre>
 <pre class="cmd"><code>{{claudeChromeUploads}}</code></pre>
 
 <h3 id="browser-codex">In Codex and other clients</h3>
-<p>Use a browser MCP server. OpenAI’s <a href="https://learn.chatgpt.com/docs/extend/mcp">MCP guide for Codex</a> names Playwright as one. This is the command from <a href="https://github.com/microsoft/playwright-mcp">Playwright MCP’s own page</a>:</p>
+<p>In the ChatGPT desktop app, use <a href="https://developers.openai.com/codex/app/chrome-extension">OpenAI’s ChatGPT browser extension</a>, which works in the Chrome where you are signed in. In another client, use its own browser pane or Chrome extension if it has one. No Shukatsu round has been tested with these yet.</p>
+<p>Otherwise use a browser MCP server that opens a window on your screen. OpenAI’s <a href="https://learn.chatgpt.com/docs/extend/mcp">MCP guide for Codex</a> names Playwright as one. This is the command from <a href="https://github.com/microsoft/playwright-mcp">Playwright MCP’s own page</a>:</p>
 <pre class="cmd"><code>{{codexBrowser}}</code></pre>
 <p>Know these three things first:</p>
 <ul class="list">
