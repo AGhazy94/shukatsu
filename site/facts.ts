@@ -39,7 +39,8 @@ export const FACTS: Record<string, string> = {
   donate: read(".github/FUNDING.yml").match(/https:[^"\]]+/)?.[0] ?? "",
   installClaudeCode: commands("Claude Code"),
   installCodex: commands("Codex"),
-  installAny: commands("Cursor, Grok Build, Hermes and other apps"),
+  installAny: commands("Cursor, OpenCode, Grok Build and other apps"),
+  installOpenCode: `opencode mcp add shukatsu --global -- npx -y shukatsu@${version} mcp`,
   installGrok: `grok mcp add shukatsu -- npx -y shukatsu@${version} mcp`,
   installHermes: `hermes mcp add shukatsu --command npx --args -y shukatsu@${version} mcp`,
   cursorLink: `cursor://anysphere.cursor-deeplink/mcp/install?name=shukatsu&config=${encodeURIComponent(

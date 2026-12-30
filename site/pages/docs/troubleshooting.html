@@ -21,7 +21,7 @@
 <p>Your account may not write there, or the folder belongs to another account.</p>
 
 <h3 id="doctor-newer">The database is from a newer version</h3>
-<pre class="output"><code>FAIL Database: saved by a newer Shukatsu (schema 7)
+<pre class="output"><code>FAIL Database: saved by a newer Shukatsu (schema 8)
      fix: Update Shukatsu to the latest version.</code></pre>
 <p>One of your AI clients has a newer Shukatsu than this one. <a href="{{base}}docs/install/#update">Update</a> the older one. In a tool, the same problem is <code>update_required</code>. Your data is not touched.</p>
 
@@ -43,11 +43,8 @@
   <li><span>In the Claude desktop app on a Mac, read the log at <code>~/Library/Logs/Claude/mcp-server-shukatsu.log</code>.</span></li>
 </ol>
 
-<h2 id="no-browser">Your AI cannot open the job sites</h2>
-<p>It has no browser tool, or the tool is not connected. In Claude Code, run <code>/chrome</code> to see the state. <a href="{{base}}docs/install/#browser">Set up a browser</a></p>
-
-<h2 id="hidden-browser">Your AI uses a browser you cannot see</h2>
-<p>Then you cannot sign in or clear a bot check for it. This happens when the AI runs in the cloud or uses a headless browser. Ask it to use a browser on your own screen. <a href="{{base}}docs/install/#browser">Set up a browser</a></p>
+<h2 id="no-browser">Your AI cannot open the job sites, or you cannot see its browser</h2>
+<p>It has no browser tool, the tool is not connected, or it uses a hidden one, as an AI in the cloud does. Ask it to use a browser on your own screen. In Claude Code, run <code>/chrome</code> to see the state. <a href="{{base}}docs/install/#browser">Set up a browser</a></p>
 
 <h2 id="site-blocked">A job site shows a sign-in page, a bot check or error 1015</h2>
 <p>Clear a sign-in page or a bot check in the open tab, then tell your AI to go on. If it already stopped that site, ask it to search the site again in the same round.</p>
